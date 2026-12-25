@@ -50,6 +50,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     isBatchDownloading,
     downloadTrack,
     downloadPlaylistMissing,
+    cancelBatchDownload,
     serverTracks,
     preparingStreamId,
     showToast,
@@ -474,20 +475,31 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         </button>
 
         {missingCount > 0 && (
-          <button
-            onClick={() => void downloadPlaylistMissing(playlist)}
-            disabled={isBatchDownloading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
-          >
-            {isBatchDownloading ? (
-              <Loader2 size={14} className="animate-spin text-[#1DB954]" />
-            ) : (
-              <Download size={14} className="text-[#1DB954]" />
+          <div className="inline-flex items-center gap-2">
+            <button
+              onClick={() => void downloadPlaylistMissing(playlist)}
+              disabled={isBatchDownloading}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
+            >
+              {isBatchDownloading ? (
+                <Loader2 size={14} className="animate-spin text-[#1DB954]" />
+              ) : (
+                <Download size={14} className="text-[#1DB954]" />
+              )}
+              {isBatchDownloading
+                ? "Downloading..."
+                : `Download All (${missingCount})`}
+            </button>
+            {isBatchDownloading && (
+              <button
+                onClick={cancelBatchDownload}
+                title="Cancel remaining downloads"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold text-red-300 cursor-pointer transition-colors"
+              >
+                <X size={13} /> Cancel
+              </button>
             )}
-            {isBatchDownloading
-              ? "Downloading..."
-              : `Download All (${missingCount})`}
-          </button>
+          </div>
         )}
 
         <button

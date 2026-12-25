@@ -92,6 +92,7 @@ interface MazziStore {
   initDownloadListener: () => Promise<() => void>;
   downloadTrack: (track: TrackMetadata, autoSaveToLiked?: boolean) => Promise<string | null>;
   downloadPlaylistMissing: (playlist: PlaylistMetadata) => Promise<void>;
+  cancelBatchDownload: () => void;
 
   // Mazzi Server Sync (Hybrid Mode)
   serverHealth: ServerHealth | null;
@@ -183,6 +184,7 @@ const initialPlayer = loadPlayerState();
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let batchDownloadCancelled = false;
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
@@ -796,14 +798,28 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       get().showToast("All tracks already have local audio");
       return;
     }
+    batchDownloadCancelled = false;
     set({ isBatchDownloading: true });
     let succeeded = 0;
     for (const track of missing) {
+      if (batchDownloadCancelled) break;
       const res = await get().downloadTrack(track, false);
       if (res) succeeded += 1;
     }
+    const wasCancelled = batchDownloadCancelled;
+    batchDownloadCancelled = false;
     set({ isBatchDownloading: false });
-    get().showToast(`Downloaded ${succeeded}/${missing.length} tracks`);
+    get().showToast(
+      wasCancelled
+        ? `Cancelled batch download (${succeeded}/${missing.length} completed)`
+        : `Downloaded ${succeeded}/${missing.length} tracks`
+    );
+  },
+
+  cancelBatchDownload: () => {
+    if (!get().isBatchDownloading) return;
+    batchDownloadCancelled = true;
+    get().showToast("Stopping after current track...");
   },
 
   serverHealth: null,
