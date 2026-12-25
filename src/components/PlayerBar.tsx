@@ -22,6 +22,7 @@ import {
   formatQualityBadge,
   resolveAudioSrc,
 } from "../utils/format";
+import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { CoverImage } from "./CoverImage";
 
 export function PlayerBar() {
@@ -320,16 +321,19 @@ export function PlayerBar() {
                 )}
               </div>
             </div>
-            <button
-              onClick={() => void toggleLikeTrack(currentTrack)}
-              title={isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
-              className="p-1.5 text-zinc-400 hover:text-white cursor-pointer transition-colors"
-            >
-              <Heart
-                size={17}
-                className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
-              />
-            </button>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <AddToPlaylistMenu track={currentTrack} iconSize={17} />
+              <button
+                onClick={() => void toggleLikeTrack(currentTrack)}
+                title={isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
+                className="p-1.5 text-zinc-400 hover:text-white cursor-pointer transition-colors"
+              >
+                <Heart
+                  size={17}
+                  className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+                />
+              </button>
+            </div>
           </>
         ) : (
           <div className="text-xs text-zinc-500">Nothing playing</div>

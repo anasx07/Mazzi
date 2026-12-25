@@ -69,7 +69,10 @@ interface MazziStore {
   removePlaylist: (playlistId: string) => Promise<void>;
   linkLocalAudioForTrack: (trackId: string, playlistId?: string | null) => Promise<string | null>;
   clearLocalAudioForTrack: (trackId: string, playlistId?: string | null) => Promise<void>;
-  createCustomPlaylist: (name: string) => Promise<void>;
+  createCustomPlaylist: (name: string, options?: { navigate?: boolean; initialTrack?: TrackMetadata }) => Promise<string | null>;
+  addTrackToPlaylist: (playlistId: string, track: TrackMetadata) => Promise<void>;
+  removeTrackFromPlaylist: (playlistId: string, trackId: string) => Promise<void>;
+  renamePlaylist: (playlistId: string, name: string) => Promise<void>;
 
   // Home Feed
   homeFeed: HomeFeed;
@@ -475,19 +478,19 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     get().showToast("Local audio unlinked");
   },
 
-  createCustomPlaylist: async (name) => {
+  createCustomPlaylist: async (name, options) => {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed) return null;
     const pl: PlaylistMetadata = {
       id: `custom_${Date.now()}`,
       name: trimmed,
       description: "Custom local playlist",
       owner: "You",
-      coverUrl: null,
-      localCoverPath: null,
+      coverUrl: options?.initialTrack?.coverUrl ?? null,
+      localCoverPath: options?.initialTrack?.localCoverPath ?? null,
       spotifyUrl: null,
       sourceType: "custom",
-      tracks: [],
+      tracks: options?.initialTrack ? [{ ...options.initialTrack }] : [],
       importedAt: Date.now(),
     };
     const current = get().library;
@@ -495,8 +498,61 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       ...current,
       playlists: [pl, ...current.playlists],
     });
-    set({ activeView: "playlist", activePlaylistId: pl.id });
-    get().showToast(`Created "${trimmed}"`);
+    if (options?.navigate !== false) {
+      set({ activeView: "playlist", activePlaylistId: pl.id });
+    }
+    get().showToast(
+      options?.initialTrack
+        ? `Created "${trimmed}" & added "${options.initialTrack.title}"`
+        : `Created "${trimmed}"`
+    );
+    return pl.id;
+  },
+
+  addTrackToPlaylist: async (playlistId, track) => {
+    const current = get().library;
+    const target = current.playlists.find((p) => p.id === playlistId);
+    if (!target) return;
+    if (target.tracks.some((t) => t.id === track.id)) {
+      get().showToast(`Already in "${target.name}"`);
+      return;
+    }
+    const nextPlaylists = current.playlists.map((p) => {
+      if (p.id !== playlistId) return p;
+      const nextTracks = [...p.tracks, { ...track }];
+      return {
+        ...p,
+        coverUrl: p.coverUrl ?? track.coverUrl ?? null,
+        localCoverPath: p.localCoverPath ?? track.localCoverPath ?? null,
+        tracks: nextTracks,
+      };
+    });
+    await get().persistLibrary({ ...current, playlists: nextPlaylists });
+    get().showToast(`Added "${track.title}" to "${target.name}"`);
+  },
+
+  removeTrackFromPlaylist: async (playlistId, trackId) => {
+    const current = get().library;
+    const target = current.playlists.find((p) => p.id === playlistId);
+    if (!target) return;
+    const nextPlaylists = current.playlists.map((p) =>
+      p.id === playlistId
+        ? { ...p, tracks: p.tracks.filter((t) => t.id !== trackId) }
+        : p
+    );
+    await get().persistLibrary({ ...current, playlists: nextPlaylists });
+    get().showToast(`Removed from "${target.name}"`);
+  },
+
+  renamePlaylist: async (playlistId, name) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const current = get().library;
+    const nextPlaylists = current.playlists.map((p) =>
+      p.id === playlistId ? { ...p, name: trimmed } : p
+    );
+    await get().persistLibrary({ ...current, playlists: nextPlaylists });
+    get().showToast(`Renamed playlist to "${trimmed}"`);
   },
 
   homeFeed: {

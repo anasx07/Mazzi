@@ -8,6 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import type { MetadataSource } from "../types/music";
@@ -156,13 +157,20 @@ export function SearchView() {
                   <span className="truncate">{topTrack.artist}</span>
                 </div>
               </div>
-              <button
-                onClick={() => playTrack(topTrack, searchResults.tracks)}
-                title={`Play ${topTrack.title}`}
-                className="absolute bottom-5 right-5 w-12 h-12 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-2xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
-              >
-                <Play size={20} className="fill-black ml-0.5" />
-              </button>
+              <div className="absolute bottom-5 right-5 flex items-center gap-2">
+                <AddToPlaylistMenu
+                  track={topTrack}
+                  iconSize={18}
+                  className="w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-zinc-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                />
+                <button
+                  onClick={() => playTrack(topTrack, searchResults.tracks)}
+                  title={`Play ${topTrack.title}`}
+                  className="w-12 h-12 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-2xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
+                >
+                  <Play size={20} className="fill-black ml-0.5" />
+                </button>
+              </div>
             </div>
           </section>
 
@@ -245,6 +253,11 @@ export function SearchView() {
                           )}
                         </button>
                       )}
+                      <AddToPlaylistMenu
+                        track={track}
+                        iconSize={15}
+                        className="opacity-0 group-hover:opacity-100"
+                      />
                       <button
                         onClick={() => void toggleLikeTrack(track)}
                         title={liked ? "Unlike" : "Save to Liked Songs"}

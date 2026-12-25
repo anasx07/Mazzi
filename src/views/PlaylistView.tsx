@@ -1,4 +1,5 @@
 import {
+  Check,
   Clock3,
   Cloud,
   Download,
@@ -7,12 +8,16 @@ import {
   Heart,
   Link2,
   Loader2,
+  Pencil,
   Play,
   Trash2,
   Unlink,
+  X,
 } from "lucide-react";
+import { useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
+import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
@@ -38,6 +43,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     linkLocalAudioForTrack,
     clearLocalAudioForTrack,
     removePlaylist,
+    removeTrackFromPlaylist,
+    renamePlaylist,
     downloads,
     isBatchDownloading,
     downloadTrack,
@@ -46,6 +53,9 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     preparingStreamId,
     showToast,
   } = useMazziStore();
+
+  const [renaming, setRenaming] = useState(false);
+  const [renameDraft, setRenameDraft] = useState("");
 
   const playlist: PlaylistMetadata | null =
     mode === "liked"
@@ -103,6 +113,14 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     } catch (e) {
       showToast(`Export failed: ${String(e)}`);
     }
+  };
+
+  const handleSaveRename = async () => {
+    if (!playlist || mode !== "playlist") return;
+    if (renameDraft.trim() && renameDraft.trim() !== playlist.name) {
+      await renamePlaylist(playlist.id, renameDraft);
+    }
+    setRenaming(false);
   };
 
   const renderTrackRow = (track: TrackMetadata, idx: number) => {
@@ -284,6 +302,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             );
           })()}
 
+          <AddToPlaylistMenu
+            track={track}
+            iconSize={15}
+            className="opacity-0 group-hover:opacity-100"
+          />
+
           <button
             onClick={() => void toggleLikeTrack(track)}
             className={`p-1.5 transition-opacity cursor-pointer ${
@@ -294,6 +318,16 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           >
             <Heart size={15} className={isLiked ? "fill-[#1DB954]" : ""} />
           </button>
+
+          {mode === "playlist" && (
+            <button
+              onClick={() => void removeTrackFromPlaylist(playlist.id, track.id)}
+              title="Remove from playlist"
+              className="p-1.5 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
         {/* Duration */}
@@ -332,9 +366,52 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             {playlist.sourceType}
           </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white truncate">
-            {playlist.name}
-          </h1>
+          {renaming && mode === "playlist" ? (
+            <div className="flex items-center gap-2 max-w-xl">
+              <input
+                autoFocus
+                value={renameDraft}
+                onChange={(e) => setRenameDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void handleSaveRename();
+                  if (e.key === "Escape") setRenaming(false);
+                }}
+                className="flex-1 min-w-0 bg-[#242424] rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-[#1DB954]"
+              />
+              <button
+                onClick={() => void handleSaveRename()}
+                title="Save name"
+                className="w-9 h-9 rounded-full bg-[#1DB954] text-black flex items-center justify-center hover:bg-[#1ed760] cursor-pointer shrink-0"
+              >
+                <Check size={17} />
+              </button>
+              <button
+                onClick={() => setRenaming(false)}
+                title="Cancel"
+                className="w-9 h-9 rounded-full bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={17} />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 min-w-0">
+              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white truncate">
+                {playlist.name}
+              </h1>
+              {mode === "playlist" && (
+                <button
+                  onClick={() => {
+                    setRenameDraft(playlist.name);
+                    setRenaming(true);
+                  }}
+                  title="Rename playlist"
+                  className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                >
+                  <Pencil size={18} />
+                </button>
+              )}
+            </div>
+          )}
           {playlist.description && (
             <p className="text-sm text-zinc-300/80 max-w-2xl line-clamp-2">
               {stripHtml(playlist.description)}
