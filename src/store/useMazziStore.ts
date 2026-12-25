@@ -35,7 +35,7 @@ interface MazziStore {
   isConnected: boolean;
   connectionError: string | null;
   loadConfig: () => Promise<void>;
-  saveConfig: (cfg: SpotifyConfig) => Promise<void>;
+  saveConfig: (cfg: SpotifyConfig, toastMessage?: string) => Promise<void>;
   testConnection: (cfg?: SpotifyConfig) => Promise<boolean>;
 
   // Library
@@ -205,10 +205,12 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
   },
 
-  saveConfig: async (cfg) => {
+  saveConfig: async (cfg, toastMessage = "Settings saved") => {
     await invoke("save_spotify_config", { config: cfg });
     set({ config: cfg, connectionError: null });
-    get().showToast("Spotify credentials saved securely");
+    if (toastMessage) {
+      get().showToast(toastMessage);
+    }
   },
 
   testConnection: async (cfg) => {
@@ -847,9 +849,19 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
   uploadTrackToServer: async (track, filePath) => {
     try {
+      const activeQuality = get().serverHealth?.audioQuality || "high";
+      const bitrateMap: Record<string, number> = {
+        low: 96,
+        medium: 128,
+        high: 160,
+        max: 320,
+      };
+      const activeBitrate = bitrateMap[activeQuality] ?? 160;
       const res = await invoke<ServerUploadResult>("server_upload_track", {
         track,
         filePath,
+        audioQuality: activeQuality,
+        bitrateKbps: activeBitrate,
       });
       set((state) => ({
         serverTracks: {
@@ -860,8 +872,8 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
             artist: res.artist,
             album: track.album,
             ext: res.ext,
-            audioQuality: res.audioQuality,
-            bitrateKbps: res.bitrateKbps,
+            audioQuality: res.audioQuality || activeQuality,
+            bitrateKbps: res.bitrateKbps || activeBitrate,
             fileName: res.fileName,
             sizeBytes: res.sizeBytes,
             streamUrl: res.streamUrl,
