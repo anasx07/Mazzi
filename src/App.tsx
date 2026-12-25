@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { PlayerBar } from "./components/PlayerBar";
 import { Sidebar } from "./components/Sidebar";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { useMazziStore } from "./store/useMazziStore";
+import { useUpdaterStore } from "./store/useUpdaterStore";
 import { HomeView } from "./views/HomeView";
 import { ImportView } from "./views/ImportView";
 import { PlaylistView } from "./views/PlaylistView";
@@ -19,6 +21,7 @@ export function App() {
     initDownloadListener,
     toast,
   } = useMazziStore();
+  const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
 
   useEffect(() => {
     void loadLibrary();
@@ -26,6 +29,8 @@ export function App() {
     void loadHomeFeed();
     void refreshCacheStats();
     void checkDownloaderStatus();
+    void loadCurrentVersion();
+    void checkForUpdates(false);
 
     let active = true;
     let cleanup: (() => void) | undefined;
@@ -47,6 +52,8 @@ export function App() {
     refreshCacheStats,
     checkDownloaderStatus,
     initDownloadListener,
+    loadCurrentVersion,
+    checkForUpdates,
   ]);
 
   const renderView = () => {
@@ -69,6 +76,7 @@ export function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0a0a0a] text-white overflow-hidden">
+      <UpdateBanner />
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <Sidebar />
         <main className="flex-1 overflow-y-auto bg-gradient-to-b from-[#151515] via-[#0d0d0d] to-[#0a0a0a]">

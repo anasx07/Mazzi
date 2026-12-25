@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Save,
   Server,
+  Sparkles,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
+import { useUpdaterStore } from "../store/useUpdaterStore";
 import type { MetadataSource } from "../types/music";
 import { formatBytes } from "../utils/format";
 
@@ -41,6 +43,15 @@ export function SettingsView() {
     syncLibraryWithServer,
     showToast,
   } = useMazziStore();
+  const {
+    currentVersion,
+    status: updateStatus,
+    availableVersion,
+    error: updateError,
+    progressPercent,
+    checkForUpdates,
+    downloadAndInstall,
+  } = useUpdaterStore();
 
   const [clientId, setClientId] = useState(config.clientId);
   const [clientSecret, setClientSecret] = useState(config.clientSecret);
@@ -613,6 +624,84 @@ export function SettingsView() {
             </span>
           </p>
         </div>
+      </section>
+
+      {/* App Updates (Signed Tauri v2 Updater) */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-[#1DB954] flex items-center justify-center">
+              <Sparkles size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold">App Updates</h2>
+              <p className="text-xs text-zinc-400">
+                Current version: <span className="text-zinc-200 font-medium">v{currentVersion}</span>
+                {" · "}Cryptographically signed updates via GitHub Releases.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {updateStatus === "available" && availableVersion && (
+              <button
+                onClick={() => void downloadAndInstall()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1DB954] text-black text-xs font-semibold hover:bg-[#1ed760] cursor-pointer"
+              >
+                <Download size={13} /> Install v{availableVersion}
+              </button>
+            )}
+            <button
+              onClick={() => void checkForUpdates(true)}
+              disabled={
+                updateStatus === "checking" ||
+                updateStatus === "downloading" ||
+                updateStatus === "installing"
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer disabled:opacity-60"
+            >
+              {updateStatus === "checking" ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <RefreshCw size={13} />
+              )}
+              Check for Updates
+            </button>
+          </div>
+        </div>
+
+        {updateStatus === "up-to-date" && (
+          <div className="text-xs text-[#1DB954] bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
+            You are running the latest version (v{currentVersion}).
+          </div>
+        )}
+
+        {updateStatus === "downloading" && (
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-zinc-300">
+              <span>Downloading v{availableVersion}...</span>
+              <span className="tabular-nums">{Math.round(progressPercent)}%</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+              <div
+                className="h-full bg-[#1DB954] transition-all duration-150"
+                style={{ width: `${Math.max(4, Math.round(progressPercent))}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {updateStatus === "installing" && (
+          <div className="inline-flex items-center gap-2 text-xs text-[#1DB954]">
+            <Loader2 size={13} className="animate-spin" /> Installing update &amp; relaunching...
+          </div>
+        )}
+
+        {updateStatus === "error" && updateError && (
+          <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 break-words">
+            Update check failed: {updateError}
+          </div>
+        )}
       </section>
 
       {/* Offline Cover Cache */}
