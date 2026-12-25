@@ -52,6 +52,12 @@ pub struct ServerTrackInfo {
     pub artist: String,
     #[serde(default)]
     pub album: String,
+    #[serde(default)]
+    pub ext: String,
+    #[serde(default)]
+    pub audio_quality: String,
+    #[serde(default)]
+    pub bitrate_kbps: u32,
     pub file_name: String,
     pub size_bytes: u64,
     pub stream_url: String,
@@ -74,6 +80,8 @@ pub struct ServerHealth {
     pub ffmpeg_version: Option<String>,
     #[serde(default)]
     pub queued_jobs: u64,
+    #[serde(default)]
+    pub audio_quality: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -82,6 +90,12 @@ pub struct ServerUploadResult {
     pub id: String,
     pub title: String,
     pub artist: String,
+    #[serde(default)]
+    pub ext: String,
+    #[serde(default)]
+    pub audio_quality: String,
+    #[serde(default)]
+    pub bitrate_kbps: u32,
     pub file_name: String,
     pub size_bytes: u64,
     pub stream_url: String,
