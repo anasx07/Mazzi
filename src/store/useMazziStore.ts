@@ -109,11 +109,15 @@ interface MazziStore {
   // Player
   currentTrack: TrackMetadata | null;
   queue: TrackMetadata[];
+  queueOpen: boolean;
   isPlaying: boolean;
   shuffle: boolean;
   repeat: RepeatMode;
   volume: number;
   playTrack: (track: TrackMetadata, queue?: TrackMetadata[]) => void;
+  setQueueOpen: (open: boolean) => void;
+  toggleQueue: () => void;
+  removeFromQueue: (trackId: string) => void;
   setIsPlaying: (playing: boolean) => void;
   togglePlayPause: () => void;
   toggleShuffle: () => void;
@@ -1009,10 +1013,18 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
   currentTrack: initialPlayer.lastTrack,
   queue: initialPlayer.lastTrack ? [initialPlayer.lastTrack] : [],
+  queueOpen: false,
   isPlaying: false,
   shuffle: initialPlayer.shuffle,
   repeat: initialPlayer.repeat,
   volume: initialPlayer.volume,
+
+  setQueueOpen: (open) => set({ queueOpen: open }),
+  toggleQueue: () => set((state) => ({ queueOpen: !state.queueOpen })),
+  removeFromQueue: (trackId) =>
+    set((state) => ({
+      queue: state.queue.filter((t) => t.id !== trackId),
+    })),
 
   playTrack: (track, queue) => {
     const onVps = Boolean(get().serverTracks[track.id]);

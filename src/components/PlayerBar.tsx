@@ -4,6 +4,7 @@ import {
   HardDrive,
   Heart,
   Link2,
+  ListMusic,
   Loader2,
   Pause,
   Play,
@@ -32,6 +33,8 @@ export function PlayerBar() {
   const {
     currentTrack,
     queue,
+    queueOpen,
+    toggleQueue,
     isPlaying,
     shuffle,
     repeat,
@@ -574,8 +577,21 @@ export function PlayerBar() {
         </div>
       </div>
 
-      {/* Right: Volume */}
-      <div className="group/slider flex items-center justify-end gap-2.5 w-[30%] min-w-[160px]">
+      {/* Right: Queue + Volume */}
+      <div className="group/slider flex items-center justify-end gap-2.5 w-[30%] min-w-[180px]">
+        <button
+          onClick={toggleQueue}
+          title="Up Next Queue"
+          aria-label="Toggle queue"
+          className={`relative p-1.5 cursor-pointer transition-colors ${
+            queueOpen ? "text-[#1DB954]" : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          <ListMusic size={17} />
+          {queueOpen && (
+            <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+          )}
+        </button>
         <button
           onClick={() => setMuted((m) => !m)}
           title="Mute / Unmute (M)"
