@@ -944,44 +944,73 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   setVolume: (vol) => set({ volume: Math.max(0, Math.min(1, vol)) }),
 
   playNext: () => {
-    const { queue, currentTrack, shuffle, repeat } = get();
+    const { queue, currentTrack, shuffle, repeat, serverTracks, config } = get();
     if (!queue.length || !currentTrack) return;
-    const playable = queue.filter((t) => Boolean(t.localAudioPath));
+    const hasServer = Boolean(config.serverUrl?.trim());
+    const playable = hasServer
+      ? queue
+      : queue.filter((t) => Boolean(t.localAudioPath) || Boolean(serverTracks[t.id]));
     const list = playable.length > 0 ? playable : queue;
     const idx = list.findIndex((t) => t.id === currentTrack.id);
 
-    if (repeat === "one") {
-      set({ isPlaying: Boolean(currentTrack.localAudioPath) });
-      return;
-    }
+    const restartCurrent = () => {
+      const canPlay =
+        Boolean(currentTrack.localAudioPath) || Boolean(serverTracks[currentTrack.id]);
+      if (canPlay) {
+        set({ isPlaying: true });
+        window.dispatchEvent(new Event("mazzi:restart-track"));
+      } else if (hasServer) {
+        void get().prepareTrackForVpsStream(currentTrack);
+      }
+    };
 
     if (shuffle && list.length > 1) {
-      const nextIdx = Math.floor(Math.random() * list.length);
-      const next = list[nextIdx];
-      set({ currentTrack: next, isPlaying: Boolean(next.localAudioPath) });
+      let nextIdx = Math.floor(Math.random() * list.length);
+      if (nextIdx === idx) {
+        nextIdx = (idx + 1) % list.length;
+      }
+      get().playTrack(list[nextIdx], queue);
       return;
     }
 
-    if (idx < list.length - 1) {
-      const next = list[idx + 1];
-      set({ currentTrack: next, isPlaying: Boolean(next.localAudioPath) });
+    if (idx !== -1 && idx < list.length - 1) {
+      get().playTrack(list[idx + 1], queue);
     } else if (repeat === "all") {
-      const next = list[0];
-      set({ currentTrack: next, isPlaying: Boolean(next.localAudioPath) });
+      if (list.length === 1) {
+        restartCurrent();
+      } else {
+        get().playTrack(list[0], queue);
+      }
+    } else if (idx === -1 && list.length > 0) {
+      get().playTrack(list[0], queue);
     } else {
       set({ isPlaying: false });
     }
   },
 
   playPrevious: () => {
-    const { queue, currentTrack } = get();
+    const { queue, currentTrack, repeat, serverTracks, config } = get();
     if (!queue.length || !currentTrack) return;
-    const playable = queue.filter((t) => Boolean(t.localAudioPath));
+    const hasServer = Boolean(config.serverUrl?.trim());
+    const playable = hasServer
+      ? queue
+      : queue.filter((t) => Boolean(t.localAudioPath) || Boolean(serverTracks[t.id]));
     const list = playable.length > 0 ? playable : queue;
     const idx = list.findIndex((t) => t.id === currentTrack.id);
+
     if (idx > 0) {
-      const prev = list[idx - 1];
-      set({ currentTrack: prev, isPlaying: Boolean(prev.localAudioPath) });
+      get().playTrack(list[idx - 1], queue);
+    } else if (repeat === "all" && list.length > 1) {
+      get().playTrack(list[list.length - 1], queue);
+    } else {
+      const canPlay =
+        Boolean(currentTrack.localAudioPath) || Boolean(serverTracks[currentTrack.id]);
+      if (canPlay) {
+        set({ isPlaying: true });
+        window.dispatchEvent(new Event("mazzi:restart-track"));
+      } else if (hasServer) {
+        void get().prepareTrackForVpsStream(currentTrack);
+      }
     }
   },
 
