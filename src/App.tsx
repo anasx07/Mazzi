@@ -88,6 +88,23 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [togglePlayPause]);
 
+  // Disable browser default right-click menu (keep it inside text inputs for Copy/Paste)
+  useEffect(() => {
+    const onContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (!inEditable) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("contextmenu", onContextMenu);
+    return () => window.removeEventListener("contextmenu", onContextMenu);
+  }, []);
+
   const renderView = () => {
     switch (activeView) {
       case "search":
