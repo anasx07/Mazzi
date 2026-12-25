@@ -4,6 +4,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
   ActiveView,
+  ArtistProfile,
   CacheStats,
   DownloaderStatus,
   DownloadProgress,
@@ -24,11 +25,24 @@ interface MazziStore {
   // Navigation
   activeView: ActiveView;
   activePlaylistId: string | null;
-  navHistory: { view: ActiveView; playlistId: string | null }[];
+  activeArtistId: string | null;
+  activeArtistName: string | null;
+  navHistory: {
+    view: ActiveView;
+    playlistId: string | null;
+    artistId?: string | null;
+    artistName?: string | null;
+  }[];
   navIndex: number;
   setActiveView: (view: ActiveView, playlistId?: string | null) => void;
   goBack: () => void;
   goForward: () => void;
+
+  // Artist Profile (Deezer)
+  artistProfile: ArtistProfile | null;
+  isLoadingArtist: boolean;
+  artistError: string | null;
+  openArtist: (opts: { id?: string | null; name: string }) => Promise<void>;
 
   // Config & Connection
   config: SpotifyConfig;
@@ -130,7 +144,12 @@ interface MazziStore {
   showToast: (msg: string) => void;
 }
 
-const emptySearch: SearchResults = { tracks: [], albums: [], playlists: [] };
+const emptySearch: SearchResults = {
+  tracks: [],
+  artists: [],
+  albums: [],
+  playlists: [],
+};
 
 const PLAYER_STATE_KEY = "mazzi.playerState";
 
@@ -189,7 +208,9 @@ let batchDownloadCancelled = false;
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
   activePlaylistId: null,
-  navHistory: [{ view: "home", playlistId: null }],
+  activeArtistId: null,
+  activeArtistName: null,
+  navHistory: [{ view: "home", playlistId: null, artistId: null, artistName: null }],
   navIndex: 0,
   setActiveView: (view, playlistId = null) =>
     set((state) => {
@@ -198,37 +219,110 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       }
       const nextHistory = [
         ...state.navHistory.slice(0, state.navIndex + 1),
-        { view, playlistId },
+        { view, playlistId, artistId: null, artistName: null },
       ].slice(-40);
       return {
         activeView: view,
         activePlaylistId: playlistId,
+        activeArtistId: null,
+        activeArtistName: null,
         navHistory: nextHistory,
         navIndex: nextHistory.length - 1,
       };
     }),
-  goBack: () =>
+  goBack: () => {
+    const state = get();
+    if (state.navIndex <= 0) return;
+    const nextIndex = state.navIndex - 1;
+    const entry = state.navHistory[nextIndex];
+    set({
+      activeView: entry.view,
+      activePlaylistId: entry.playlistId,
+      activeArtistId: entry.artistId ?? null,
+      activeArtistName: entry.artistName ?? null,
+      navIndex: nextIndex,
+    });
+    if (entry.view === "artist" && (entry.artistId || entry.artistName)) {
+      void get().openArtist({
+        id: entry.artistId ?? null,
+        name: entry.artistName ?? "",
+      });
+    }
+  },
+  goForward: () => {
+    const state = get();
+    if (state.navIndex >= state.navHistory.length - 1) return;
+    const nextIndex = state.navIndex + 1;
+    const entry = state.navHistory[nextIndex];
+    set({
+      activeView: entry.view,
+      activePlaylistId: entry.playlistId,
+      activeArtistId: entry.artistId ?? null,
+      activeArtistName: entry.artistName ?? null,
+      navIndex: nextIndex,
+    });
+    if (entry.view === "artist" && (entry.artistId || entry.artistName)) {
+      void get().openArtist({
+        id: entry.artistId ?? null,
+        name: entry.artistName ?? "",
+      });
+    }
+  },
+
+  artistProfile: null,
+  isLoadingArtist: false,
+  artistError: null,
+  openArtist: async ({ id, name }) => {
+    const cleanName = name.trim();
+    if (!id && !cleanName) return;
     set((state) => {
-      if (state.navIndex <= 0) return state;
-      const nextIndex = state.navIndex - 1;
-      const entry = state.navHistory[nextIndex];
+      const sameEntry =
+        state.activeView === "artist" &&
+        state.activeArtistId === (id ?? null) &&
+        state.activeArtistName === cleanName;
+      const nextHistory = sameEntry
+        ? state.navHistory
+        : [
+            ...state.navHistory.slice(0, state.navIndex + 1),
+            {
+              view: "artist" as ActiveView,
+              playlistId: null,
+              artistId: id ?? null,
+              artistName: cleanName,
+            },
+          ].slice(-40);
       return {
-        activeView: entry.view,
-        activePlaylistId: entry.playlistId,
-        navIndex: nextIndex,
+        activeView: "artist",
+        activePlaylistId: null,
+        activeArtistId: id ?? null,
+        activeArtistName: cleanName,
+        navHistory: nextHistory,
+        navIndex: sameEntry ? state.navIndex : nextHistory.length - 1,
+        isLoadingArtist: true,
+        artistError: null,
+        artistProfile:
+          state.artistProfile &&
+          ((id && state.artistProfile.id === id) ||
+            state.artistProfile.name.toLowerCase() === cleanName.toLowerCase())
+            ? state.artistProfile
+            : null,
       };
-    }),
-  goForward: () =>
-    set((state) => {
-      if (state.navIndex >= state.navHistory.length - 1) return state;
-      const nextIndex = state.navIndex + 1;
-      const entry = state.navHistory[nextIndex];
-      return {
-        activeView: entry.view,
-        activePlaylistId: entry.playlistId,
-        navIndex: nextIndex,
-      };
-    }),
+    });
+    try {
+      const profile = await invoke<ArtistProfile>("fetch_artist_profile", {
+        artistId: id ?? null,
+        artistName: cleanName || null,
+      });
+      set({
+        artistProfile: profile,
+        activeArtistId: profile.id,
+        activeArtistName: profile.name,
+        isLoadingArtist: false,
+      });
+    } catch (e) {
+      set({ artistError: String(e), isLoadingArtist: false });
+    }
+  },
 
   config: {
     clientId: "",

@@ -80,6 +80,7 @@ export function HomeView() {
     loadHomeFeed,
     setActiveView,
     playTrack,
+    openArtist,
     toggleLikeTrack,
     fetchImportPreview,
     serverTracks,
@@ -275,7 +276,17 @@ export function HomeView() {
                 {heroTrack.title}
               </h2>
               <p className="text-sm sm:text-base text-zinc-200/80 mt-1 truncate">
-                {heroTrack.artist}
+                <button
+                  onClick={() =>
+                    void openArtist({
+                      id: heroTrack.artistId,
+                      name: heroTrack.artist,
+                    })
+                  }
+                  className="hover:underline hover:text-white cursor-pointer"
+                >
+                  {heroTrack.artist}
+                </button>
                 {heroTrack.album ? ` · ${heroTrack.album}` : ""}
               </p>
             </div>
@@ -475,7 +486,29 @@ export function HomeView() {
                                 className="text-sky-400 shrink-0"
                               />
                             )}
-                            <span className="truncate">{track.artist}</span>
+                            <span
+                              role="link"
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void openArtist({
+                                  id: track.artistId,
+                                  name: track.artist,
+                                });
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.stopPropagation();
+                                  void openArtist({
+                                    id: track.artistId,
+                                    name: track.artist,
+                                  });
+                                }
+                              }}
+                              className="truncate hover:underline hover:text-white cursor-pointer"
+                            >
+                              {track.artist}
+                            </span>
                           </div>
                         </div>
                       </button>

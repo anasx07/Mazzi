@@ -75,6 +75,7 @@ export interface TrackMetadata {
   id: string;
   title: string;
   artist: string;
+  artistId?: string | null;
   album: string;
   durationMs: number;
   coverUrl: string | null;
@@ -124,8 +125,28 @@ export interface SpotifyPlaylistSummary {
   spotifyUrl: string | null;
 }
 
+export interface ArtistSummary {
+  id: string;
+  name: string;
+  pictureUrl: string | null;
+  fans: number;
+  albumsCount: number;
+}
+
+export interface ArtistProfile {
+  id: string;
+  name: string;
+  pictureUrl: string | null;
+  fans: number;
+  albumsCount: number;
+  topTracks: TrackMetadata[];
+  albums: SpotifyAlbumSummary[];
+  relatedArtists: ArtistSummary[];
+}
+
 export interface SearchResults {
   tracks: TrackMetadata[];
+  artists?: ArtistSummary[];
   albums: SpotifyAlbumSummary[];
   playlists: SpotifyPlaylistSummary[];
 }
@@ -147,6 +168,7 @@ export type ActiveView =
   | "search"
   | "import"
   | "playlist"
+  | "artist"
   | "liked"
   | "settings";
 

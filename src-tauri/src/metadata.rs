@@ -3,8 +3,8 @@ use serde_json::Value;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::models::{
-    HomeFeed, PlaylistMetadata, SearchResults, SpotifyAlbumSummary, SpotifyPlaylistSummary,
-    TrackMetadata,
+    ArtistProfile, ArtistSummary, HomeFeed, PlaylistMetadata, SearchResults, SpotifyAlbumSummary,
+    SpotifyPlaylistSummary, TrackMetadata,
 };
 
 fn now_epoch_ms() -> u64 {
@@ -86,11 +86,13 @@ async fn get_json(http: &Client, url: &str) -> Result<Value, String> {
 pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, String> {
     let encoded = urlencoding::encode(query.trim());
     let track_url = format!("https://api.deezer.com/search/track?q={encoded}&limit=20");
+    let artist_url = format!("https://api.deezer.com/search/artist?q={encoded}&limit=10");
     let album_url = format!("https://api.deezer.com/search/album?q={encoded}&limit=10");
     let playlist_url = format!("https://api.deezer.com/search/playlist?q={encoded}&limit=10");
 
-    let (tracks_res, albums_res, playlists_res) = tokio::join!(
+    let (tracks_res, artists_res, albums_res, playlists_res) = tokio::join!(
         get_json(http, &track_url),
+        get_json(http, &artist_url),
         get_json(http, &album_url),
         get_json(http, &playlist_url)
     );
@@ -112,12 +114,16 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                 .filter_map(|item| {
                     let id = item.get("id")?.as_u64()?.to_string();
                     let title = item.get("title")?.as_str()?.to_string();
-                    let artist = item
-                        .get("artist")
+                    let artist_obj = item.get("artist");
+                    let artist = artist_obj
                         .and_then(|a| a.get("name"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("Unknown Artist")
                         .to_string();
+                    let artist_id = artist_obj
+                        .and_then(|a| a.get("id"))
+                        .and_then(|v| v.as_u64())
+                        .map(|n| format!("dz_{n}"));
                     let album_obj = item.get("album");
                     let album = album_obj
                         .and_then(|a| a.get("title"))
@@ -132,6 +138,7 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                         id: format!("dz_{id}"),
                         title,
                         artist,
+                        artist_id,
                         album,
                         duration_ms,
                         cover_url,
@@ -141,6 +148,32 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                         spotify_url,
                         is_liked: false,
                         added_at: now_epoch_ms(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let artists = artists_res
+        .ok()
+        .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let name = item.get("name")?.as_str()?.to_string();
+                    let picture_url = best_deezer_cover(item);
+                    let fans = item.get("nb_fan").and_then(|v| v.as_u64()).unwrap_or(0);
+                    let albums_count = item
+                        .get("nb_album")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    Some(ArtistSummary {
+                        id: format!("dz_{id}"),
+                        name,
+                        picture_url,
+                        fans,
+                        albums_count,
                     })
                 })
                 .collect()
@@ -219,8 +252,206 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
 
     Ok(SearchResults {
         tracks,
+        artists,
         albums,
         playlists,
+    })
+}
+
+pub async fn deezer_fetch_artist(
+    http: &Client,
+    artist_id: Option<&str>,
+    artist_name: Option<&str>,
+) -> Result<ArtistProfile, String> {
+    let clean_id = if let Some(raw) = artist_id {
+        let trimmed = raw.trim().trim_start_matches("dz_");
+        if !trimmed.is_empty() && trimmed.chars().all(|c| c.is_ascii_digit()) {
+            trimmed.to_string()
+        } else {
+            String::new()
+        }
+    } else {
+        String::new()
+    };
+
+    let resolved_id = if !clean_id.is_empty() {
+        clean_id
+    } else {
+        let raw_name = artist_name.unwrap_or("").trim();
+        if raw_name.is_empty() {
+            return Err("Artist name or ID is required.".to_string());
+        }
+        // Handle collaborative strings like "Stormy & TIF" -> search primary artist first
+        let primary = raw_name
+            .split(&[',', '&', '×'][..])
+            .next()
+            .unwrap_or(raw_name)
+            .replace("feat.", "")
+            .replace("ft.", "")
+            .trim()
+            .to_string();
+        let encoded = urlencoding::encode(&primary);
+        let search_url = format!("https://api.deezer.com/search/artist?q={encoded}&limit=1");
+        let res = get_json(http, &search_url).await?;
+        res.get("data")
+            .and_then(|d| d.as_array())
+            .and_then(|arr| arr.first())
+            .and_then(|item| item.get("id"))
+            .and_then(|v| v.as_u64())
+            .map(|n| n.to_string())
+            .ok_or_else(|| format!("Artist \"{primary}\" not found on Deezer."))?
+    };
+
+    let artist_url = format!("https://api.deezer.com/artist/{resolved_id}");
+    let top_url = format!("https://api.deezer.com/artist/{resolved_id}/top?limit=15");
+    let albums_url = format!("https://api.deezer.com/artist/{resolved_id}/albums?limit=24");
+    let related_url = format!("https://api.deezer.com/artist/{resolved_id}/related?limit=12");
+
+    let (artist_res, top_res, albums_res, related_res) = tokio::join!(
+        get_json(http, &artist_url),
+        get_json(http, &top_url),
+        get_json(http, &albums_url),
+        get_json(http, &related_url)
+    );
+
+    let artist_json = artist_res?;
+    if let Some(err) = artist_json.get("error") {
+        let msg = err
+            .get("message")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Deezer artist not found");
+        return Err(format!("Deezer error: {msg}"));
+    }
+
+    let name = artist_json
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Artist")
+        .to_string();
+    let picture_url = best_deezer_cover(&artist_json);
+    let fans = artist_json.get("nb_fan").and_then(|v| v.as_u64()).unwrap_or(0);
+    let albums_count = artist_json
+        .get("nb_album")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as u32;
+
+    let top_tracks = top_res
+        .ok()
+        .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let tid = item.get("id")?.as_u64()?.to_string();
+                    let title = item.get("title")?.as_str()?.to_string();
+                    let t_artist_obj = item.get("artist");
+                    let t_artist = t_artist_obj
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(&name)
+                        .to_string();
+                    let t_artist_id = t_artist_obj
+                        .and_then(|a| a.get("id"))
+                        .and_then(|v| v.as_u64())
+                        .map(|n| format!("dz_{n}"))
+                        .or_else(|| Some(format!("dz_{resolved_id}")));
+                    let album_obj = item.get("album");
+                    let album = album_obj
+                        .and_then(|a| a.get("title"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Single")
+                        .to_string();
+                    let cover_url = album_obj.and_then(best_deezer_cover);
+                    let duration_ms =
+                        item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("dz_{tid}"),
+                        title,
+                        artist: t_artist,
+                        artist_id: t_artist_id,
+                        album,
+                        duration_ms,
+                        cover_url,
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date: None,
+                        spotify_url: link,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let albums = albums_res
+        .ok()
+        .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let title = item.get("title")?.as_str()?.to_string();
+                    let total_tracks = item
+                        .get("nb_tracks")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    let cover_url = best_deezer_cover(item);
+                    let release_date = item
+                        .get("release_date")
+                        .and_then(|v| v.as_str())
+                        .map(String::from);
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+                    Some(SpotifyAlbumSummary {
+                        id: format!("dz_{id}"),
+                        name: title,
+                        artist: name.clone(),
+                        total_tracks,
+                        cover_url,
+                        release_date,
+                        spotify_url: link,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let related_artists = related_res
+        .ok()
+        .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let r_name = item.get("name")?.as_str()?.to_string();
+                    let r_pic = best_deezer_cover(item);
+                    let r_fans = item.get("nb_fan").and_then(|v| v.as_u64()).unwrap_or(0);
+                    let r_albums = item
+                        .get("nb_album")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    Some(ArtistSummary {
+                        id: format!("dz_{id}"),
+                        name: r_name,
+                        picture_url: r_pic,
+                        fans: r_fans,
+                        albums_count: r_albums,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    Ok(ArtistProfile {
+        id: format!("dz_{resolved_id}"),
+        name,
+        picture_url,
+        fans,
+        albums_count,
+        top_tracks,
+        albums,
+        related_artists,
     })
 }
 
@@ -265,12 +496,16 @@ pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMe
                 .filter_map(|item| {
                     let tid = item.get("id")?.as_u64()?.to_string();
                     let title = item.get("title")?.as_str()?.to_string();
-                    let artist = item
-                        .get("artist")
+                    let artist_obj = item.get("artist");
+                    let artist = artist_obj
                         .and_then(|a| a.get("name"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("Unknown Artist")
                         .to_string();
+                    let artist_id = artist_obj
+                        .and_then(|a| a.get("id"))
+                        .and_then(|v| v.as_u64())
+                        .map(|n| format!("dz_{n}"));
                     let album_obj = item.get("album");
                     let album = album_obj
                         .and_then(|a| a.get("title"))
@@ -287,6 +522,7 @@ pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMe
                         id: format!("dz_{tid}"),
                         title,
                         artist,
+                        artist_id,
                         album,
                         duration_ms,
                         cover_url: t_cover,
@@ -363,6 +599,11 @@ pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                         .and_then(|v| v.as_str())
                         .unwrap_or(&owner)
                         .to_string();
+                    let artist_id = item
+                        .get("artist")
+                        .and_then(|a| a.get("id"))
+                        .and_then(|v| v.as_u64())
+                        .map(|n| format!("dz_{n}"));
                     let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
                     let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
 
@@ -370,6 +611,7 @@ pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                         id: format!("dz_{tid}"),
                         title,
                         artist,
+                        artist_id,
                         album: name.clone(),
                         duration_ms,
                         cover_url: cover_url.clone(),
@@ -459,6 +701,7 @@ pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, 
                         id: format!("it_{id}"),
                         title,
                         artist,
+                        artist_id: None,
                         album,
                         duration_ms,
                         cover_url,
@@ -518,6 +761,7 @@ pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, 
 
     Ok(SearchResults {
         tracks,
+        artists: vec![],
         albums,
         playlists: vec![],
     })
@@ -585,6 +829,7 @@ pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                 id: format!("it_{tid}"),
                 title,
                 artist,
+                artist_id: None,
                 album: name.clone(),
                 duration_ms,
                 cover_url: cover_url.clone(),
@@ -645,12 +890,16 @@ pub async fn fetch_home_feed(http: &Client) -> Result<HomeFeed, String> {
                 .filter_map(|item| {
                     let id = item.get("id")?.as_u64()?.to_string();
                     let title = item.get("title")?.as_str()?.to_string();
-                    let artist = item
-                        .get("artist")
+                    let artist_obj = item.get("artist");
+                    let artist = artist_obj
                         .and_then(|a| a.get("name"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("Unknown Artist")
                         .to_string();
+                    let artist_id = artist_obj
+                        .and_then(|a| a.get("id"))
+                        .and_then(|v| v.as_u64())
+                        .map(|n| format!("dz_{n}"));
                     let album_obj = item.get("album");
                     let album = album_obj
                         .and_then(|a| a.get("title"))
@@ -666,6 +915,7 @@ pub async fn fetch_home_feed(http: &Client) -> Result<HomeFeed, String> {
                         id: format!("dz_{id}"),
                         title,
                         artist,
+                        artist_id,
                         album,
                         duration_ms,
                         cover_url,
@@ -783,6 +1033,7 @@ pub async fn fetch_home_feed(http: &Client) -> Result<HomeFeed, String> {
                         id: format!("ma_{id}"),
                         title,
                         artist,
+                        artist_id: None,
                         album: "Top Morocco".to_string(),
                         duration_ms: 0,
                         cover_url,

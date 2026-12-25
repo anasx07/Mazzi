@@ -140,6 +140,7 @@ fn parse_track_value(item: &Value, fallback_album: Option<&str>, fallback_cover:
         id,
         title,
         artist,
+        artist_id: None,
         album,
         duration_ms,
         cover_url,
@@ -238,6 +239,7 @@ impl SpotifyClientState {
         if trimmed.is_empty() {
             return Ok(SearchResults {
                 tracks: vec![],
+                artists: vec![],
                 albums: vec![],
                 playlists: vec![],
             });
@@ -349,6 +351,7 @@ impl SpotifyClientState {
 
         Ok(SearchResults {
             tracks,
+            artists: vec![],
             albums,
             playlists,
         })
