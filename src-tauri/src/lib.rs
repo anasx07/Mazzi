@@ -6,8 +6,8 @@ mod spotify;
 mod storage;
 
 use models::{
-    CacheStats, DownloaderStatus, HomeFeed, LibraryState, PlaylistMetadata, SearchResults,
-    ServerHealth, ServerTrackInfo, ServerUploadResult, SpotifyConfig, TrackMetadata,
+    ArtistProfile, CacheStats, DownloaderStatus, HomeFeed, LibraryState, PlaylistMetadata,
+    SearchResults, ServerHealth, ServerTrackInfo, ServerUploadResult, SpotifyConfig, TrackMetadata,
 };
 use spotify::{extract_spotify_id, SpotifyClientState};
 use tauri::{AppHandle, State};
@@ -135,6 +135,20 @@ async fn fetch_home_feed(
 }
 
 #[tauri::command]
+async fn fetch_artist_profile(
+    state: State<'_, SpotifyClientState>,
+    artist_id: Option<String>,
+    artist_name: Option<String>,
+) -> Result<ArtistProfile, String> {
+    metadata::deezer_fetch_artist(
+        &state.http,
+        artist_id.as_deref(),
+        artist_name.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
 fn clear_cover_cache(app: AppHandle) -> Result<(), String> {
     storage::clear_cover_cache(&app)
 }
@@ -254,6 +268,7 @@ pub fn run() {
             cache_cover,
             get_cache_stats,
             fetch_home_feed,
+            fetch_artist_profile,
             clear_cover_cache,
             check_downloader_status,
             download_track,

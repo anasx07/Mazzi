@@ -44,6 +44,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     currentTrack,
     isPlaying,
     playTrack,
+    openArtist,
     toggleLikeTrack,
     linkLocalAudioForTrack,
     clearLocalAudioForTrack,
@@ -228,7 +229,23 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             >
               {track.title}
             </div>
-            <div className="text-xs text-zinc-400 truncate">{track.artist}</div>
+            <div
+              role="link"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                void openArtist({ id: track.artistId, name: track.artist });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.stopPropagation();
+                  void openArtist({ id: track.artistId, name: track.artist });
+                }
+              }}
+              className="text-xs text-zinc-400 hover:text-white hover:underline truncate cursor-pointer"
+            >
+              {track.artist}
+            </div>
           </div>
         </button>
 

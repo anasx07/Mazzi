@@ -6,6 +6,7 @@ import { TopBar } from "./components/TopBar";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useMazziStore } from "./store/useMazziStore";
 import { useUpdaterStore } from "./store/useUpdaterStore";
+import { ArtistView } from "./views/ArtistView";
 import { HomeView } from "./views/HomeView";
 import { ImportView } from "./views/ImportView";
 import { PlaylistView } from "./views/PlaylistView";
@@ -113,6 +114,8 @@ export function App() {
         return <ImportView />;
       case "playlist":
         return <PlaylistView mode="playlist" />;
+      case "artist":
+        return <ArtistView />;
       case "liked":
         return <PlaylistView mode="liked" />;
       case "settings":

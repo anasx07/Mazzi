@@ -48,6 +48,7 @@ export function PlayerBar() {
     playPrevious,
     setIsPlaying,
     toggleLikeTrack,
+    openArtist,
     linkLocalAudioForTrack,
     downloads,
     downloadTrack,
@@ -368,9 +369,17 @@ export function PlayerBar() {
               <div className="text-sm font-semibold text-white truncate">
                 {currentTrack.title}
               </div>
-              <div className="text-xs text-zinc-400 truncate mt-0.5">
+              <button
+                onClick={() =>
+                  void openArtist({
+                    id: currentTrack.artistId,
+                    name: currentTrack.artist,
+                  })
+                }
+                className="block max-w-full text-left text-xs text-zinc-400 hover:text-white hover:underline truncate mt-0.5 cursor-pointer"
+              >
                 {currentTrack.artist}
-              </div>
+              </button>
               <div className="mt-1 flex items-center gap-1.5">
                 {currentTrack.localAudioPath ? (
                   <>

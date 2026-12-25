@@ -129,6 +129,8 @@ pub struct TrackMetadata {
     pub id: String,
     pub title: String,
     pub artist: String,
+    #[serde(default)]
+    pub artist_id: Option<String>,
     pub album: String,
     pub duration_ms: u64,
     pub cover_url: Option<String>,
@@ -188,8 +190,40 @@ pub struct SpotifyPlaylistSummary {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ArtistSummary {
+    pub id: String,
+    pub name: String,
+    pub picture_url: Option<String>,
+    #[serde(default)]
+    pub fans: u64,
+    #[serde(default)]
+    pub albums_count: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtistProfile {
+    pub id: String,
+    pub name: String,
+    pub picture_url: Option<String>,
+    #[serde(default)]
+    pub fans: u64,
+    #[serde(default)]
+    pub albums_count: u32,
+    #[serde(default)]
+    pub top_tracks: Vec<TrackMetadata>,
+    #[serde(default)]
+    pub albums: Vec<SpotifyAlbumSummary>,
+    #[serde(default)]
+    pub related_artists: Vec<ArtistSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SearchResults {
     pub tracks: Vec<TrackMetadata>,
+    #[serde(default)]
+    pub artists: Vec<ArtistSummary>,
     pub albums: Vec<SpotifyAlbumSummary>,
     pub playlists: Vec<SpotifyPlaylistSummary>,
 }

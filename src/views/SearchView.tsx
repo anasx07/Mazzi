@@ -5,34 +5,22 @@ import {
   Heart,
   Loader2,
   Play,
-  Search,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
-import type { MetadataSource } from "../types/music";
 import { formatDurationMs } from "../utils/format";
-
-const SOURCES: { id: MetadataSource; label: string }[] = [
-  { id: "deezer", label: "Deezer" },
-  { id: "itunes", label: "iTunes" },
-  { id: "spotify", label: "Spotify" },
-];
 
 export function SearchView() {
   const {
-    searchQuery,
-    searchSource,
-    setSearchQuery,
-    setSearchSource,
     searchResults,
     isSearching,
     searchError,
-    runSearch,
     library,
     toggleLikeTrack,
     playTrack,
+    openArtist,
     fetchImportPreview,
     setActiveView,
     downloads,
@@ -47,77 +35,35 @@ export function SearchView() {
     kind: string
   ) => {
     setActiveView("import");
-    if (searchSource === "deezer") {
+    if (fallbackId.startsWith("dz_")) {
       await fetchImportPreview(`deezer:${kind}:${fallbackId}`);
-    } else if (searchSource === "itunes") {
+    } else if (fallbackId.startsWith("it_")) {
       await fetchImportPreview(`itunes:${kind}:${fallbackId}`);
     } else {
-      await fetchImportPreview(url ?? `spotify:${kind}:${fallbackId}`);
+      await fetchImportPreview(url ?? `deezer:${kind}:${fallbackId}`);
     }
   };
 
   const topTrack = searchResults.tracks[0];
+  const artists = searchResults.artists ?? [];
   const hasResults =
     searchResults.tracks.length > 0 ||
+    artists.length > 0 ||
     searchResults.albums.length > 0 ||
     searchResults.playlists.length > 0;
 
   return (
-    <div className="px-6 pt-3 pb-10 space-y-8 max-w-6xl">
-      {/* Provider Filter Pills + Search Form */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex items-center gap-2">
-          {SOURCES.map((s) => {
-            const active = searchSource === s.id;
-            return (
-              <button
-                key={s.id}
-                onClick={() => setSearchSource(s.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "bg-white text-black"
-                    : "bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
-                }`}
-              >
-                {s.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void runSearch();
-          }}
-          className="flex gap-2 w-full sm:w-auto sm:min-w-[320px]"
-        >
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
-            />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter tracks, albums, playlists..."
-              className="w-full bg-[#202020] rounded-full pl-9 pr-4 py-2 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/25"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isSearching}
-            className="px-5 py-2 rounded-full bg-[#1DB954] text-black text-xs font-bold hover:bg-[#1ed760] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-1.5"
-          >
-            {isSearching && <Loader2 size={13} className="animate-spin" />}
-            Search
-          </button>
-        </form>
-      </div>
-
+    <div className="px-6 pt-4 pb-10 space-y-8 max-w-6xl">
       {searchError && (
         <div className="rounded-xl bg-red-500/10 p-4 text-sm text-red-300">
           {searchError}
+        </div>
+      )}
+
+      {isSearching && !hasResults && (
+        <div className="flex items-center justify-center py-16 gap-2.5 text-sm text-zinc-400">
+          <Loader2 size={18} className="animate-spin text-[#1DB954]" />
+          Searching...
         </div>
       )}
 
@@ -128,7 +74,7 @@ export function SearchView() {
           </div>
           <p className="text-xs text-zinc-400">
             Press <span className="text-zinc-200 font-semibold">Ctrl+K</span>{" "}
-            anytime to search songs, albums, and playlists.
+            anytime to search songs, artists, albums, and playlists.
           </p>
         </div>
       )}
@@ -139,14 +85,14 @@ export function SearchView() {
           {/* Top Result Card */}
           <section className="space-y-3">
             <h2 className="text-xl font-bold tracking-tight">Top result</h2>
-            <div className="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#242424] transition-colors flex flex-col gap-4 h-[236px] justify-between">
+            <div className="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between">
               <CoverImage
                 remoteUrl={topTrack.coverUrl}
                 alt={topTrack.title}
                 className="w-24 h-24 rounded-lg shadow-xl shadow-black/50"
                 iconSize={32}
               />
-              <div className="min-w-0 pr-12">
+              <div className="min-w-0 pr-16">
                 <div className="text-2xl font-extrabold text-white truncate">
                   {topTrack.title}
                 </div>
@@ -154,7 +100,17 @@ export function SearchView() {
                   <span className="px-2 py-0.5 rounded-full bg-black/50 text-zinc-200 font-semibold">
                     Song
                   </span>
-                  <span className="truncate">{topTrack.artist}</span>
+                  <button
+                    onClick={() =>
+                      void openArtist({
+                        id: topTrack.artistId,
+                        name: topTrack.artist,
+                      })
+                    }
+                    className="truncate hover:underline hover:text-white cursor-pointer"
+                  >
+                    {topTrack.artist}
+                  </button>
                 </div>
               </div>
               <div className="absolute bottom-5 right-5 flex items-center gap-2">
@@ -201,28 +157,39 @@ export function SearchView() {
                       isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
                     }`}
                   >
-                    <button
-                      onClick={() => playTrack(track, searchResults.tracks)}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                    >
-                      <CoverImage
-                        remoteUrl={track.coverUrl}
-                        alt={track.title}
-                        className="w-10 h-10 rounded"
-                      />
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <button
+                        onClick={() => playTrack(track, searchResults.tracks)}
+                        className="shrink-0 cursor-pointer"
+                      >
+                        <CoverImage
+                          remoteUrl={track.coverUrl}
+                          alt={track.title}
+                          className="w-10 h-10 rounded"
+                        />
+                      </button>
                       <div className="min-w-0 flex-1">
-                        <div
-                          className={`text-sm font-semibold truncate ${
+                        <button
+                          onClick={() => playTrack(track, searchResults.tracks)}
+                          className={`block max-w-full text-left text-sm font-semibold truncate cursor-pointer ${
                             isCurrent ? "text-[#1DB954]" : "text-white"
                           }`}
                         >
                           {track.title}
-                        </div>
-                        <div className="text-xs text-zinc-400 truncate">
+                        </button>
+                        <button
+                          onClick={() =>
+                            void openArtist({
+                              id: track.artistId,
+                              name: track.artist,
+                            })
+                          }
+                          className="block max-w-full text-left text-xs text-zinc-400 hover:text-white hover:underline truncate cursor-pointer"
+                        >
                           {track.artist}
-                        </div>
+                        </button>
                       </div>
-                    </button>
+                    </div>
 
                     <div className="flex items-center gap-2 shrink-0">
                       {onVps && !savedTrack?.localAudioPath && (
@@ -280,7 +247,9 @@ export function SearchView() {
                         </button>
                       )}
                       <span className="text-xs text-zinc-400 tabular-nums w-10 text-right">
-                        {formatDurationMs(track.durationMs)}
+                        {track.durationMs > 0
+                          ? formatDurationMs(track.durationMs)
+                          : "—"}
                       </span>
                     </div>
                   </div>
@@ -289,6 +258,37 @@ export function SearchView() {
             </div>
           </section>
         </div>
+      )}
+
+      {/* Artists */}
+      {artists.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold tracking-tight">Artists</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {artists.slice(0, 6).map((artist) => (
+              <button
+                key={artist.id}
+                onClick={() =>
+                  void openArtist({ id: artist.id, name: artist.name })
+                }
+                className="group text-center p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
+              >
+                <CoverImage
+                  remoteUrl={artist.pictureUrl}
+                  alt={artist.name}
+                  className="w-full aspect-square rounded-full shadow-xl shadow-black/40 group-hover:scale-[1.03] transition-transform"
+                  iconSize={28}
+                />
+                <div className="min-w-0 w-full">
+                  <div className="text-sm font-bold text-white truncate">
+                    {artist.name}
+                  </div>
+                  <div className="text-xs text-zinc-400 mt-0.5">Artist</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Albums */}
@@ -302,7 +302,7 @@ export function SearchView() {
                 onClick={() =>
                   void handleImportCard(album.spotifyUrl, album.id, "album")
                 }
-                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] flex flex-col gap-3 transition-colors cursor-pointer"
+                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -340,7 +340,7 @@ export function SearchView() {
                 onClick={() =>
                   void handleImportCard(pl.spotifyUrl, pl.id, "playlist")
                 }
-                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] flex flex-col gap-3 transition-colors cursor-pointer"
+                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage

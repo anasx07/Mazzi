@@ -34,6 +34,7 @@ export function QueueDrawer() {
     playNext,
     playPrevious,
     playTrack,
+    openArtist,
     removeFromQueue,
     toggleLikeTrack,
     downloadTrack,
@@ -137,9 +138,17 @@ export function QueueDrawer() {
                   <div className="text-lg font-extrabold text-white truncate leading-tight">
                     {currentTrack.title}
                   </div>
-                  <div className="text-sm text-zinc-300/80 truncate mt-1">
+                  <button
+                    onClick={() =>
+                      void openArtist({
+                        id: currentTrack.artistId,
+                        name: currentTrack.artist,
+                      })
+                    }
+                    className="block max-w-full text-left text-sm text-zinc-300/80 hover:text-white hover:underline truncate mt-1 cursor-pointer"
+                  >
                     {currentTrack.artist}
-                  </div>
+                  </button>
                   {currentTrack.album && (
                     <div className="text-xs text-zinc-500 truncate mt-0.5">
                       {currentTrack.album}
