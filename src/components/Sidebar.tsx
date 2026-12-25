@@ -6,6 +6,7 @@ import {
   Link2,
   Plus,
   Search,
+  Volume2,
 } from "lucide-react";
 import { useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
@@ -18,6 +19,8 @@ export function Sidebar() {
     setActiveView,
     library,
     createCustomPlaylist,
+    currentTrack,
+    isPlaying,
   } = useMazziStore();
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -168,6 +171,11 @@ export function Sidebar() {
             library.playlists.map((pl) => {
               const active =
                 activeView === "playlist" && activePlaylistId === pl.id;
+              const isPlayingHere = Boolean(
+                isPlaying &&
+                  currentTrack &&
+                  pl.tracks.some((t) => t.id === currentTrack.id)
+              );
               return (
                 <button
                   key={pl.id}
@@ -185,10 +193,10 @@ export function Sidebar() {
                     className="w-11 h-11 rounded-md shadow-sm"
                     iconSize={16}
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div
                       className={`text-sm font-semibold truncate ${
-                        active ? "text-[#1DB954]" : "text-white"
+                        active || isPlayingHere ? "text-[#1DB954]" : "text-white"
                       }`}
                     >
                       {pl.name}
@@ -197,6 +205,12 @@ export function Sidebar() {
                       {pl.sourceType} · {pl.tracks.length} songs
                     </div>
                   </div>
+                  {isPlayingHere && (
+                    <Volume2
+                      size={15}
+                      className="text-[#1DB954] shrink-0 mr-1"
+                    />
+                  )}
                 </button>
               );
             })

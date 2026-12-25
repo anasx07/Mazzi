@@ -22,12 +22,16 @@ import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
+import { useDominantColor } from "../utils/dominantColor";
 import {
   formatDurationMs,
   formatQualityBadge,
   formatTotalDuration,
+  resolveImageSrc,
   stripHtml,
 } from "../utils/format";
+
+type PlaylistSort = "custom" | "title" | "artist" | "duration" | "source";
 
 interface PlaylistViewProps {
   mode: "playlist" | "liked";
@@ -59,10 +63,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
   const [filterQuery, setFilterQuery] = useState("");
+  const [sortBy, setSortBy] = useState<PlaylistSort>("custom");
 
   useEffect(() => {
     setFilterQuery("");
     setRenaming(false);
+    setSortBy("custom");
   }, [activePlaylistId, mode]);
 
   const playlist: PlaylistMetadata | null =
@@ -81,17 +87,39 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         }
       : library.playlists.find((p) => p.id === activePlaylistId) ?? null;
 
+  const heroCover = playlist
+    ? resolveImageSrc(playlist.localCoverPath, playlist.coverUrl) ??
+      playlist.coverUrl ??
+      playlist.tracks[0]?.coverUrl ??
+      null
+    : null;
+  const ambientRgb = useDominantColor(heroCover);
+
   const filteredTracks = useMemo(() => {
     if (!playlist) return [];
     const q = filterQuery.trim().toLowerCase();
-    if (!q) return playlist.tracks;
-    return playlist.tracks.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.artist.toLowerCase().includes(q) ||
-        t.album.toLowerCase().includes(q)
-    );
-  }, [playlist, filterQuery]);
+    const list = q
+      ? playlist.tracks.filter(
+          (t) =>
+            t.title.toLowerCase().includes(q) ||
+            t.artist.toLowerCase().includes(q) ||
+            t.album.toLowerCase().includes(q)
+        )
+      : [...playlist.tracks];
+
+    if (sortBy === "title") {
+      list.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sortBy === "artist") {
+      list.sort((a, b) => a.artist.localeCompare(b.artist));
+    } else if (sortBy === "duration") {
+      list.sort((a, b) => b.durationMs - a.durationMs);
+    } else if (sortBy === "source") {
+      const rank = (t: TrackMetadata) =>
+        t.localAudioPath ? 0 : serverTracks[t.id] ? 1 : 2;
+      list.sort((a, b) => rank(a) - rank(b));
+    }
+    return list;
+  }, [playlist, filterQuery, sortBy, serverTracks]);
 
   if (!playlist) {
     return (
@@ -352,7 +380,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
         {/* Duration */}
         <span className="text-xs text-zinc-400 tabular-nums text-right">
-          {formatDurationMs(track.durationMs)}
+          {track.durationMs > 0 ? formatDurationMs(track.durationMs) : "—"}
         </span>
       </div>
     );
@@ -360,11 +388,13 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
   return (
     <div
-      className={`min-h-full pb-12 ${
-        mode === "liked"
-          ? "bg-gradient-to-b from-indigo-950/50 via-[#121212] to-[#121212]"
-          : "bg-gradient-to-b from-zinc-800/45 via-[#121212] to-[#121212]"
-      }`}
+      className="min-h-full pb-12"
+      style={{
+        background:
+          mode === "liked"
+            ? "linear-gradient(180deg, rgba(79, 70, 229, 0.35) 0%, #121212 360px, #121212 100%)"
+            : `linear-gradient(180deg, rgba(${ambientRgb}, 0.32) 0%, #121212 360px, #121212 100%)`,
+      }}
     >
       {/* Editorial Hero Header */}
       <div className="px-6 pt-4 pb-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
@@ -521,26 +551,40 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         )}
 
         {playlist.tracks.length > 0 && (
-          <div className="relative ml-auto w-full sm:w-56">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
-            />
-            <input
-              value={filterQuery}
-              onChange={(e) => setFilterQuery(e.target.value)}
-              placeholder="Filter in playlist..."
-              className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-[#242424] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
-            />
-            {filterQuery && (
-              <button
-                onClick={() => setFilterQuery("")}
-                title="Clear filter"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X size={13} />
-              </button>
-            )}
+          <div className="ml-auto flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-52">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+              />
+              <input
+                value={filterQuery}
+                onChange={(e) => setFilterQuery(e.target.value)}
+                placeholder="Filter in playlist..."
+                className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-[#242424] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
+              />
+              {filterQuery && (
+                <button
+                  onClick={() => setFilterQuery("")}
+                  title="Clear filter"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as PlaylistSort)}
+              aria-label="Sort playlist"
+              className="bg-white/[0.06] hover:bg-white/[0.1] rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 outline-none cursor-pointer"
+            >
+              <option value="custom" className="bg-[#181818]">Custom order</option>
+              <option value="title" className="bg-[#181818]">Title (A–Z)</option>
+              <option value="artist" className="bg-[#181818]">Artist (A–Z)</option>
+              <option value="duration" className="bg-[#181818]">Duration</option>
+              <option value="source" className="bg-[#181818]">Local / VPS first</option>
+            </select>
           </div>
         )}
       </div>

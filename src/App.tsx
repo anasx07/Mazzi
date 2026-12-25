@@ -126,10 +126,10 @@ export function App() {
   return (
     <div className="h-screen w-screen flex flex-col bg-black text-white overflow-hidden">
       <UpdateBanner />
-      <div className="flex flex-1 min-h-0 gap-2 p-2 pb-0 overflow-hidden">
+      <TopBar />
+      <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />
         <main className="flex-1 min-w-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
-          <TopBar />
           <div className="flex-1 overflow-y-auto">{renderView()}</div>
         </main>
         <QueueDrawer />

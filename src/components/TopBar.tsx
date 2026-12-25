@@ -75,7 +75,7 @@ export function TopBar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 shrink-0 px-6 flex items-center justify-between gap-4 bg-[#121212]/85 backdrop-blur-xl">
+    <header className="h-14 shrink-0 px-3 flex items-center justify-between gap-4 bg-black">
       {/* Left: Navigation History */}
       <div className="flex items-center gap-2 shrink-0">
         <button
