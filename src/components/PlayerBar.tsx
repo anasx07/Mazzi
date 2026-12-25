@@ -75,9 +75,22 @@ export function PlayerBar() {
 
   useEffect(() => {
     const onToggleMute = () => setMuted((m) => !m);
+    const onRestartTrack = () => {
+      const el = audioRef.current;
+      if (!el) return;
+      el.currentTime = 0;
+      setCurrentTime(0);
+      if (el.getAttribute("src")) {
+        el.play().catch(() => setIsPlaying(false));
+      }
+    };
     window.addEventListener("mazzi:toggle-mute", onToggleMute);
-    return () => window.removeEventListener("mazzi:toggle-mute", onToggleMute);
-  }, []);
+    window.addEventListener("mazzi:restart-track", onRestartTrack);
+    return () => {
+      window.removeEventListener("mazzi:toggle-mute", onToggleMute);
+      window.removeEventListener("mazzi:restart-track", onRestartTrack);
+    };
+  }, [setIsPlaying]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -176,7 +189,18 @@ export function PlayerBar() {
         ref={audioRef}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-        onEnded={() => playNext()}
+        onEnded={() => {
+          if (repeat === "one") {
+            const el = audioRef.current;
+            if (el && audioSrc) {
+              el.currentTime = 0;
+              setCurrentTime(0);
+              el.play().catch(() => setIsPlaying(false));
+            }
+            return;
+          }
+          playNext();
+        }}
       />
 
       {/* Left: Current Track */}
@@ -328,7 +352,16 @@ export function PlayerBar() {
             )}
           </button>
           <button
-            onClick={playPrevious}
+            onClick={() => {
+              const el = audioRef.current;
+              if (el && audioSrc && el.currentTime > 3) {
+                el.currentTime = 0;
+                setCurrentTime(0);
+                if (!isPlaying) setIsPlaying(true);
+                return;
+              }
+              playPrevious();
+            }}
             title="Previous"
             className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
           >
