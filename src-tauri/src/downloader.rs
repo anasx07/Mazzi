@@ -231,108 +231,153 @@ pub async fn download_track(
         .join(format!("{stem}.%(ext)s"))
         .to_string_lossy()
         .to_string();
-    let search_query = format!("ytsearch1:{} - {}", track.artist.trim(), track.title.trim());
-
     let audio_quality_arg = if format == "mp3" && bitrate_kbps >= 320 {
         "0".to_string()
     } else {
         format!("{bitrate_kbps}K")
     };
 
-    let mut cmd = Command::new(&program);
-    for arg in &prefix_args {
-        cmd.arg(arg);
-    }
-    cmd.args([
-        &search_query,
-        "--no-playlist",
-        "--extract-audio",
-        "--audio-format",
-        format,
-        "--audio-quality",
-        &audio_quality_arg,
-        "--embed-metadata",
-        "--embed-thumbnail",
-        "--convert-thumbnails",
-        "jpg",
-        "--newline",
-        "--progress",
-        "--no-warnings",
-        "-o",
-        &output_template,
-    ])
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped());
-    apply_no_window(&mut cmd);
+    // Build smart search attempt (official audio + duration window) with fallback
+    let target_sec = track.duration_ms / 1000;
+    let smart_query = format!(
+        "ytsearch5:{} - {} official audio",
+        track.artist.trim(),
+        track.title.trim()
+    );
+    let fallback_query = format!(
+        "ytsearch1:{} - {} audio",
+        track.artist.trim(),
+        track.title.trim()
+    );
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("Failed to launch yt-dlp: {e}"))?;
+    let duration_filter = if target_sec > 20 {
+        let min_sec = target_sec.saturating_sub(25);
+        let max_sec = target_sec + 35;
+        Some(format!("duration>={min_sec} & duration<={max_sec}"))
+    } else {
+        None
+    };
 
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
+    let run_ytdlp = |query: String, filter: Option<String>| {
+        let program = program.clone();
+        let prefix_args = prefix_args.clone();
+        let format = format.to_string();
+        let audio_quality_arg = audio_quality_arg.clone();
+        let output_template = output_template.clone();
+        let app = app.clone();
+        let track_id = track.id.clone();
+        let converting_msg = format!("Converting to {label}...");
 
-    let app_clone = app.clone();
-    let track_id_clone = track.id.clone();
-    let converting_msg = format!("Converting to {label}...");
-
-    let stdout_task = tokio::spawn(async move {
-        if let Some(out) = stdout {
-            let mut reader = BufReader::new(out).lines();
-            while let Ok(Some(line)) = reader.next_line().await {
-                if let Some(pct) = parse_percent(&line) {
-                    emit_progress(
-                        &app_clone,
-                        DownloadProgress {
-                            track_id: track_id_clone.clone(),
-                            status: "downloading".to_string(),
-                            percent: pct,
-                            message: format!("Downloading {pct:.0}%"),
-                            file_path: None,
-                        },
-                    );
-                } else if line.contains("[ExtractAudio]")
-                    || line.contains("[Metadata]")
-                    || line.contains("[EmbedThumbnail]")
-                    || line.contains("[ThumbnailsConvertor]")
-                {
-                    emit_progress(
-                        &app_clone,
-                        DownloadProgress {
-                            track_id: track_id_clone.clone(),
-                            status: "processing".to_string(),
-                            percent: 99.0,
-                            message: converting_msg.clone(),
-                            file_path: None,
-                        },
-                    );
-                }
+        async move {
+            let mut cmd = Command::new(&program);
+            for arg in &prefix_args {
+                cmd.arg(arg);
             }
-        }
-    });
-
-    let stderr_task = tokio::spawn(async move {
-        let mut last_err = String::new();
-        if let Some(err) = stderr {
-            let mut reader = BufReader::new(err).lines();
-            while let Ok(Some(line)) = reader.next_line().await {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() {
-                    last_err = trimmed.to_string();
-                }
+            cmd.arg(&query);
+            if let Some(ref f) = filter {
+                cmd.args(["--match-filter", f, "--max-downloads", "1"]);
             }
+            cmd.args([
+                "--no-playlist",
+                "--extract-audio",
+                "--audio-format",
+                &format,
+                "--audio-quality",
+                &audio_quality_arg,
+                "--embed-metadata",
+                "--embed-thumbnail",
+                "--convert-thumbnails",
+                "jpg",
+                "--newline",
+                "--progress",
+                "--no-warnings",
+                "-o",
+                &output_template,
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+            apply_no_window(&mut cmd);
+
+            let mut child = cmd
+                .spawn()
+                .map_err(|e| format!("Failed to launch yt-dlp: {e}"))?;
+
+            let stdout = child.stdout.take();
+            let stderr = child.stderr.take();
+
+            let app_clone = app.clone();
+            let track_id_clone = track_id.clone();
+
+            let stdout_task = tokio::spawn(async move {
+                if let Some(out) = stdout {
+                    let mut reader = BufReader::new(out).lines();
+                    while let Ok(Some(line)) = reader.next_line().await {
+                        if let Some(pct) = parse_percent(&line) {
+                            emit_progress(
+                                &app_clone,
+                                DownloadProgress {
+                                    track_id: track_id_clone.clone(),
+                                    status: "downloading".to_string(),
+                                    percent: pct,
+                                    message: format!("Downloading {pct:.0}%"),
+                                    file_path: None,
+                                },
+                            );
+                        } else if line.contains("[ExtractAudio]")
+                            || line.contains("[Metadata]")
+                            || line.contains("[EmbedThumbnail]")
+                            || line.contains("[ThumbnailsConvertor]")
+                        {
+                            emit_progress(
+                                &app_clone,
+                                DownloadProgress {
+                                    track_id: track_id_clone.clone(),
+                                    status: "processing".to_string(),
+                                    percent: 99.0,
+                                    message: converting_msg.clone(),
+                                    file_path: None,
+                                },
+                            );
+                        }
+                    }
+                }
+            });
+
+            let stderr_task = tokio::spawn(async move {
+                let mut last_err = String::new();
+                if let Some(err) = stderr {
+                    let mut reader = BufReader::new(err).lines();
+                    while let Ok(Some(line)) = reader.next_line().await {
+                        let trimmed = line.trim();
+                        if !trimmed.is_empty() {
+                            last_err = trimmed.to_string();
+                        }
+                    }
+                }
+                last_err
+            });
+
+            let status = child
+                .wait()
+                .await
+                .map_err(|e| format!("Failed waiting for yt-dlp: {e}"))?;
+            let _ = stdout_task.await;
+            let last_stderr = stderr_task.await.unwrap_or_default();
+            Ok::<_, String>((status, last_stderr))
         }
-        last_err
-    });
+    };
 
-    let status = child
-        .wait()
-        .await
-        .map_err(|e| format!("Failed waiting for yt-dlp: {e}"))?;
-    let _ = stdout_task.await;
-    let last_stderr = stderr_task.await.unwrap_or_default();
+    let (status, last_stderr) = run_ytdlp(smart_query, duration_filter.clone()).await?;
+    // yt-dlp returns exit code 101 when --max-downloads limit is reached (expected success).
+    let smart_ok = (status.success() || status.code() == Some(101)) && final_path.exists();
 
-    if !status.success() {
+    let (status, last_stderr) = if !smart_ok && duration_filter.is_some() {
+        run_ytdlp(fallback_query, None).await?
+    } else {
+        (status, last_stderr)
+    };
+
+    if !status.success() && status.code() != Some(101) {
         let msg = if last_stderr.is_empty() {
             format!("yt-dlp exited with status {status}")
         } else {
