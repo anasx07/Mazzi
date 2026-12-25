@@ -1,0 +1,161 @@
+import {
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  Link2,
+  Search,
+  Settings,
+  X,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
+import { useMazziStore } from "../store/useMazziStore";
+
+export function TopBar() {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const {
+    activeView,
+    navHistory,
+    navIndex,
+    goBack,
+    goForward,
+    setActiveView,
+    searchQuery,
+    setSearchQuery,
+    runSearch,
+    serverConnected,
+    config,
+  } = useMazziStore();
+
+  const canBack = navIndex > 0;
+  const canForward = navIndex < navHistory.length - 1;
+  const hasServerConfigured = Boolean(config.serverUrl?.trim());
+
+  useEffect(() => {
+    const onFocusSearch = () => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    window.addEventListener("mazzi:focus-search", onFocusSearch);
+    return () => window.removeEventListener("mazzi:focus-search", onFocusSearch);
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (activeView !== "search") {
+      setActiveView("search");
+    }
+    void runSearch(searchQuery);
+  };
+
+  return (
+    <header className="sticky top-0 z-30 h-16 shrink-0 px-6 flex items-center justify-between gap-4 bg-[#121212]/85 backdrop-blur-xl">
+      {/* Left: Navigation History */}
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          onClick={goBack}
+          disabled={!canBack}
+          title="Go back"
+          className="w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <button
+          onClick={goForward}
+          disabled={!canForward}
+          title="Go forward"
+          className="w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+
+      {/* Center: Global Search */}
+      <form onSubmit={handleSubmit} className="flex-1 max-w-md">
+        <div className="relative group">
+          <Search
+            size={16}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-white transition-colors"
+          />
+          <input
+            ref={inputRef}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onFocus={() => {
+              if (activeView !== "search" && searchQuery.trim()) {
+                setActiveView("search");
+              }
+            }}
+            placeholder="What do you want to play?"
+            className="w-full bg-[#202020] hover:bg-[#272727] focus:bg-[#272727] rounded-full pl-10 pr-16 py-2 text-sm text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/25 transition-all"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                inputRef.current?.focus();
+              }}
+              title="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+            >
+              <X size={15} />
+            </button>
+          ) : (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-500 bg-black/50 px-1.5 py-0.5 rounded">
+              Ctrl K
+            </span>
+          )}
+        </div>
+      </form>
+
+      {/* Right: VPS Status + Quick Actions */}
+      <div className="flex items-center gap-2 shrink-0">
+        {hasServerConfigured && (
+          <button
+            onClick={() => setActiveView("settings")}
+            title={
+              serverConnected
+                ? "Connected to Mazzi Server"
+                : "Server offline — click to check settings"
+            }
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+              serverConnected
+                ? "bg-[#1DB954]/12 text-[#1DB954] hover:bg-[#1DB954]/20"
+                : "bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {serverConnected ? <Cloud size={13} /> : <CloudOff size={13} />}
+            <span className="hidden sm:inline">
+              {serverConnected ? "VPS Online" : "VPS Offline"}
+            </span>
+          </button>
+        )}
+
+        <button
+          onClick={() => setActiveView("import")}
+          title="Import Playlist or Album URL"
+          className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            activeView === "import"
+              ? "bg-white text-black"
+              : "bg-black/60 text-zinc-300 hover:text-white hover:bg-white/10"
+          }`}
+        >
+          <Link2 size={15} />
+        </button>
+
+        <button
+          onClick={() => setActiveView("settings")}
+          title="Settings"
+          className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            activeView === "settings"
+              ? "bg-white text-black"
+              : "bg-black/60 text-zinc-300 hover:text-white hover:bg-white/10"
+          }`}
+        >
+          <Settings size={15} />
+        </button>
+      </div>
+    </header>
+  );
+}

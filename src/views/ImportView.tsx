@@ -31,65 +31,64 @@ export function ImportView() {
     importPreview?.tracks.reduce((sum, t) => sum + t.durationMs, 0) ?? 0;
 
   return (
-    <div className="p-8 space-y-6 max-w-5xl mx-auto">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Import Playlist or Album Metadata
-        </h1>
-        <p className="text-sm text-zinc-400">
-          Paste a <span className="text-zinc-200 font-medium">Deezer</span>{" "}
-          playlist/album link,{" "}
-          <span className="text-zinc-200 font-medium">Apple Music / iTunes</span>{" "}
-          album link, or{" "}
-          <span className="text-zinc-200 font-medium">Spotify</span> link
-          (requires Premium).
-        </p>
+    <div className="px-6 pt-4 pb-10 space-y-6 max-w-5xl">
+      <div className="rounded-2xl bg-[#181818] p-6 space-y-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white">
+            Import Playlist or Album
+          </h1>
+          <p className="text-xs text-zinc-400">
+            Paste a link from{" "}
+            <span className="text-zinc-200 font-semibold">Deezer</span>,{" "}
+            <span className="text-zinc-200 font-semibold">Apple Music</span>, or{" "}
+            <span className="text-zinc-200 font-semibold">Spotify</span>.
+          </p>
+        </div>
+
+        <form onSubmit={handleFetch} className="flex flex-wrap gap-2.5">
+          <div className="relative flex-1 min-w-[240px]">
+            <Link2
+              size={16}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+            <input
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="Paste playlist or album URL..."
+              className="w-full bg-[#242424] rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-[#1DB954]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isImporting}
+            className="px-6 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            {isImporting && <Loader2 size={15} className="animate-spin" />}
+            Fetch
+          </button>
+        </form>
       </div>
 
-      <form onSubmit={handleFetch} className="flex gap-2.5">
-        <div className="relative flex-1">
-          <Link2
-            size={18}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
-          />
-          <input
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://www.deezer.com/playlist/... or music.apple.com/... or open.spotify.com/..."
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={isImporting}
-          className="px-6 py-3 rounded-xl bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
-        >
-          {isImporting && <Loader2 size={16} className="animate-spin" />}
-          Fetch Metadata
-        </button>
-      </form>
-
       {importError && (
-        <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-4 text-sm text-red-300">
+        <div className="rounded-xl bg-red-500/10 p-4 text-sm text-red-300">
           {importError}
         </div>
       )}
 
       {importPreview && (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
-          {/* Header */}
-          <div className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end bg-gradient-to-b from-zinc-800/50 to-transparent">
+        <div className="rounded-2xl bg-[#181818] overflow-hidden">
+          <div className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end bg-gradient-to-b from-white/[0.06] to-transparent">
             <CoverImage
               remoteUrl={importPreview.coverUrl}
               alt={importPreview.name}
-              className="w-40 h-40 rounded-xl shadow-2xl"
+              className="w-40 h-40 rounded-lg shadow-2xl shadow-black/50"
               iconSize={48}
             />
             <div className="flex-1 min-w-0 space-y-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#1DB954]">
                 {importPreview.sourceType}
               </span>
-              <h2 className="text-3xl font-bold tracking-tight truncate">
+              <h2 className="text-3xl font-extrabold tracking-tight truncate">
                 {importPreview.name}
               </h2>
               {importPreview.description && (
@@ -98,8 +97,10 @@ export function ImportView() {
                 </p>
               )}
               <div className="text-xs text-zinc-300">
-                <span className="font-semibold">{importPreview.owner}</span> ·{" "}
-                {importPreview.tracks.length} tracks ·{" "}
+                <span className="font-bold text-white">
+                  {importPreview.owner}
+                </span>{" "}
+                · {importPreview.tracks.length} songs ·{" "}
                 {formatTotalDuration(totalMs)}
               </div>
 
@@ -109,7 +110,7 @@ export function ImportView() {
                   onClick={() =>
                     void saveImportedPlaylist(importPreview, cacheCovers)
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
                 >
                   {cachingProgress ? (
                     <>
@@ -125,10 +126,10 @@ export function ImportView() {
 
                 <button
                   onClick={() => setCacheCovers((c) => !c)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer transition-colors ${
                     cacheCovers
-                      ? "border-[#1DB954]/50 bg-[#1DB954]/10 text-[#1DB954]"
-                      : "border-zinc-700 text-zinc-400 hover:text-white"
+                      ? "bg-[#1DB954]/15 text-[#1DB954]"
+                      : "bg-white/[0.06] text-zinc-400 hover:text-white"
                   }`}
                 >
                   {cacheCovers && <Check size={13} />} Cache covers offline
@@ -136,7 +137,8 @@ export function ImportView() {
 
                 <button
                   onClick={clearImportPreview}
-                  className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                  title="Close preview"
+                  className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -144,12 +146,11 @@ export function ImportView() {
             </div>
           </div>
 
-          {/* Track preview */}
-          <div className="divide-y divide-zinc-800/60 max-h-[380px] overflow-y-auto">
+          <div className="divide-y divide-white/[0.05] max-h-[380px] overflow-y-auto">
             {importPreview.tracks.map((track, i) => (
               <div
                 key={`${track.id}-${i}`}
-                className="flex items-center gap-4 px-5 py-2.5 text-sm"
+                className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-white/[0.04]"
               >
                 <span className="w-6 text-right text-xs text-zinc-500 tabular-nums">
                   {i + 1}
@@ -160,15 +161,17 @@ export function ImportView() {
                   className="w-10 h-10 rounded"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium truncate">{track.title}</div>
+                  <div className="font-semibold text-white truncate">
+                    {track.title}
+                  </div>
                   <div className="text-xs text-zinc-400 truncate">
                     {track.artist}
                   </div>
                 </div>
-                <div className="hidden md:block text-xs text-zinc-500 truncate max-w-[180px]">
+                <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px]">
                   {track.album}
                 </div>
-                <div className="text-xs text-zinc-500 tabular-nums w-12 text-right">
+                <div className="text-xs text-zinc-400 tabular-nums w-12 text-right">
                   {formatDurationMs(track.durationMs)}
                 </div>
               </div>

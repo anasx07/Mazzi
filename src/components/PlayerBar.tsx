@@ -74,6 +74,12 @@ export function PlayerBar() {
     : false;
 
   useEffect(() => {
+    const onToggleMute = () => setMuted((m) => !m);
+    window.addEventListener("mazzi:toggle-mute", onToggleMute);
+    return () => window.removeEventListener("mazzi:toggle-mute", onToggleMute);
+  }, []);
+
+  useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     el.volume = muted ? 0 : volume;
@@ -99,13 +105,10 @@ export function PlayerBar() {
     }
   }, [audioSrc, isPlaying, setIsPlaying]);
 
-  // Reset pre-fetch guard whenever the active track changes.
   useEffect(() => {
     prefetchedForRef.current = null;
   }, [currentTrack?.id]);
 
-  // Smart pre-fetch: warm the next track's opening 512 KB chunk (or prep it on VPS)
-  // once the current track is within 20s of ending or >= 75% complete.
   useEffect(() => {
     if (!currentTrack || !isPlaying || repeat === "one" || shuffle) return;
     if (prefetchedForRef.current === currentTrack.id) return;
@@ -124,7 +127,6 @@ export function PlayerBar() {
     const nextTrack = queue[nextIdx];
     prefetchedForRef.current = currentTrack.id;
 
-    // Already local → instant playback, nothing to pre-fetch.
     if (nextTrack.localAudioPath) return;
 
     const nextOnVps = serverTracks[nextTrack.id];
@@ -138,9 +140,7 @@ export function PlayerBar() {
       const url = `${baseUrl}${nextOnVps.streamUrl}${token}`;
       void fetch(url, {
         headers: { Range: "bytes=0-524287" },
-      }).catch(() => {
-        // Silent best-effort warm-up
-      });
+      }).catch(() => {});
     } else if (!preparingStreamId) {
       void prepareTrackForVpsStream(nextTrack);
     }
@@ -166,8 +166,12 @@ export function PlayerBar() {
     setCurrentTime(val);
   };
 
+  const maxSec = duration || (currentTrack ? currentTrack.durationMs / 1000 : 1);
+  const seekPercent = maxSec > 0 ? Math.min(100, (currentTime / maxSec) * 100) : 0;
+  const volPercent = muted ? 0 : Math.round(volume * 100);
+
   return (
-    <footer className="h-[88px] shrink-0 bg-[#0d0d0d] border-t border-zinc-800/80 px-4 flex items-center justify-between gap-4">
+    <footer className="h-[84px] shrink-0 bg-black px-4 flex items-center justify-between gap-4">
       <audio
         ref={audioRef}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
@@ -176,31 +180,35 @@ export function PlayerBar() {
       />
 
       {/* Left: Current Track */}
-      <div className="flex items-center gap-3 w-[30%] min-w-[200px]">
+      <div className="flex items-center gap-3.5 w-[30%] min-w-[210px]">
         {currentTrack ? (
           <>
             <CoverImage
               localPath={currentTrack.localCoverPath}
               remoteUrl={currentTrack.coverUrl}
               alt={currentTrack.title}
-              className="w-14 h-14 rounded-md"
+              className="w-14 h-14 rounded-md shadow-lg"
               iconSize={22}
             />
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-white truncate">
+              <div className="text-sm font-semibold text-white truncate">
                 {currentTrack.title}
               </div>
-              <div className="text-xs text-zinc-400 truncate">
+              <div className="text-xs text-zinc-400 truncate mt-0.5">
                 {currentTrack.artist}
               </div>
               <div className="mt-1 flex items-center gap-1.5">
                 {currentTrack.localAudioPath ? (
                   <>
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#1DB954]/15 text-[#1DB954]">
-                      <HardDrive size={10} /> Local Audio
+                      <HardDrive size={10} /> Local
                     </span>
                     {(() => {
-                      const q = formatQualityBadge(null, currentTrack.localAudioPath, null);
+                      const q = formatQualityBadge(
+                        null,
+                        currentTrack.localAudioPath,
+                        null
+                      );
                       return (
                         <span
                           title={q.tooltip}
@@ -234,14 +242,15 @@ export function PlayerBar() {
                     <button
                       onClick={() => void downloadTrack(currentTrack, true)}
                       title="Keep an offline copy on PC"
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 hover:bg-white/15 cursor-pointer"
                     >
                       <Download size={10} /> Save
                     </button>
                   </>
                 ) : isPreparingStream ? (
                   <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">
-                    <Loader2 size={10} className="animate-spin" /> Uploading to VPS...
+                    <Loader2 size={10} className="animate-spin" /> Preparing
+                    stream...
                   </span>
                 ) : (
                   <>
@@ -264,7 +273,7 @@ export function PlayerBar() {
                               {dl.status === "downloading"
                                 ? `${Math.round(dl.percent)}%`
                                 : dl.status === "processing"
-                                ? "MP3..."
+                                ? "Converting..."
                                 : "..."}
                             </>
                           ) : (
@@ -279,7 +288,7 @@ export function PlayerBar() {
                       onClick={() =>
                         void linkLocalAudioForTrack(currentTrack.id)
                       }
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 hover:bg-white/15 cursor-pointer"
                     >
                       <Link2 size={10} /> Link
                     </button>
@@ -289,7 +298,8 @@ export function PlayerBar() {
             </div>
             <button
               onClick={() => void toggleLikeTrack(currentTrack)}
-              className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
+              title={isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
+              className="p-1.5 text-zinc-400 hover:text-white cursor-pointer transition-colors"
             >
               <Heart
                 size={17}
@@ -298,66 +308,78 @@ export function PlayerBar() {
             </button>
           </>
         ) : (
-          <div className="text-xs text-zinc-500">
-            Select a track to inspect metadata or play linked local audio
-          </div>
+          <div className="text-xs text-zinc-500">Nothing playing</div>
         )}
       </div>
 
-      {/* Center: Transport Controls */}
-      <div className="flex flex-col items-center gap-1.5 w-[40%] max-w-[540px]">
-        <div className="flex items-center gap-4">
+      {/* Center: Transport Controls + Filled Seek Bar */}
+      <div className="flex flex-col items-center gap-1.5 w-[40%] max-w-[560px]">
+        <div className="flex items-center gap-5">
           <button
             onClick={toggleShuffle}
-            className={`cursor-pointer transition-colors ${
+            title="Shuffle"
+            className={`relative cursor-pointer transition-colors ${
               shuffle ? "text-[#1DB954]" : "text-zinc-400 hover:text-white"
             }`}
           >
-            <Shuffle size={16} />
+            <Shuffle size={15} />
+            {shuffle && (
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+            )}
           </button>
           <button
             onClick={playPrevious}
-            className="text-zinc-300 hover:text-white cursor-pointer"
+            title="Previous"
+            className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
           >
             <SkipBack size={18} className="fill-current" />
           </button>
           <button
             onClick={togglePlayPause}
-            className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+            title="Play / Pause (Space)"
+            className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-md"
           >
             {isPlaying ? (
-              <Pause size={18} className="fill-black" />
+              <Pause size={17} className="fill-black" />
             ) : (
-              <Play size={18} className="fill-black ml-0.5" />
+              <Play size={17} className="fill-black ml-0.5" />
             )}
           </button>
           <button
             onClick={playNext}
-            className="text-zinc-300 hover:text-white cursor-pointer"
+            title="Next"
+            className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
           >
             <SkipForward size={18} className="fill-current" />
           </button>
           <button
             onClick={cycleRepeat}
-            className={`cursor-pointer transition-colors ${
+            title={`Repeat: ${repeat}`}
+            className={`relative cursor-pointer transition-colors ${
               repeat !== "off"
                 ? "text-[#1DB954]"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            {repeat === "one" ? <Repeat1 size={16} /> : <Repeat size={16} />}
+            {repeat === "one" ? <Repeat1 size={15} /> : <Repeat size={15} />}
+            {repeat !== "off" && (
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+            )}
           </button>
         </div>
 
-        <div className="w-full flex items-center gap-2.5 text-[11px] text-zinc-400 tabular-nums">
-          <span className="w-9 text-right">{formatDurationSecs(currentTime)}</span>
+        <div className="group/slider w-full flex items-center gap-2.5 text-[11px] text-zinc-400 tabular-nums">
+          <span className="w-9 text-right">
+            {formatDurationSecs(currentTime)}
+          </span>
           <input
             type="range"
             min={0}
-            max={duration || (currentTrack ? currentTrack.durationMs / 1000 : 1)}
+            max={maxSec}
             step={0.5}
             value={currentTime}
             disabled={!audioSrc}
+            style={{ "--progress": `${seekPercent}%` } as React.CSSProperties}
             onChange={(e) => handleSeek(Number(e.target.value))}
             className="mazzi-slider flex-1"
           />
@@ -370,12 +392,17 @@ export function PlayerBar() {
       </div>
 
       {/* Right: Volume */}
-      <div className="flex items-center justify-end gap-2.5 w-[30%] min-w-[160px]">
+      <div className="group/slider flex items-center justify-end gap-2.5 w-[30%] min-w-[160px]">
         <button
           onClick={() => setMuted((m) => !m)}
-          className="text-zinc-400 hover:text-white cursor-pointer"
+          title="Mute / Unmute (M)"
+          className="text-zinc-400 hover:text-white cursor-pointer transition-colors"
         >
-          {muted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          {muted || volume === 0 ? (
+            <VolumeX size={18} />
+          ) : (
+            <Volume2 size={18} />
+          )}
         </button>
         <input
           type="range"
@@ -383,6 +410,7 @@ export function PlayerBar() {
           max={1}
           step={0.02}
           value={muted ? 0 : volume}
+          style={{ "--progress": `${volPercent}%` } as React.CSSProperties}
           onChange={(e) => {
             setMuted(false);
             setVolume(Number(e.target.value));

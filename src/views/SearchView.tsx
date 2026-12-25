@@ -1,8 +1,10 @@
 import {
+  Cloud,
   Download,
   ExternalLink,
   Heart,
   Loader2,
+  Play,
   Search,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -11,10 +13,10 @@ import { useMazziStore } from "../store/useMazziStore";
 import type { MetadataSource } from "../types/music";
 import { formatDurationMs } from "../utils/format";
 
-const SOURCES: { id: MetadataSource; label: string; badge: string }[] = [
-  { id: "deezer", label: "Deezer", badge: "Free" },
-  { id: "itunes", label: "iTunes", badge: "Free" },
-  { id: "spotify", label: "Spotify", badge: "Premium" },
+const SOURCES: { id: MetadataSource; label: string }[] = [
+  { id: "deezer", label: "Deezer" },
+  { id: "itunes", label: "iTunes" },
+  { id: "spotify", label: "Spotify" },
 ];
 
 export function SearchView() {
@@ -34,6 +36,8 @@ export function SearchView() {
     setActiveView,
     downloads,
     downloadTrack,
+    serverTracks,
+    currentTrack,
   } = useMazziStore();
 
   const handleImportCard = async (
@@ -51,148 +55,187 @@ export function SearchView() {
     }
   };
 
-  return (
-    <div className="p-8 space-y-8 max-w-6xl mx-auto">
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              Search Music Metadata
-            </h1>
-            <p className="text-sm text-zinc-400">
-              Retrieve high-res cover art, titles, artists, albums, and
-              playlists — no API key needed for Deezer or iTunes.
-            </p>
-          </div>
+  const topTrack = searchResults.tracks[0];
+  const hasResults =
+    searchResults.tracks.length > 0 ||
+    searchResults.albums.length > 0 ||
+    searchResults.playlists.length > 0;
 
-          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-zinc-900 border border-zinc-800">
-            {SOURCES.map((s) => {
-              const active = searchSource === s.id;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => setSearchSource(s.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                    active
-                      ? "bg-[#1DB954] text-black"
-                      : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  <span>{s.label}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                      active
-                        ? "bg-black/20 text-black"
-                        : "bg-zinc-800 text-zinc-400"
-                    }`}
-                  >
-                    {s.badge}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+  return (
+    <div className="px-6 pt-3 pb-10 space-y-8 max-w-6xl">
+      {/* Provider Filter Pills + Search Form */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="inline-flex items-center gap-2">
+          {SOURCES.map((s) => {
+            const active = searchSource === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => setSearchSource(s.id)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? "bg-white text-black"
+                    : "bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runSearch();
+          }}
+          className="flex gap-2 w-full sm:w-auto sm:min-w-[320px]"
+        >
+          <div className="relative flex-1">
+            <Search
+              size={15}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter tracks, albums, playlists..."
+              className="w-full bg-[#202020] rounded-full pl-9 pr-4 py-2 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/25"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isSearching}
+            className="px-5 py-2 rounded-full bg-[#1DB954] text-black text-xs font-bold hover:bg-[#1ed760] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+          >
+            {isSearching && <Loader2 size={13} className="animate-spin" />}
+            Search
+          </button>
+        </form>
       </div>
 
-      {/* Search Bar */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void runSearch();
-        }}
-        className="flex gap-2.5 max-w-2xl"
-      >
-        <div className="relative flex-1">
-          <Search
-            size={18}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
-          />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search tracks, albums, or playlists..."
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={isSearching}
-          className="px-6 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
-        >
-          {isSearching && <Loader2 size={15} className="animate-spin" />}
-          Search
-        </button>
-      </form>
-
       {searchError && (
-        <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-4 text-sm text-red-300">
+        <div className="rounded-xl bg-red-500/10 p-4 text-sm text-red-300">
           {searchError}
         </div>
       )}
 
-      {/* Tracks */}
-      {searchResults.tracks.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">Tracks</h2>
-          <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 divide-y divide-zinc-800/60 overflow-hidden">
-            {searchResults.tracks.map((track) => {
-              const liked = library.savedTracks.some((t) => t.id === track.id);
-              return (
-                <div
-                  key={track.id}
-                  className="flex items-center justify-between gap-4 px-4 py-2.5 hover:bg-zinc-800/50 transition-colors group"
-                >
-                  <button
-                    onClick={() => playTrack(track, searchResults.tracks)}
-                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                  >
-                    <CoverImage
-                      remoteUrl={track.coverUrl}
-                      alt={track.title}
-                      className="w-11 h-11 rounded-md"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium truncate">
-                        {track.title}
-                      </div>
-                      <div className="text-xs text-zinc-400 truncate">
-                        {track.artist} · {track.album}
-                      </div>
-                    </div>
-                  </button>
+      {!hasResults && !isSearching && !searchError && (
+        <div className="rounded-2xl bg-[#181818] p-12 text-center space-y-2">
+          <div className="text-base font-bold text-white">
+            Find your favorite music
+          </div>
+          <p className="text-xs text-zinc-400">
+            Press <span className="text-zinc-200 font-semibold">Ctrl+K</span>{" "}
+            anytime to search songs, albums, and playlists.
+          </p>
+        </div>
+      )}
 
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="text-xs text-zinc-500 tabular-nums">
-                      {formatDurationMs(track.durationMs)}
-                    </span>
-                    {(() => {
-                      const dl = downloads[track.id];
-                      const busy =
-                        dl &&
-                        (dl.status === "searching" ||
-                          dl.status === "downloading" ||
-                          dl.status === "processing");
-                      const savedTrack = library.savedTracks.find(
-                        (t) => t.id === track.id
-                      );
-                      if (savedTrack?.localAudioPath) {
-                        return (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954] font-medium">
-                            Local
-                          </span>
-                        );
-                      }
-                      return (
+      {/* Top Result + Songs 2-Column Hero */}
+      {topTrack && (
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6">
+          {/* Top Result Card */}
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold tracking-tight">Top result</h2>
+            <div className="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#242424] transition-colors flex flex-col gap-4 h-[236px] justify-between">
+              <CoverImage
+                remoteUrl={topTrack.coverUrl}
+                alt={topTrack.title}
+                className="w-24 h-24 rounded-lg shadow-xl shadow-black/50"
+                iconSize={32}
+              />
+              <div className="min-w-0 pr-12">
+                <div className="text-2xl font-extrabold text-white truncate">
+                  {topTrack.title}
+                </div>
+                <div className="text-xs text-zinc-400 mt-1 flex items-center gap-2 truncate">
+                  <span className="px-2 py-0.5 rounded-full bg-black/50 text-zinc-200 font-semibold">
+                    Song
+                  </span>
+                  <span className="truncate">{topTrack.artist}</span>
+                </div>
+              </div>
+              <button
+                onClick={() => playTrack(topTrack, searchResults.tracks)}
+                title={`Play ${topTrack.title}`}
+                className="absolute bottom-5 right-5 w-12 h-12 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-2xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
+              >
+                <Play size={20} className="fill-black ml-0.5" />
+              </button>
+            </div>
+          </section>
+
+          {/* Songs List */}
+          <section className="space-y-3 min-w-0">
+            <h2 className="text-xl font-bold tracking-tight">Songs</h2>
+            <div className="space-y-1">
+              {searchResults.tracks.slice(0, 5).map((track) => {
+                const liked = library.savedTracks.some(
+                  (t) => t.id === track.id
+                );
+                const onVps = Boolean(serverTracks[track.id]);
+                const isCurrent = currentTrack?.id === track.id;
+                const dl = downloads[track.id];
+                const busy =
+                  dl &&
+                  (dl.status === "searching" ||
+                    dl.status === "downloading" ||
+                    dl.status === "processing");
+                const savedTrack = library.savedTracks.find(
+                  (t) => t.id === track.id
+                );
+
+                return (
+                  <div
+                    key={track.id}
+                    className={`group flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors ${
+                      isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    <button
+                      onClick={() => playTrack(track, searchResults.tracks)}
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <CoverImage
+                        remoteUrl={track.coverUrl}
+                        alt={track.title}
+                        className="w-10 h-10 rounded"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`text-sm font-semibold truncate ${
+                            isCurrent ? "text-[#1DB954]" : "text-white"
+                          }`}
+                        >
+                          {track.title}
+                        </div>
+                        <div className="text-xs text-zinc-400 truncate">
+                          {track.artist}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {onVps && !savedTrack?.localAudioPath && (
+                        <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-medium">
+                          <Cloud size={10} /> VPS
+                        </span>
+                      )}
+                      {savedTrack?.localAudioPath ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954] font-medium">
+                          Local
+                        </span>
+                      ) : (
                         <button
                           disabled={Boolean(busy)}
                           onClick={() => void downloadTrack(track, true)}
-                          title="Download MP3 (320 kbps) and save to Liked Songs"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-800 hover:bg-[#1DB954] hover:text-black text-[11px] font-medium text-zinc-300 transition-colors cursor-pointer disabled:opacity-70"
+                          title="Download & save to Liked Songs"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-[#1DB954] hover:text-black text-[11px] font-medium text-zinc-300 transition-colors cursor-pointer disabled:opacity-70"
                         >
                           {busy ? (
                             <>
-                              <Loader2 size={12} className="animate-spin" />
+                              <Loader2 size={11} className="animate-spin" />
                               {dl.status === "downloading"
                                 ? `${Math.round(dl.percent)}%`
                                 : "..."}
@@ -201,68 +244,73 @@ export function SearchView() {
                             <Download size={12} />
                           )}
                         </button>
-                      );
-                    })()}
-                    <button
-                      onClick={() => void toggleLikeTrack(track)}
-                      title={liked ? "Unlike" : "Save to Liked Songs"}
-                      className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
-                    >
-                      <Heart
-                        size={16}
-                        className={liked ? "fill-[#1DB954] text-[#1DB954]" : ""}
-                      />
-                    </button>
-                    {track.spotifyUrl && (
+                      )}
                       <button
-                        onClick={() => void openUrl(track.spotifyUrl!)}
-                        title="Open in Spotify"
+                        onClick={() => void toggleLikeTrack(track)}
+                        title={liked ? "Unlike" : "Save to Liked Songs"}
                         className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
                       >
-                        <ExternalLink size={15} />
+                        <Heart
+                          size={15}
+                          className={
+                            liked ? "fill-[#1DB954] text-[#1DB954]" : ""
+                          }
+                        />
                       </button>
-                    )}
+                      {track.spotifyUrl && (
+                        <button
+                          onClick={() => void openUrl(track.spotifyUrl!)}
+                          title="Open link"
+                          className="p-1.5 text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                        >
+                          <ExternalLink size={14} />
+                        </button>
+                      )}
+                      <span className="text-xs text-zinc-400 tabular-nums w-10 text-right">
+                        {formatDurationMs(track.durationMs)}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* Albums */}
       {searchResults.albums.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">Albums</h2>
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold tracking-tight">Albums</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {searchResults.albums.map((album) => (
-              <div
+              <button
                 key={album.id}
-                className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/70 flex flex-col gap-2"
+                onClick={() =>
+                  void handleImportCard(album.spotifyUrl, album.id, "album")
+                }
+                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] flex flex-col gap-3 transition-colors cursor-pointer"
               >
-                <CoverImage
-                  remoteUrl={album.coverUrl}
-                  alt={album.name}
-                  className="w-full aspect-square rounded-lg"
-                  iconSize={28}
-                />
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={album.coverUrl}
+                    alt={album.name}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <Download size={16} />
+                  </span>
+                </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold truncate">
+                  <div className="text-sm font-bold text-white truncate">
                     {album.name}
                   </div>
-                  <div className="text-xs text-zinc-400 truncate">
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
                     {album.artist}
                   </div>
                 </div>
-                <button
-                  onClick={() =>
-                    void handleImportCard(album.spotifyUrl, album.id, "album")
-                  }
-                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-[#1DB954] hover:text-black text-xs font-medium transition-colors cursor-pointer"
-                >
-                  <Download size={13} /> Import Album
-                </button>
-              </div>
+              </button>
             ))}
           </div>
         </section>
@@ -270,35 +318,37 @@ export function SearchView() {
 
       {/* Playlists */}
       {searchResults.playlists.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">Playlists</h2>
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold tracking-tight">Playlists</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {searchResults.playlists.map((pl) => (
-              <div
+              <button
                 key={pl.id}
-                className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/70 flex flex-col gap-2"
+                onClick={() =>
+                  void handleImportCard(pl.spotifyUrl, pl.id, "playlist")
+                }
+                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] flex flex-col gap-3 transition-colors cursor-pointer"
               >
-                <CoverImage
-                  remoteUrl={pl.coverUrl}
-                  alt={pl.name}
-                  className="w-full aspect-square rounded-lg"
-                  iconSize={28}
-                />
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={pl.coverUrl}
+                    alt={pl.name}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <Download size={16} />
+                  </span>
+                </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold truncate">{pl.name}</div>
-                  <div className="text-xs text-zinc-400 truncate">
-                    {pl.owner} · {pl.totalTracks} tracks
+                  <div className="text-sm font-bold text-white truncate">
+                    {pl.name}
+                  </div>
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
+                    {pl.owner} · {pl.totalTracks} songs
                   </div>
                 </div>
-                <button
-                  onClick={() =>
-                    void handleImportCard(pl.spotifyUrl, pl.id, "playlist")
-                  }
-                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-[#1DB954] hover:text-black text-xs font-medium transition-colors cursor-pointer"
-                >
-                  <Download size={13} /> Import Playlist
-                </button>
-              </div>
+              </button>
             ))}
           </div>
         </section>
