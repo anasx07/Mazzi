@@ -13,6 +13,8 @@ import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import type { TrackMetadata } from "../types/music";
+import { useDominantColor } from "../utils/dominantColor";
+import { formatDurationMs, resolveImageSrc } from "../utils/format";
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -33,7 +35,10 @@ function CarouselSection({
   const scrollBy = (dir: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * Math.max(360, el.clientWidth * 0.75), behavior: "smooth" });
+    el.scrollBy({
+      left: dir * Math.max(360, el.clientWidth * 0.75),
+      behavior: "smooth",
+    });
   };
 
   return (
@@ -87,6 +92,42 @@ export function HomeView() {
     await fetchImportPreview(`deezer:${kind}:${id}`);
   };
 
+  // Hero featured track: active playing track, else #1 Morocco, else #1 Trending
+  const heroTrack =
+    currentTrack ??
+    homeFeed.moroccoTracks[0] ??
+    homeFeed.trendingTracks[0] ??
+    null;
+  const heroQueue =
+    heroTrack && homeFeed.moroccoTracks.some((t) => t.id === heroTrack.id)
+      ? homeFeed.moroccoTracks
+      : heroTrack && homeFeed.trendingTracks.some((t) => t.id === heroTrack.id)
+      ? homeFeed.trendingTracks
+      : heroTrack
+      ? [heroTrack]
+      : [];
+  const heroCover = heroTrack
+    ? resolveImageSrc(heroTrack.localCoverPath, heroTrack.coverUrl) ??
+      heroTrack.coverUrl
+    : null;
+  const ambientRgb = useDominantColor(heroCover);
+  const heroLiked = heroTrack
+    ? library.savedTracks.some((t) => t.id === heroTrack.id)
+    : false;
+  const heroIsNowPlaying = Boolean(
+    currentTrack && heroTrack?.id === currentTrack.id
+  );
+
+  // Split Top Charts source (Top 5 Morocco or Trending)
+  const chartTracks =
+    homeFeed.moroccoTracks.length > 0
+      ? homeFeed.moroccoTracks.slice(0, 5)
+      : homeFeed.trendingTracks.slice(0, 5);
+  const chartFullList =
+    homeFeed.moroccoTracks.length > 0
+      ? homeFeed.moroccoTracks
+      : homeFeed.trendingTracks;
+
   const renderTrackCard = (
     track: TrackMetadata,
     list: TrackMetadata[],
@@ -99,7 +140,7 @@ export function HomeView() {
     return (
       <div
         key={track.id}
-        className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] transition-colors flex flex-col gap-3"
+        className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
       >
         <div className="relative">
           <button
@@ -191,7 +232,12 @@ export function HomeView() {
       : [];
 
   return (
-    <div className="min-h-full bg-gradient-to-b from-emerald-950/30 via-[#121212] to-[#121212] px-6 pb-10 pt-2 space-y-9">
+    <div
+      className="min-h-full px-6 pb-10 pt-2 space-y-8 transition-colors duration-500"
+      style={{
+        background: `linear-gradient(180deg, rgba(${ambientRgb}, 0.16) 0%, #121212 360px, #121212 100%)`,
+      }}
+    >
       {/* Greeting Header */}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-3xl font-extrabold tracking-tight text-white">
@@ -211,11 +257,74 @@ export function HomeView() {
         </button>
       </div>
 
+      {/* Featured Hero Banner (inspired by Design #2 + Adaptive Ambient Glow) */}
+      {heroTrack && (
+        <section
+          className="relative overflow-hidden rounded-2xl ring-1 ring-white/[0.08] p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
+          style={{
+            background: `linear-gradient(135deg, rgba(${ambientRgb}, 0.34) 0%, rgba(18, 18, 18, 0.92) 68%)`,
+          }}
+        >
+          <div className="space-y-3 min-w-0 flex-1 z-10">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 text-[10px] font-bold uppercase tracking-widest text-white/90">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#1DB954]" />
+              {heroIsNowPlaying ? "Now Playing" : "Featured #1"}
+            </span>
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white truncate">
+                {heroTrack.title}
+              </h2>
+              <p className="text-sm sm:text-base text-zinc-200/80 mt-1 truncate">
+                {heroTrack.artist}
+                {heroTrack.album ? ` · ${heroTrack.album}` : ""}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                onClick={() => playTrack(heroTrack, heroQueue)}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-[1.03] active:scale-[0.98] text-black text-sm font-bold shadow-xl shadow-black/40 transition-all cursor-pointer"
+              >
+                <Play size={16} className="fill-black ml-0.5" />
+                {heroIsNowPlaying && isPlaying ? "Playing" : "Listen Now"}
+              </button>
+              <button
+                onClick={() => void toggleLikeTrack(heroTrack)}
+                title={heroLiked ? "Unlike" : "Save to Liked Songs"}
+                className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Heart
+                  size={18}
+                  className={heroLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+                />
+              </button>
+              <AddToPlaylistMenu
+                track={heroTrack}
+                iconSize={18}
+                className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center"
+              />
+            </div>
+          </div>
+
+          <button
+            onClick={() => playTrack(heroTrack, heroQueue)}
+            className="group relative shrink-0 cursor-pointer"
+          >
+            <CoverImage
+              localPath={heroTrack.localCoverPath}
+              remoteUrl={heroTrack.coverUrl}
+              alt={heroTrack.title}
+              className="w-36 h-36 sm:w-44 sm:h-44 rounded-xl shadow-2xl shadow-black/70 ring-1 ring-white/10 group-hover:scale-[1.03] transition-transform"
+              iconSize={48}
+            />
+          </button>
+        </section>
+      )}
+
       {/* Quick-Pick Hero Grid (2x3 compact horizontal cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <button
           onClick={() => setActiveView("liked")}
-          className="group relative h-14 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
+          className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
         >
           <div className="w-14 h-14 bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shrink-0">
             <Heart size={20} className="text-white fill-white" />
@@ -232,7 +341,7 @@ export function HomeView() {
           <button
             key={pl.id}
             onClick={() => setActiveView("playlist", pl.id)}
-            className="group relative h-14 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
+            className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
           >
             <CoverImage
               localPath={pl.localCoverPath}
@@ -254,7 +363,7 @@ export function HomeView() {
           <button
             key={pl.id}
             onClick={() => void handleImportDeezer(pl.id, "playlist")}
-            className="group relative h-14 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
+            className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
           >
             <CoverImage
               remoteUrl={pl.coverUrl}
@@ -290,16 +399,158 @@ export function HomeView() {
           </div>
         )}
 
-      {/* Top in Morocco */}
-      {homeFeed.moroccoTracks.length > 0 && (
-        <CarouselSection title="Top in Morocco">
-          {homeFeed.moroccoTracks.slice(0, 12).map((t, i) =>
-            renderTrackCard(t, homeFeed.moroccoTracks, i)
+      {/* Split Section: Top Charts (Left) + Playlists 2x3 Tiles (Right) — inspired by Designs #1 & #2 */}
+      {(chartTracks.length > 0 || homeFeed.topPlaylists.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Top Charts Numbered List */}
+          {chartTracks.length > 0 && (
+            <section className="lg:col-span-7 space-y-3">
+              <h2 className="text-xl font-bold tracking-tight text-white">
+                Top Charts
+              </h2>
+              <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.04] p-2 space-y-1">
+                {chartTracks.map((track, idx) => {
+                  const isCurrent = currentTrack?.id === track.id;
+                  const liked = library.savedTracks.some(
+                    (t) => t.id === track.id
+                  );
+                  const onVps = Boolean(serverTracks[track.id]);
+                  return (
+                    <div
+                      key={track.id}
+                      className={`group flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                        isCurrent
+                          ? "bg-[#1DB954]/15 ring-1 ring-[#1DB954]/30"
+                          : "hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      <button
+                        onClick={() => playTrack(track, chartFullList)}
+                        className="w-6 text-center text-xs font-bold tabular-nums text-zinc-500 group-hover:text-white cursor-pointer shrink-0"
+                      >
+                        {isCurrent && isPlaying ? (
+                          <span className="inline-flex items-end gap-[2px] h-3 group-hover:hidden">
+                            <span className="eq-bar" />
+                            <span className="eq-bar" />
+                            <span className="eq-bar" />
+                          </span>
+                        ) : (
+                          <span
+                            className={`group-hover:hidden ${
+                              isCurrent ? "text-[#1DB954]" : ""
+                            }`}
+                          >
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                        )}
+                        <Play
+                          size={13}
+                          className="hidden group-hover:inline-block fill-current"
+                        />
+                      </button>
+
+                      <button
+                        onClick={() => playTrack(track, chartFullList)}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <CoverImage
+                          localPath={track.localCoverPath}
+                          remoteUrl={track.coverUrl}
+                          alt={track.title}
+                          className="w-10 h-10 rounded-md"
+                          iconSize={16}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-sm font-semibold truncate ${
+                              isCurrent ? "text-[#1DB954]" : "text-white"
+                            }`}
+                          >
+                            {track.title}
+                          </div>
+                          <div className="text-xs text-zinc-400 truncate flex items-center gap-1.5">
+                            {onVps && (
+                              <Cloud
+                                size={10}
+                                className="text-sky-400 shrink-0"
+                              />
+                            )}
+                            <span className="truncate">{track.artist}</span>
+                          </div>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="text-xs text-zinc-400 tabular-nums mr-1.5">
+                          {formatDurationMs(track.durationMs)}
+                        </span>
+                        <AddToPlaylistMenu
+                          track={track}
+                          iconSize={14}
+                          className="opacity-0 group-hover:opacity-100"
+                        />
+                        <button
+                          onClick={() => void toggleLikeTrack(track)}
+                          title={liked ? "Unlike" : "Save to Liked Songs"}
+                          className={`p-1.5 transition-opacity cursor-pointer ${
+                            liked
+                              ? "text-[#1DB954] opacity-100"
+                              : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
+                          }`}
+                        >
+                          <Heart
+                            size={14}
+                            className={liked ? "fill-[#1DB954]" : ""}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
-        </CarouselSection>
+
+          {/* Featured Playlists 2x3 Visual Tiles */}
+          {homeFeed.topPlaylists.length > 0 && (
+            <section className="lg:col-span-5 space-y-3">
+              <h2 className="text-xl font-bold tracking-tight text-white">
+                Playlists
+              </h2>
+              <div className="grid grid-cols-2 gap-3">
+                {homeFeed.topPlaylists.slice(0, 6).map((pl) => (
+                  <button
+                    key={pl.id}
+                    onClick={() => void handleImportDeezer(pl.id, "playlist")}
+                    className="group relative h-[92px] rounded-xl overflow-hidden bg-[#181818] ring-1 ring-white/[0.05] text-left cursor-pointer"
+                  >
+                    <CoverImage
+                      remoteUrl={pl.coverUrl}
+                      alt={pl.name}
+                      className="absolute inset-0 w-full h-full rounded-none opacity-65 group-hover:opacity-80 group-hover:scale-105 transition-all duration-300"
+                      iconSize={28}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+                    <div className="relative h-full p-3 flex flex-col justify-end">
+                      <div className="text-xs font-bold text-white truncate">
+                        {pl.name}
+                      </div>
+                      <div className="text-[10px] text-zinc-300/85 truncate mt-0.5">
+                        {pl.totalTracks} songs
+                      </div>
+                    </div>
+                    <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Download size={13} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
-      {/* Trending Now */}
+      {/* Trending Now Carousel */}
       {homeFeed.trendingTracks.length > 0 && (
         <CarouselSection title="Trending Now">
           {homeFeed.trendingTracks.slice(0, 12).map((t, i) =>
@@ -308,47 +559,14 @@ export function HomeView() {
         </CarouselSection>
       )}
 
-      {/* Featured Playlists */}
-      {homeFeed.topPlaylists.length > 0 && (
-        <CarouselSection title="Featured Playlists">
-          {homeFeed.topPlaylists.slice(0, 10).map((pl) => (
-            <button
-              key={pl.id}
-              onClick={() => void handleImportDeezer(pl.id, "playlist")}
-              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] transition-colors flex flex-col gap-3 cursor-pointer"
-            >
-              <div className="relative">
-                <CoverImage
-                  remoteUrl={pl.coverUrl}
-                  alt={pl.name}
-                  className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
-                  iconSize={28}
-                />
-                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                  <Download size={17} />
-                </span>
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-white truncate">
-                  {pl.name}
-                </div>
-                <div className="text-xs text-zinc-400 truncate mt-0.5">
-                  {pl.owner} · {pl.totalTracks} songs
-                </div>
-              </div>
-            </button>
-          ))}
-        </CarouselSection>
-      )}
-
-      {/* Top Albums */}
+      {/* Top Albums Carousel */}
       {homeFeed.topAlbums.length > 0 && (
         <CarouselSection title="Top Albums">
           {homeFeed.topAlbums.slice(0, 10).map((al) => (
             <button
               key={al.id}
               onClick={() => void handleImportDeezer(al.id, "album")}
-              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] transition-colors flex flex-col gap-3 cursor-pointer"
+              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
               <div className="relative">
                 <CoverImage
