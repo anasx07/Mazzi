@@ -23,6 +23,37 @@ import { useUpdaterStore } from "../store/useUpdaterStore";
 import type { MetadataSource } from "../types/music";
 import { formatBytes } from "../utils/format";
 
+type SettingsTab = "all" | "general" | "server" | "downloader" | "updates";
+
+function ToggleSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+        checked ? "bg-[#1DB954]" : "bg-[#333333] hover:bg-[#3f3f3f]"
+      }`}
+    >
+      <span
+        className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+          checked ? "translate-x-6" : "translate-x-1"
+        }`}
+      />
+    </button>
+  );
+}
+
 export function SettingsView() {
   const {
     config,
@@ -53,6 +84,7 @@ export function SettingsView() {
     downloadAndInstall,
   } = useUpdaterStore();
 
+  const [activeTab, setActiveTab] = useState<SettingsTab>("all");
   const [clientId, setClientId] = useState(config.clientId);
   const [clientSecret, setClientSecret] = useState(config.clientSecret);
   const [metadataSource, setMetadataSource] = useState<MetadataSource>(
@@ -248,483 +280,540 @@ export function SettingsView() {
     showToast(ok ? "Spotify API connection successful!" : "Connection failed");
   };
 
-  return (
-    <div className="p-8 space-y-8 max-w-3xl mx-auto">
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-        <p className="text-sm text-zinc-400">
-          Credentials are stored locally inside your app data folder and used
-          only by the Rust backend.
-        </p>
-      </div>
+  const showSection = (tab: Exclude<SettingsTab, "all">) =>
+    activeTab === "all" || activeTab === tab;
 
-      {/* Default Metadata Provider */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
-        <div>
-          <h2 className="text-base font-semibold">Default Metadata Source</h2>
-          <p className="text-xs text-zinc-400">
-            Deezer and iTunes are completely free and need no API key or
-            Premium account.
+  const tabs: { id: SettingsTab; label: string }[] = [
+    { id: "all", label: "All" },
+    { id: "general", label: "General" },
+    { id: "server", label: "Server Sync" },
+    { id: "downloader", label: "Downloader" },
+    { id: "updates", label: "Updates & Cache" },
+  ];
+
+  return (
+    <div className="px-6 py-6 md:px-8 space-y-6 max-w-3xl mx-auto">
+      {/* Header + Filter Pills */}
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">
+            Settings
+          </h1>
+          <p className="text-sm text-zinc-400">
+            Credentials are stored locally on your device and used only by the
+            desktop backend.
           </p>
         </div>
-        <div className="grid grid-cols-3 gap-2.5">
-          {(["deezer", "itunes", "spotify"] as MetadataSource[]).map((src) => (
-            <button
-              key={src}
-              onClick={() => setMetadataSource(src)}
-              className={`px-4 py-2.5 rounded-xl border text-sm font-medium capitalize transition-colors cursor-pointer ${
-                metadataSource === src
-                  ? "border-[#1DB954] bg-[#1DB954]/15 text-[#1DB954]"
-                  : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700"
-              }`}
-            >
-              {src}{" "}
-              <span className="text-[11px] opacity-75">
-                {src === "spotify" ? "(Premium)" : "(Free)"}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
 
-      {/* Spotify API Card */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center">
-              <KeyRound size={20} />
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? "bg-white text-black"
+                    : "bg-[#242424] text-zinc-300 hover:bg-[#2a2a2a] hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* General: Metadata Source + Spotify API */}
+      {showSection("general") && (
+        <>
+          <section className="rounded-2xl bg-[#181818] p-6 space-y-4">
             <div>
-              <h2 className="text-base font-semibold">
-                Official Spotify Web API
+              <h2 className="text-base font-bold text-white">
+                Default Metadata Source
               </h2>
-              <p className="text-xs text-zinc-400">
-                Client Credentials flow for cover art, track names, albums &
-                playlists metadata.
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Choose the default catalog for search and track metadata.
               </p>
             </div>
-          </div>
-          <button
-            onClick={() =>
-              void openUrl("https://developer.spotify.com/dashboard")
-            }
-            className="text-xs text-[#1DB954] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
-          >
-            Dashboard <ExternalLink size={12} />
-          </button>
-        </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {(["deezer", "itunes", "spotify"] as MetadataSource[]).map(
+                (src) => {
+                  const active = metadataSource === src;
+                  return (
+                    <button
+                      key={src}
+                      onClick={() => setMetadataSource(src)}
+                      className={`px-4 py-2.5 rounded-xl text-sm font-semibold capitalize transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#1DB954] text-black"
+                          : "bg-[#242424] text-zinc-300 hover:bg-[#2c2c2c] hover:text-white"
+                      }`}
+                    >
+                      {src}{" "}
+                      <span className="text-[11px] font-medium opacity-75">
+                        {src === "spotify" ? "(API)" : "(Free)"}
+                      </span>
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          </section>
 
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Client ID
-            </label>
-            <input
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              placeholder="Enter Spotify Client ID"
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#1DB954]"
-            />
-          </div>
+          <section className="rounded-2xl bg-[#181818] p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center shrink-0">
+                  <KeyRound size={20} />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    Official Spotify Web API
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Optional Client Credentials for Spotify playlists and albums.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  void openUrl("https://developer.spotify.com/dashboard")
+                }
+                className="text-xs font-medium text-[#1DB954] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                Dashboard <ExternalLink size={12} />
+              </button>
+            </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Client Secret
-            </label>
-            <input
-              type="password"
-              value={clientSecret}
-              onChange={(e) => setClientSecret(e.target.value)}
-              placeholder="Enter Spotify Client Secret"
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#1DB954]"
-            />
-          </div>
-        </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  Client ID
+                </label>
+                <input
+                  value={clientId}
+                  onChange={(e) => setClientId(e.target.value)}
+                  placeholder="Enter Spotify Client ID"
+                  className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                />
+              </div>
 
-        {isConnected && (
-          <div className="flex items-center gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
-            <CheckCircle2 size={15} /> Connected to Official Spotify Web API
-          </div>
-        )}
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  Client Secret
+                </label>
+                <input
+                  type="password"
+                  value={clientSecret}
+                  onChange={(e) => setClientSecret(e.target.value)}
+                  placeholder="Enter Spotify Client Secret"
+                  className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                />
+              </div>
+            </div>
 
-        {connectionError && (
-          <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 break-words">
-            {connectionError}
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2.5 pt-1">
-          <button
-            onClick={() => void handleSave()}
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
-          >
-            {saving ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Save size={15} />
+            {isConnected && (
+              <div className="flex items-center gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 rounded-xl px-3.5 py-2.5">
+                <CheckCircle2 size={15} /> Connected to Official Spotify Web API
+              </div>
             )}
-            Save & Connect
-          </button>
-          <button
-            onClick={() => void handleTest()}
-            disabled={testing}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-60 cursor-pointer"
-          >
-            {testing && <Loader2 size={15} className="animate-spin" />}
-            Test Connection
-          </button>
-        </div>
-      </section>
+
+            {connectionError && (
+              <div className="text-xs text-red-300 bg-red-500/10 rounded-xl px-3.5 py-2.5 break-words">
+                {connectionError}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <button
+                onClick={() => void handleSave()}
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
+              >
+                {saving ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <Save size={15} />
+                )}
+                Save &amp; Connect
+              </button>
+              <button
+                onClick={() => void handleTest()}
+                disabled={testing}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#242424] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+              >
+                {testing && <Loader2 size={15} className="animate-spin" />}
+                Test Connection
+              </button>
+            </div>
+          </section>
+        </>
+      )}
 
       {/* Mazzi Server Sync (Hybrid Mode) */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
+      {showSection("server") && (
+        <section className="rounded-2xl bg-[#181818] p-6 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
               <Server size={20} />
             </div>
             <div>
-              <h2 className="text-base font-semibold">
-                Mazzi Server Sync (Hybrid Mode)
+              <h2 className="text-base font-bold text-white">
+                Mazzi Server Sync
               </h2>
-              <p className="text-xs text-zinc-400">
-                Download MP3s on your home IP, sync playlists &amp; optionally
-                auto-upload audio to your Go server / VPS.
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Sync playlists across devices and stream audio from your private
+                Mazzi VPS.
               </p>
             </div>
           </div>
-        </div>
 
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Server URL
-            </label>
-            <input
-              value={serverUrl}
-              onChange={(e) => setServerUrl(e.target.value)}
-              placeholder="http://localhost:8787 or https://music.yourdomain.com"
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Server API Key (optional)
-            </label>
-            <input
-              type="password"
-              value={serverApiKey}
-              onChange={(e) => setServerApiKey(e.target.value)}
-              placeholder="Matches MAZZI_API_KEY on the server"
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
-            />
-          </div>
-
-          <label className="flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3 cursor-pointer">
-            <div className="flex items-center gap-3 min-w-0">
-              <CloudUpload size={17} className="text-[#1DB954] shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-white">
-                  Auto-upload after download
-                </div>
-                <div className="text-[11px] text-zinc-400">
-                  Automatically push newly downloaded MP3s to POST
-                  /api/tracks/upload
-                </div>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={autoUploadToServer}
-              onChange={(e) => setAutoUploadToServer(e.target.checked)}
-              className="h-4 w-4 accent-[#1DB954] cursor-pointer shrink-0"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3 cursor-pointer">
-            <div className="flex items-center gap-3 min-w-0">
-              <Trash2 size={17} className="text-sky-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-white">
-                  Delete local copy after streaming upload (Play mode)
-                </div>
-                <div className="text-[11px] text-zinc-400">
-                  When clicking Play, upload MP3 → verify sizeBytes → remove
-                  local copy &amp; stream from VPS. Explicit Download still
-                  keeps offline copy.
-                </div>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={deleteLocalAfterUpload}
-              onChange={(e) => setDeleteLocalAfterUpload(e.target.checked)}
-              className="h-4 w-4 accent-[#1DB954] cursor-pointer shrink-0"
-            />
-          </label>
-        </div>
-
-        {serverConnected && serverHealth && (
-          <div className="flex items-center justify-between gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
-            <span className="inline-flex items-center gap-2">
-              <CheckCircle2 size={15} /> Connected · v{serverHealth.version}
-            </span>
-            <span className="text-[11px] opacity-90">
-              {serverHealth.trackCount} tracks ·{" "}
-              {formatBytes(serverHealth.storageBytes)}
-            </span>
-          </div>
-        )}
-
-        {serverError && (
-          <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 break-words">
-            {serverError}
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2.5 pt-1">
-          <button
-            onClick={() => void handleSaveServer()}
-            disabled={savingServer}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
-          >
-            {savingServer ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Save size={15} />
-            )}
-            Save Server
-          </button>
-          <button
-            onClick={() => void handleTestServer()}
-            disabled={testingServer || !serverUrl.trim()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-60 cursor-pointer"
-          >
-            {testingServer && <Loader2 size={15} className="animate-spin" />}
-            Test Connection
-          </button>
-          <button
-            onClick={() => void handleSyncServer()}
-            disabled={isSyncingServer || !serverUrl.trim()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-60 cursor-pointer"
-          >
-            {isSyncingServer ? (
-              <Loader2 size={15} className="animate-spin text-[#1DB954]" />
-            ) : (
-              <RefreshCw size={15} className="text-[#1DB954]" />
-            )}
-            Sync Library
-          </button>
-        </div>
-      </section>
-
-      {/* Offline Audio Downloader (yt-dlp + FFmpeg) */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-[#1DB954] flex items-center justify-center">
-              <Download size={20} />
-            </div>
+          <div className="space-y-3">
             <div>
-              <h2 className="text-base font-semibold">
-                Offline Audio Downloader
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Built-in engine powered by yt-dlp & FFmpeg · saves MP3 (320
-                kbps) with embedded metadata and cover art.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => void handleRecheckDeps()}
-            disabled={checkingDeps}
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0"
-          >
-            <RefreshCw
-              size={12}
-              className={checkingDeps ? "animate-spin" : ""}
-            />
-            Recheck
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-white">yt-dlp</div>
-              <div className="text-[11px] text-zinc-400 truncate">
-                {downloaderStatus?.ytDlpAvailable
-                  ? `${downloaderStatus.ytDlpCommand} · ${downloaderStatus.ytDlpVersion}`
-                  : "Not found (py -m pip install yt-dlp)"}
-              </div>
-            </div>
-            {downloaderStatus?.ytDlpAvailable ? (
-              <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
-            ) : (
-              <XCircle size={16} className="text-red-400 shrink-0" />
-            )}
-          </div>
-
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-white">FFmpeg</div>
-              <div className="text-[11px] text-zinc-400 truncate">
-                {downloaderStatus?.ffmpegAvailable
-                  ? downloaderStatus.ffmpegVersion || "Available"
-                  : "Not found on PATH"}
-              </div>
-            </div>
-            {downloaderStatus?.ffmpegAvailable ? (
-              <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
-            ) : (
-              <XCircle size={16} className="text-red-400 shrink-0" />
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-zinc-300">
-            Download Folder (MP3 320 kbps)
-          </label>
-          <div className="flex gap-2">
-            <input
-              value={downloadDir}
-              onChange={(e) => setDownloadDir(e.target.value)}
-              placeholder={
-                downloaderStatus?.defaultDownloadDir || "~/Music/Mazzi"
-              }
-              className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
-            />
-            <button
-              onClick={() => void handleBrowseDownloadDir()}
-              disabled={savingDownloadDir}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60"
-            >
-              <FolderOpen size={14} /> Browse
-            </button>
-            {downloadDir.trim() && (
-              <button
-                onClick={() => void handleResetDownloadDir()}
-                disabled={savingDownloadDir}
-                title="Reset to default folder"
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60"
-              >
-                <RotateCcw size={13} />
-              </button>
-            )}
-          </div>
-          <p className="text-[11px] text-zinc-500 truncate">
-            Active:{" "}
-            <span className="text-zinc-300">
-              {downloaderStatus?.activeDownloadDir ||
-                downloadDir ||
-                "~/Music/Mazzi"}
-            </span>
-          </p>
-        </div>
-      </section>
-
-      {/* App Updates (Signed Tauri v2 Updater) */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-[#1DB954] flex items-center justify-center">
-              <Sparkles size={20} />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold">App Updates</h2>
-              <p className="text-xs text-zinc-400">
-                Current version: <span className="text-zinc-200 font-medium">v{currentVersion}</span>
-                {" · "}Cryptographically signed updates via GitHub Releases.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {updateStatus === "available" && availableVersion && (
-              <button
-                onClick={() => void downloadAndInstall()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1DB954] text-black text-xs font-semibold hover:bg-[#1ed760] cursor-pointer"
-              >
-                <Download size={13} /> Install v{availableVersion}
-              </button>
-            )}
-            <button
-              onClick={() => void checkForUpdates(true)}
-              disabled={
-                updateStatus === "checking" ||
-                updateStatus === "downloading" ||
-                updateStatus === "installing"
-              }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer disabled:opacity-60"
-            >
-              {updateStatus === "checking" ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <RefreshCw size={13} />
-              )}
-              Check for Updates
-            </button>
-          </div>
-        </div>
-
-        {updateStatus === "up-to-date" && (
-          <div className="text-xs text-[#1DB954] bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
-            You are running the latest version (v{currentVersion}).
-          </div>
-        )}
-
-        {updateStatus === "downloading" && (
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs text-zinc-300">
-              <span>Downloading v{availableVersion}...</span>
-              <span className="tabular-nums">{Math.round(progressPercent)}%</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-              <div
-                className="h-full bg-[#1DB954] transition-all duration-150"
-                style={{ width: `${Math.max(4, Math.round(progressPercent))}%` }}
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Server URL
+              </label>
+              <input
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                placeholder="https://mazzi-music.duckdns.org"
+                className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
             </div>
-          </div>
-        )}
 
-        {updateStatus === "installing" && (
-          <div className="inline-flex items-center gap-2 text-xs text-[#1DB954]">
-            <Loader2 size={13} className="animate-spin" /> Installing update &amp; relaunching...
-          </div>
-        )}
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Client Token / API Key
+              </label>
+              <input
+                type="password"
+                value={serverApiKey}
+                onChange={(e) => setServerApiKey(e.target.value)}
+                placeholder="mz_... or server API key"
+                className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+              />
+            </div>
 
-        {updateStatus === "error" && updateError && (
-          <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 break-words">
-            Update check failed: {updateError}
-          </div>
-        )}
-      </section>
+            <div className="rounded-xl bg-[#202020] divide-y divide-white/[0.06] overflow-hidden">
+              <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <CloudUpload size={17} className="text-[#1DB954] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white">
+                      Auto-upload after download
+                    </div>
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                      Automatically push newly downloaded audio to your Mazzi
+                      Server
+                    </div>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={autoUploadToServer}
+                  onChange={setAutoUploadToServer}
+                  label="Auto-upload after download"
+                />
+              </div>
 
-      {/* Offline Cover Cache */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
-            <HardDrive size={20} />
+              <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Trash2 size={17} className="text-sky-400 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white">
+                      Delete local copy after streaming upload
+                    </div>
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                      Keep Play-mode tracks on VPS only; explicit Downloads
+                      always stay offline
+                    </div>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={deleteLocalAfterUpload}
+                  onChange={setDeleteLocalAfterUpload}
+                  label="Delete local copy after streaming upload"
+                />
+              </div>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base font-semibold">Offline Cover Art Cache</h2>
-            <p className="text-xs text-zinc-400">
-              {cacheStats.coverCount} cached images ·{" "}
-              {formatBytes(cacheStats.totalBytes)}
+
+          {serverConnected && serverHealth && (
+            <div className="flex items-center justify-between gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 rounded-xl px-3.5 py-2.5">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <CheckCircle2 size={15} /> Connected · v{serverHealth.version}
+              </span>
+              <span className="text-[11px] opacity-90">
+                {serverHealth.trackCount} tracks ·{" "}
+                {formatBytes(serverHealth.storageBytes)}
+              </span>
+            </div>
+          )}
+
+          {serverError && (
+            <div className="text-xs text-red-300 bg-red-500/10 rounded-xl px-3.5 py-2.5 break-words">
+              {serverError}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            <button
+              onClick={() => void handleSaveServer()}
+              disabled={savingServer}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
+            >
+              {savingServer ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <Save size={15} />
+              )}
+              Save Server
+            </button>
+            <button
+              onClick={() => void handleTestServer()}
+              disabled={testingServer || !serverUrl.trim()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#242424] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+            >
+              {testingServer && <Loader2 size={15} className="animate-spin" />}
+              Test Connection
+            </button>
+            <button
+              onClick={() => void handleSyncServer()}
+              disabled={isSyncingServer || !serverUrl.trim()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#242424] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+            >
+              {isSyncingServer ? (
+                <Loader2 size={15} className="animate-spin text-[#1DB954]" />
+              ) : (
+                <RefreshCw size={15} className="text-[#1DB954]" />
+              )}
+              Sync Library
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Offline Audio Downloader */}
+      {showSection("downloader") && (
+        <section className="rounded-2xl bg-[#181818] p-6 space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center shrink-0">
+                <Download size={20} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  Offline Audio Downloader
+                </h2>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Powered by yt-dlp &amp; FFmpeg with embedded metadata and
+                  cover art.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => void handleRecheckDeps()}
+              disabled={checkingDeps}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#242424] hover:bg-[#2e2e2e] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
+            >
+              <RefreshCw
+                size={12}
+                className={checkingDeps ? "animate-spin" : ""}
+              />
+              Recheck
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl bg-[#202020] px-4 py-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white">yt-dlp</div>
+                <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                  {downloaderStatus?.ytDlpAvailable
+                    ? `${downloaderStatus.ytDlpCommand} · ${downloaderStatus.ytDlpVersion}`
+                    : "Not found (py -m pip install yt-dlp)"}
+                </div>
+              </div>
+              {downloaderStatus?.ytDlpAvailable ? (
+                <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
+              ) : (
+                <XCircle size={16} className="text-red-400 shrink-0" />
+              )}
+            </div>
+
+            <div className="rounded-xl bg-[#202020] px-4 py-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white">FFmpeg</div>
+                <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                  {downloaderStatus?.ffmpegAvailable
+                    ? downloaderStatus.ffmpegVersion || "Available"
+                    : "Not found on PATH"}
+                </div>
+              </div>
+              {downloaderStatus?.ffmpegAvailable ? (
+                <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
+              ) : (
+                <XCircle size={16} className="text-red-400 shrink-0" />
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-300">
+              Download Folder
+            </label>
+            <div className="flex gap-2">
+              <input
+                value={downloadDir}
+                onChange={(e) => setDownloadDir(e.target.value)}
+                placeholder={
+                  downloaderStatus?.defaultDownloadDir || "~/Music/Mazzi"
+                }
+                className="flex-1 bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+              />
+              <button
+                onClick={() => void handleBrowseDownloadDir()}
+                disabled={savingDownloadDir}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#242424] hover:bg-[#2e2e2e] text-xs font-semibold text-white cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+              >
+                <FolderOpen size={14} /> Browse
+              </button>
+              {downloadDir.trim() && (
+                <button
+                  onClick={() => void handleResetDownloadDir()}
+                  disabled={savingDownloadDir}
+                  title="Reset to default folder"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#242424] hover:bg-[#2e2e2e] text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+                >
+                  <RotateCcw size={13} />
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-zinc-500 truncate">
+              Active:{" "}
+              <span className="text-zinc-300">
+                {downloaderStatus?.activeDownloadDir ||
+                  downloadDir ||
+                  "~/Music/Mazzi"}
+              </span>
             </p>
           </div>
-        </div>
-        <button
-          onClick={() => void clearCache()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800 hover:bg-red-500/20 hover:text-red-300 text-xs font-medium cursor-pointer transition-colors"
-        >
-          <Trash2 size={14} /> Clear Cache
-        </button>
-      </section>
+        </section>
+      )}
+
+      {/* App Updates + Offline Cover Cache */}
+      {showSection("updates") && (
+        <>
+          <section className="rounded-2xl bg-[#181818] p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center shrink-0">
+                  <Sparkles size={20} />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">App Updates</h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Current version:{" "}
+                    <span className="text-zinc-200 font-semibold">
+                      v{currentVersion}
+                    </span>
+                    {" · "}Signed updates via GitHub Releases.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {updateStatus === "available" && availableVersion && (
+                  <button
+                    onClick={() => void downloadAndInstall()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1DB954] text-black text-xs font-bold hover:bg-[#1ed760] cursor-pointer"
+                  >
+                    <Download size={13} /> Install v{availableVersion}
+                  </button>
+                )}
+                <button
+                  onClick={() => void checkForUpdates(true)}
+                  disabled={
+                    updateStatus === "checking" ||
+                    updateStatus === "downloading" ||
+                    updateStatus === "installing"
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#242424] hover:bg-[#2e2e2e] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
+                >
+                  {updateStatus === "checking" ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <RefreshCw size={13} />
+                  )}
+                  Check for Updates
+                </button>
+              </div>
+            </div>
+
+            {updateStatus === "up-to-date" && (
+              <div className="text-xs text-[#1DB954] bg-[#1DB954]/10 rounded-xl px-3.5 py-2.5">
+                You are running the latest version (v{currentVersion}).
+              </div>
+            )}
+
+            {updateStatus === "downloading" && (
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs text-zinc-300">
+                  <span>Downloading v{availableVersion}...</span>
+                  <span className="tabular-nums">
+                    {Math.round(progressPercent)}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#2a2a2a] overflow-hidden">
+                  <div
+                    className="h-full bg-[#1DB954] transition-all duration-150"
+                    style={{
+                      width: `${Math.max(4, Math.round(progressPercent))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {updateStatus === "installing" && (
+              <div className="inline-flex items-center gap-2 text-xs text-[#1DB954]">
+                <Loader2 size={13} className="animate-spin" /> Installing update
+                &amp; relaunching...
+              </div>
+            )}
+
+            {updateStatus === "error" && updateError && (
+              <div className="text-xs text-red-300 bg-red-500/10 rounded-xl px-3.5 py-2.5 break-words">
+                Update check failed: {updateError}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl bg-[#181818] p-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
+                <HardDrive size={20} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  Offline Cover Art Cache
+                </h2>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  {cacheStats.coverCount} cached images ·{" "}
+                  {formatBytes(cacheStats.totalBytes)}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => void clearCache()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#242424] hover:bg-red-500/20 hover:text-red-300 text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
+            >
+              <Trash2 size={14} /> Clear Cache
+            </button>
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import {
+  Clock3,
   Cloud,
   Download,
   FileJson,
@@ -31,6 +32,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     library,
     activePlaylistId,
     currentTrack,
+    isPlaying,
     playTrack,
     toggleLikeTrack,
     linkLocalAudioForTrack,
@@ -50,12 +52,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       ? {
           id: "liked",
           name: "Liked Songs",
-          description: "Your saved Spotify metadata & linked offline tracks.",
+          description: "Your saved tracks and offline favorites.",
           owner: "You",
           coverUrl: null,
           localCoverPath: null,
           spotifyUrl: null,
-          sourceType: "custom",
+          sourceType: "playlist",
           tracks: library.savedTracks,
           importedAt: 0,
         }
@@ -64,7 +66,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   if (!playlist) {
     return (
       <div className="p-8 text-sm text-zinc-500">
-        Playlist not found. Select another playlist from the sidebar.
+        Playlist not found. Select another playlist from Your Library.
       </div>
     );
   }
@@ -73,12 +75,16 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   const linkedCount = playlist.tracks.filter((t) =>
     Boolean(t.localAudioPath)
   ).length;
+  const vpsCount = playlist.tracks.filter(
+    (t) => !t.localAudioPath && Boolean(serverTracks[t.id])
+  ).length;
   const missingCount = playlist.tracks.length - linkedCount;
 
   const handlePlayAll = () => {
     const firstPlayable =
-      playlist.tracks.find((t) => Boolean(t.localAudioPath)) ??
-      playlist.tracks[0];
+      playlist.tracks.find(
+        (t) => Boolean(t.localAudioPath) || Boolean(serverTracks[t.id])
+      ) ?? playlist.tracks[0];
     if (firstPlayable) {
       playTrack(firstPlayable, playlist.tracks);
     }
@@ -87,13 +93,13 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   const handleExportJson = async () => {
     try {
       const path = await save({
-        title: "Export Playlist Metadata (JSON)",
+        title: "Export Playlist (JSON)",
         defaultPath: `${playlist.name.replace(/[^\w\- ]+/g, "_")}.json`,
         filters: [{ name: "JSON", extensions: ["json"] }],
       });
       if (!path) return;
       await writeTextFile(path, JSON.stringify(playlist, null, 2));
-      showToast("Playlist metadata exported to JSON");
+      showToast("Playlist exported to JSON");
     } catch (e) {
       showToast(`Export failed: ${String(e)}`);
     }
@@ -101,65 +107,96 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
   const renderTrackRow = (track: TrackMetadata, idx: number) => {
     const isCurrent = currentTrack?.id === track.id;
+    const isActivelyPlaying = isCurrent && isPlaying;
     const isLiked = library.savedTracks.some((t) => t.id === track.id);
 
     return (
       <div
         key={`${track.id}-${idx}`}
-        className={`group flex items-center gap-4 px-4 py-2.5 rounded-lg transition-colors ${
-          isCurrent ? "bg-zinc-800/80" : "hover:bg-zinc-800/40"
+        className={`group grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
+          isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
         }`}
       >
+        {/* Index / Equalizer / Play */}
         <button
           onClick={() => playTrack(track, playlist.tracks)}
-          className="w-6 text-center text-xs text-zinc-500 group-hover:text-white cursor-pointer"
+          className="w-7 h-7 flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer"
         >
-          <span className="group-hover:hidden tabular-nums">{idx + 1}</span>
+          {isActivelyPlaying ? (
+            <span className="group-hover:hidden flex items-end gap-[2px] h-3.5">
+              <span className="eq-bar" />
+              <span className="eq-bar" />
+              <span className="eq-bar" />
+            </span>
+          ) : (
+            <span
+              className={`group-hover:hidden tabular-nums ${
+                isCurrent ? "text-[#1DB954] font-bold" : ""
+              }`}
+            >
+              {idx + 1}
+            </span>
+          )}
           <Play
             size={14}
             className="hidden group-hover:inline-block fill-current"
           />
         </button>
 
-        <CoverImage
-          localPath={track.localCoverPath}
-          remoteUrl={track.coverUrl}
-          alt={track.title}
-          className="w-10 h-10 rounded"
-        />
-
+        {/* Artwork + Title / Artist */}
         <button
           onClick={() => playTrack(track, playlist.tracks)}
-          className="min-w-0 flex-1 text-left cursor-pointer"
+          className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
         >
-          <div
-            className={`text-sm font-medium truncate ${
-              isCurrent ? "text-[#1DB954]" : "text-white"
-            }`}
-          >
-            {track.title}
+          <CoverImage
+            localPath={track.localCoverPath}
+            remoteUrl={track.coverUrl}
+            alt={track.title}
+            className="w-10 h-10 rounded"
+          />
+          <div className="min-w-0">
+            <div
+              className={`text-sm font-semibold truncate ${
+                isCurrent ? "text-[#1DB954]" : "text-white"
+              }`}
+            >
+              {track.title}
+            </div>
+            <div className="text-xs text-zinc-400 truncate">{track.artist}</div>
           </div>
-          <div className="text-xs text-zinc-400 truncate">{track.artist}</div>
         </button>
 
-        <div className="hidden lg:block text-xs text-zinc-500 truncate max-w-[200px]">
+        {/* Album */}
+        <div className="hidden lg:block text-xs text-zinc-400 truncate">
           {track.album}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Source / Quality / Actions */}
+        <div className="flex items-center justify-end gap-2 shrink-0">
           {track.localAudioPath ? (
-            <div className="inline-flex items-center gap-1">
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-[#1DB954]/15 text-[#1DB954] font-medium">
+            <div className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954] font-medium">
                 <HardDrive size={11} /> Local
               </span>
+              {(() => {
+                const q = formatQualityBadge(null, track.localAudioPath, null);
+                return (
+                  <span
+                    title={q.tooltip}
+                    className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-semibold ${q.className}`}
+                  >
+                    {q.label}
+                  </span>
+                );
+              })()}
               <button
                 onClick={() =>
                   void clearLocalAudioForTrack(track.id, playlist.id)
                 }
                 title="Unlink local file"
-                className="p-1.5 text-zinc-500 hover:text-red-400 cursor-pointer"
+                className="p-1 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
               >
-                <Unlink size={14} />
+                <Unlink size={13} />
               </button>
             </div>
           ) : (() => {
@@ -182,7 +219,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   );
                   return (
                     <>
-                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-medium">
                         <Cloud size={11} /> VPS
                       </span>
                       <span
@@ -202,16 +239,16 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                       ? dl.message
                       : onVps
                       ? "Keep offline copy on PC"
-                      : "Download MP3 (320 kbps) via yt-dlp"
+                      : "Download audio"
                   }
-                  className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full cursor-pointer transition-colors disabled:opacity-80 ${
+                  className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full cursor-pointer transition-all disabled:opacity-80 ${
                     busy
                       ? "bg-[#1DB954]/20 text-[#1DB954]"
                       : dl?.status === "error"
                       ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
                       : onVps
-                      ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
-                      : "bg-[#1DB954]/15 hover:bg-[#1DB954] text-[#1DB954] hover:text-black font-medium"
+                      ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100"
+                      : "bg-[#1DB954]/15 hover:bg-[#1DB954] text-[#1DB954] hover:text-black font-semibold opacity-0 group-hover:opacity-100"
                   }`}
                 >
                   {busy ? (
@@ -220,7 +257,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                       {dl?.status === "downloading"
                         ? `${Math.round(dl.percent)}%`
                         : dl?.status === "processing"
-                        ? "MP3..."
+                        ? "Saving..."
                         : "VPS..."}
                     </>
                   ) : (
@@ -239,9 +276,9 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                     void linkLocalAudioForTrack(track.id, playlist.id)
                   }
                   title="Link existing local audio file"
-                  className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 cursor-pointer"
+                  className="p-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 >
-                  <Link2 size={11} />
+                  <Link2 size={12} />
                 </button>
               </div>
             );
@@ -249,108 +286,153 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
           <button
             onClick={() => void toggleLikeTrack(track)}
-            className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
+            className={`p-1.5 transition-opacity cursor-pointer ${
+              isLiked
+                ? "text-[#1DB954] opacity-100"
+                : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
+            }`}
           >
-            <Heart
-              size={15}
-              className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
-            />
+            <Heart size={15} className={isLiked ? "fill-[#1DB954]" : ""} />
           </button>
-
-          <span className="text-xs text-zinc-500 tabular-nums w-11 text-right">
-            {formatDurationMs(track.durationMs)}
-          </span>
         </div>
+
+        {/* Duration */}
+        <span className="text-xs text-zinc-400 tabular-nums text-right">
+          {formatDurationMs(track.durationMs)}
+        </span>
       </div>
     );
   };
 
   return (
-    <div className="p-8 space-y-6 max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-end">
+    <div
+      className={`min-h-full pb-12 ${
+        mode === "liked"
+          ? "bg-gradient-to-b from-indigo-950/50 via-[#121212] to-[#121212]"
+          : "bg-gradient-to-b from-zinc-800/45 via-[#121212] to-[#121212]"
+      }`}
+    >
+      {/* Editorial Hero Header */}
+      <div className="px-6 pt-4 pb-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
         {mode === "liked" ? (
-          <div className="w-44 h-44 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-400 flex items-center justify-center shadow-2xl shrink-0">
-            <Heart size={64} className="text-white fill-white" />
+          <div className="w-48 h-48 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shadow-2xl shadow-black/60 shrink-0">
+            <Heart size={72} className="text-white fill-white" />
           </div>
         ) : (
           <CoverImage
             localPath={playlist.localCoverPath}
             remoteUrl={playlist.coverUrl}
             alt={playlist.name}
-            className="w-44 h-44 rounded-xl shadow-2xl"
+            className="w-48 h-48 rounded-lg shadow-2xl shadow-black/60"
             iconSize={56}
           />
         )}
 
-        <div className="space-y-2 min-w-0 flex-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+        <div className="space-y-2.5 min-w-0 flex-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             {playlist.sourceType}
           </div>
-          <h1 className="text-4xl font-extrabold tracking-tight truncate">
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white truncate">
             {playlist.name}
           </h1>
           {playlist.description && (
-            <p className="text-sm text-zinc-400 max-w-2xl line-clamp-2">
+            <p className="text-sm text-zinc-300/80 max-w-2xl line-clamp-2">
               {stripHtml(playlist.description)}
             </p>
           )}
-          <div className="text-xs text-zinc-300">
-            <span className="font-semibold">{playlist.owner}</span> ·{" "}
-            {playlist.tracks.length} tracks · {formatTotalDuration(totalMs)} ·{" "}
-            <span className="text-[#1DB954]">{linkedCount} local linked</span>
-          </div>
-
-          <div className="pt-3 flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={handlePlayAll}
-              disabled={playlist.tracks.length === 0}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-50 cursor-pointer"
-            >
-              <Play size={16} className="fill-black" /> Play
-            </button>
-            {missingCount > 0 && (
-              <button
-                onClick={() => void downloadPlaylistMissing(playlist)}
-                disabled={isBatchDownloading}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium cursor-pointer disabled:opacity-60"
-              >
-                {isBatchDownloading ? (
-                  <Loader2 size={15} className="animate-spin text-[#1DB954]" />
-                ) : (
-                  <Download size={15} className="text-[#1DB954]" />
-                )}
-                {isBatchDownloading
-                  ? "Downloading..."
-                  : `Download Missing (${missingCount})`}
-              </button>
+          <div className="text-xs text-zinc-300 flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-white">{playlist.owner}</span>
+            <span>·</span>
+            <span>{playlist.tracks.length} songs</span>
+            <span>·</span>
+            <span className="text-zinc-400">{formatTotalDuration(totalMs)}</span>
+            {linkedCount > 0 && (
+              <>
+                <span>·</span>
+                <span className="text-[#1DB954] font-medium">
+                  {linkedCount} offline
+                </span>
+              </>
             )}
-            <button
-              onClick={() => void handleExportJson()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium cursor-pointer"
-            >
-              <FileJson size={15} /> Export JSON
-            </button>
-            {mode === "playlist" && (
-              <button
-                onClick={() => void removePlaylist(playlist.id)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-900 border border-zinc-800 hover:border-red-500/50 hover:text-red-400 text-sm font-medium cursor-pointer"
-              >
-                <Trash2 size={15} /> Delete
-              </button>
+            {vpsCount > 0 && (
+              <>
+                <span>·</span>
+                <span className="text-sky-400 font-medium">
+                  {vpsCount} on VPS
+                </span>
+              </>
             )}
           </div>
         </div>
       </div>
 
-      {/* Tracks Table */}
-      <div className="space-y-1">
+      {/* Action Bar */}
+      <div className="px-6 py-4 flex flex-wrap items-center gap-4">
+        <button
+          onClick={handlePlayAll}
+          disabled={playlist.tracks.length === 0}
+          title="Play"
+          className="w-14 h-14 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 disabled:opacity-40 transition-all cursor-pointer"
+        >
+          <Play size={24} className="fill-black ml-0.5" />
+        </button>
+
+        {missingCount > 0 && (
+          <button
+            onClick={() => void downloadPlaylistMissing(playlist)}
+            disabled={isBatchDownloading}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
+          >
+            {isBatchDownloading ? (
+              <Loader2 size={14} className="animate-spin text-[#1DB954]" />
+            ) : (
+              <Download size={14} className="text-[#1DB954]" />
+            )}
+            {isBatchDownloading
+              ? "Downloading..."
+              : `Download All (${missingCount})`}
+          </button>
+        )}
+
+        <button
+          onClick={() => void handleExportJson()}
+          title="Export playlist JSON"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-300 hover:text-white cursor-pointer transition-colors"
+        >
+          <FileJson size={14} /> Export
+        </button>
+
+        {mode === "playlist" && (
+          <button
+            onClick={() => void removePlaylist(playlist.id)}
+            title="Delete playlist"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-red-500/20 text-xs font-medium text-zinc-400 hover:text-red-300 cursor-pointer transition-colors"
+          >
+            <Trash2 size={14} /> Delete
+          </button>
+        )}
+      </div>
+
+      {/* Tracklist Table */}
+      <div className="px-6">
+        <div className="grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+          <span className="text-center">#</span>
+          <span>Title</span>
+          <span className="hidden lg:block">Album</span>
+          <span className="text-right">Status</span>
+          <span className="flex justify-end">
+            <Clock3 size={13} />
+          </span>
+        </div>
+
         {playlist.tracks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
+          <div className="rounded-xl bg-[#181818] p-12 mt-4 text-center text-sm text-zinc-400">
             No tracks in this playlist yet.
           </div>
         ) : (
-          playlist.tracks.map(renderTrackRow)
+          <div className="space-y-0.5">
+            {playlist.tracks.map(renderTrackRow)}
+          </div>
         )}
       </div>
     </div>

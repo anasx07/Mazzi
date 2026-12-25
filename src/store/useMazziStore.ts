@@ -24,7 +24,11 @@ interface MazziStore {
   // Navigation
   activeView: ActiveView;
   activePlaylistId: string | null;
+  navHistory: { view: ActiveView; playlistId: string | null }[];
+  navIndex: number;
   setActiveView: (view: ActiveView, playlistId?: string | null) => void;
+  goBack: () => void;
+  goForward: () => void;
 
   // Config & Connection
   config: SpotifyConfig;
@@ -125,8 +129,46 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
   activePlaylistId: null,
+  navHistory: [{ view: "home", playlistId: null }],
+  navIndex: 0,
   setActiveView: (view, playlistId = null) =>
-    set({ activeView: view, activePlaylistId: playlistId }),
+    set((state) => {
+      if (state.activeView === view && state.activePlaylistId === playlistId) {
+        return state;
+      }
+      const nextHistory = [
+        ...state.navHistory.slice(0, state.navIndex + 1),
+        { view, playlistId },
+      ].slice(-40);
+      return {
+        activeView: view,
+        activePlaylistId: playlistId,
+        navHistory: nextHistory,
+        navIndex: nextHistory.length - 1,
+      };
+    }),
+  goBack: () =>
+    set((state) => {
+      if (state.navIndex <= 0) return state;
+      const nextIndex = state.navIndex - 1;
+      const entry = state.navHistory[nextIndex];
+      return {
+        activeView: entry.view,
+        activePlaylistId: entry.playlistId,
+        navIndex: nextIndex,
+      };
+    }),
+  goForward: () =>
+    set((state) => {
+      if (state.navIndex >= state.navHistory.length - 1) return state;
+      const nextIndex = state.navIndex + 1;
+      const entry = state.navHistory[nextIndex];
+      return {
+        activeView: entry.view,
+        activePlaylistId: entry.playlistId,
+        navIndex: nextIndex,
+      };
+    }),
 
   config: {
     clientId: "",

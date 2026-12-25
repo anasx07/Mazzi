@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { PlayerBar } from "./components/PlayerBar";
 import { Sidebar } from "./components/Sidebar";
+import { TopBar } from "./components/TopBar";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useMazziStore } from "./store/useMazziStore";
 import { useUpdaterStore } from "./store/useUpdaterStore";
@@ -19,6 +20,7 @@ export function App() {
     refreshCacheStats,
     checkDownloaderStatus,
     initDownloadListener,
+    togglePlayPause,
     toast,
   } = useMazziStore();
   const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
@@ -56,6 +58,35 @@ export function App() {
     checkForUpdates,
   ]);
 
+  // Global keyboard shortcuts: Space (play/pause), Ctrl+K (search), M (mute)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        window.dispatchEvent(new Event("mazzi:focus-search"));
+        return;
+      }
+
+      if (inInput) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key.toLowerCase() === "m") {
+        window.dispatchEvent(new Event("mazzi:toggle-mute"));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [togglePlayPause]);
+
   const renderView = () => {
     switch (activeView) {
       case "search":
@@ -75,18 +106,19 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0a0a0a] text-white overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-black text-white overflow-hidden">
       <UpdateBanner />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-1 min-h-0 gap-2 p-2 pb-0 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto bg-gradient-to-b from-[#151515] via-[#0d0d0d] to-[#0a0a0a]">
-          {renderView()}
+        <main className="flex-1 min-w-0 rounded-xl bg-[#121212] flex flex-col overflow-hidden">
+          <TopBar />
+          <div className="flex-1 overflow-y-auto">{renderView()}</div>
         </main>
       </div>
       <PlayerBar />
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-xl">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#242424] text-xs font-medium text-white shadow-2xl ring-1 ring-white/10">
           {toast}
         </div>
       )}

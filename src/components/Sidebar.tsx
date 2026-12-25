@@ -2,10 +2,10 @@ import {
   Disc3,
   Heart,
   Home,
+  Library,
   Link2,
   Plus,
   Search,
-  Settings,
 } from "lucide-react";
 import { useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
@@ -17,7 +17,6 @@ export function Sidebar() {
     activePlaylistId,
     setActiveView,
     library,
-    isConnected,
     createCustomPlaylist,
   } = useMazziStore();
   const [creating, setCreating] = useState(false);
@@ -34,7 +33,7 @@ export function Sidebar() {
   };
 
   const navItem = (
-    view: "home" | "search" | "import" | "settings",
+    view: "home" | "search" | "import",
     label: string,
     Icon: typeof Home
   ) => {
@@ -43,146 +42,163 @@ export function Sidebar() {
       <button
         key={view}
         onClick={() => setActiveView(view)}
-        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+        className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
           active
-            ? "bg-zinc-800/90 text-white"
-            : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+            ? "text-white bg-white/[0.08]"
+            : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
         }`}
       >
-        <Icon size={19} className={active ? "text-[#1DB954]" : ""} />
+        <Icon size={20} className={active ? "text-[#1DB954]" : ""} />
         <span>{label}</span>
       </button>
     );
   };
 
   return (
-    <aside className="w-64 shrink-0 bg-[#050505] border-r border-zinc-800/80 flex flex-col h-full p-3 gap-3">
-      {/* Brand */}
-      <div className="flex items-center justify-between px-2 pt-1 pb-2">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20">
+    <aside className="w-[260px] shrink-0 flex flex-col gap-2 h-full">
+      {/* Top Bento Card: Brand + Primary Nav */}
+      <div className="rounded-xl bg-[#121212] p-3 flex flex-col gap-2">
+        <button
+          onClick={() => setActiveView("home")}
+          className="flex items-center gap-2.5 px-2 py-1 text-left cursor-pointer group"
+        >
+          <div className="w-8 h-8 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20 group-hover:scale-105 transition-transform">
             <Disc3 size={18} className="text-black" />
           </div>
-          <div>
-            <div className="text-base font-bold tracking-tight leading-none">
-              Mazzi
-            </div>
-            <div className="text-[11px] text-zinc-500 mt-0.5 flex items-center gap-1">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#1DB954]" />
-              {isConnected ? "Deezer · iTunes · Spotify" : "Deezer · iTunes Free"}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Nav */}
-      <nav className="flex flex-col gap-1">
-        {navItem("home", "Home", Home)}
-        {navItem("search", "Search Music", Search)}
-        {navItem("import", "Import URL", Link2)}
-        {navItem("settings", "Settings", Settings)}
-      </nav>
-
-      {/* Library Header */}
-      <div className="mt-2 pt-3 border-t border-zinc-800/80 flex items-center justify-between px-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-          Your Library
-        </span>
-        <button
-          onClick={() => setCreating((v) => !v)}
-          title="New playlist"
-          className="text-zinc-400 hover:text-white p-1 rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
-        >
-          <Plus size={16} />
+          <span className="text-lg font-extrabold tracking-tight text-white">
+            Mazzi
+          </span>
         </button>
+
+        <nav className="flex flex-col gap-0.5 mt-1">
+          {navItem("home", "Home", Home)}
+          {navItem("search", "Search", Search)}
+          {navItem("import", "Import URL", Link2)}
+        </nav>
       </div>
 
-      {creating && (
-        <div className="px-1 flex gap-1.5">
-          <input
-            autoFocus
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void handleCreate();
-              if (e.key === "Escape") setCreating(false);
-            }}
-            placeholder="Playlist name..."
-            className="flex-1 bg-zinc-900 border border-zinc-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#1DB954]"
-          />
+      {/* Bottom Bento Card: Library */}
+      <div className="flex-1 min-h-0 rounded-xl bg-[#121212] p-3 flex flex-col gap-2.5 overflow-hidden">
+        <div className="flex items-center justify-between px-2 pt-0.5">
+          <div className="flex items-center gap-2 text-zinc-400">
+            <Library size={18} />
+            <span className="text-sm font-bold text-zinc-300">
+              Your Library
+            </span>
+          </div>
           <button
-            onClick={() => void handleCreate()}
-            className="px-2.5 py-1.5 rounded-md bg-[#1DB954] text-black text-xs font-semibold cursor-pointer"
+            onClick={() => setCreating((v) => !v)}
+            title="Create playlist"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
-            Add
+            <Plus size={17} />
           </button>
         </div>
-      )}
 
-      {/* Liked Songs */}
-      <button
-        onClick={() => setActiveView("liked")}
-        className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-          activeView === "liked"
-            ? "bg-zinc-800/90 text-white"
-            : "text-zinc-300 hover:bg-zinc-900"
-        }`}
-      >
-        <div className="w-10 h-10 rounded-md bg-gradient-to-br from-indigo-600 to-emerald-400 flex items-center justify-center shrink-0">
-          <Heart size={16} className="text-white fill-white" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-sm font-medium truncate">Liked Songs</div>
-          <div className="text-xs text-zinc-500">
-            {library.savedTracks.length} tracks
-          </div>
-        </div>
-      </button>
-
-      {/* Playlists List */}
-      <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
-        {library.playlists.length === 0 ? (
-          <div className="px-2 py-6 text-xs text-zinc-500 leading-relaxed">
-            No imported playlists yet. Paste a Spotify playlist or album link in{" "}
+        {creating && (
+          <div className="px-1 flex gap-1.5">
+            <input
+              autoFocus
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void handleCreate();
+                if (e.key === "Escape") setCreating(false);
+              }}
+              placeholder="Playlist name..."
+              className="flex-1 bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+            />
             <button
-              onClick={() => setActiveView("import")}
-              className="text-[#1DB954] hover:underline cursor-pointer"
+              onClick={() => void handleCreate()}
+              className="px-3 py-1.5 rounded-lg bg-[#1DB954] text-black text-xs font-bold hover:bg-[#1ed760] cursor-pointer"
             >
-              Import URL
+              Add
             </button>
-            .
           </div>
-        ) : (
-          library.playlists.map((pl) => {
-            const active =
-              activeView === "playlist" && activePlaylistId === pl.id;
-            return (
-              <button
-                key={pl.id}
-                onClick={() => setActiveView("playlist", pl.id)}
-                className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                  active
-                    ? "bg-zinc-800/90 text-white"
-                    : "text-zinc-300 hover:bg-zinc-900"
+        )}
+
+        <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
+          {/* Liked Songs */}
+          <button
+            onClick={() => setActiveView("liked")}
+            className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+              activeView === "liked"
+                ? "bg-white/[0.1] text-white"
+                : "text-zinc-300 hover:bg-white/[0.05]"
+            }`}
+          >
+            <div className="w-11 h-11 rounded-md bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shrink-0 shadow-md">
+              <Heart size={18} className="text-white fill-white" />
+            </div>
+            <div className="min-w-0">
+              <div
+                className={`text-sm font-semibold truncate ${
+                  activeView === "liked" ? "text-[#1DB954]" : "text-white"
                 }`}
               >
-                <CoverImage
-                  localPath={pl.localCoverPath}
-                  remoteUrl={pl.coverUrl}
-                  alt={pl.name}
-                  className="w-10 h-10 rounded-md"
-                  iconSize={16}
-                />
-                <div className="min-w-0">
-                  <div className="text-sm font-medium truncate">{pl.name}</div>
-                  <div className="text-xs text-zinc-500 truncate capitalize">
-                    {pl.sourceType} · {pl.tracks.length} tracks
-                  </div>
-                </div>
+                Liked Songs
+              </div>
+              <div className="text-xs text-zinc-400 mt-0.5">
+                Playlist · {library.savedTracks.length} songs
+              </div>
+            </div>
+          </button>
+
+          {/* Playlists */}
+          {library.playlists.length === 0 ? (
+            <div className="mx-1 mt-3 p-4 rounded-xl bg-[#181818] space-y-2.5">
+              <div className="text-xs font-bold text-white">
+                Build your library
+              </div>
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                Create a playlist or import one from Deezer, Apple Music, or
+                Spotify.
+              </p>
+              <button
+                onClick={() => setActiveView("import")}
+                className="px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold hover:scale-105 transition-transform cursor-pointer"
+              >
+                Import Playlist
               </button>
-            );
-          })
-        )}
+            </div>
+          ) : (
+            library.playlists.map((pl) => {
+              const active =
+                activeView === "playlist" && activePlaylistId === pl.id;
+              return (
+                <button
+                  key={pl.id}
+                  onClick={() => setActiveView("playlist", pl.id)}
+                  className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                    active
+                      ? "bg-white/[0.1] text-white"
+                      : "text-zinc-300 hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <CoverImage
+                    localPath={pl.localCoverPath}
+                    remoteUrl={pl.coverUrl}
+                    alt={pl.name}
+                    className="w-11 h-11 rounded-md shadow-sm"
+                    iconSize={16}
+                  />
+                  <div className="min-w-0">
+                    <div
+                      className={`text-sm font-semibold truncate ${
+                        active ? "text-[#1DB954]" : "text-white"
+                      }`}
+                    >
+                      {pl.name}
+                    </div>
+                    <div className="text-xs text-zinc-400 truncate capitalize mt-0.5">
+                      {pl.sourceType} · {pl.tracks.length} songs
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
       </div>
     </aside>
   );

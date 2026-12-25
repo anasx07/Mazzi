@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+:root {
+  --bg-canvas: #000000;
+  --bg-panel: #121212;
+  --bg-card: #181818;
+  --bg-card-hover: #242424;
+  --accent: #1db954;
+  --accent-hover: #1ed760;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -11,9 +20,9 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #0a0a0a;
+    background-color: var(--bg-canvas);
     color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
   /* Subtle dark scrollbars */
@@ -27,24 +36,46 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.14);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.28);
   }
 }
 
-/* Custom range slider for seek & volume */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Spotify-style filled progress & volume slider */
 input[type="range"].mazzi-slider {
+  --progress: 0%;
+  --fill-color: #ffffff;
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 9999px;
-  background: #3f3f46;
+  background: linear-gradient(
+    to right,
+    var(--fill-color) 0%,
+    var(--fill-color) var(--progress),
+    rgba(255, 255, 255, 0.18) var(--progress),
+    rgba(255, 255, 255, 0.18) 100%
+  );
   outline: none;
   cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.group\/slider:hover input[type="range"].mazzi-slider,
+input[type="range"].mazzi-slider:hover {
+  --fill-color: #1db954;
 }
 
 input[type="range"].mazzi-slider::-webkit-slider-thumb {
@@ -54,11 +85,46 @@ input[type="range"].mazzi-slider::-webkit-slider-thumb {
   height: 12px;
   border-radius: 9999px;
   background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   opacity: 0;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.12s ease, transform 0.12s ease;
 }
 
+.group\/slider:hover input[type="range"].mazzi-slider::-webkit-slider-thumb,
 input[type="range"].mazzi-slider:hover::-webkit-slider-thumb {
   opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.08);
+}
+
+input[type="range"].mazzi-slider:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Animated 3-bar playing equalizer */
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar {
+  display: inline-block;
+  width: 2.5px;
+  height: 13px;
+  background: #1db954;
+  border-radius: 999px;
+  transform-origin: bottom;
+  animation: eqBounce 0.85s ease-in-out infinite;
+}
+.eq-bar:nth-child(2) {
+  animation-delay: 0.2s;
+  animation-duration: 0.65s;
+}
+.eq-bar:nth-child(3) {
+  animation-delay: 0.4s;
+  animation-duration: 0.95s;
 }
