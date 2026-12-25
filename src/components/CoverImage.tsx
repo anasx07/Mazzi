@@ -1,4 +1,5 @@
 import { Music2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { resolveImageSrc } from "../utils/format";
 
 interface CoverImageProps {
@@ -16,7 +17,17 @@ export function CoverImage({
   className = "w-12 h-12 rounded-md",
   iconSize = 20,
 }: CoverImageProps) {
-  const src = resolveImageSrc(localPath, remoteUrl);
+  const [localFailed, setLocalFailed] = useState(false);
+  const [remoteFailed, setRemoteFailed] = useState(false);
+
+  useEffect(() => {
+    setLocalFailed(false);
+    setRemoteFailed(false);
+  }, [localPath, remoteUrl]);
+
+  const localSrc = !localFailed ? resolveImageSrc(localPath, null) : null;
+  const remoteSrc = !remoteFailed && remoteUrl ? remoteUrl : null;
+  const src = localSrc ?? remoteSrc;
 
   if (!src) {
     return (
@@ -33,6 +44,13 @@ export function CoverImage({
       src={src}
       alt={alt}
       loading="lazy"
+      onError={() => {
+        if (localSrc && src === localSrc) {
+          setLocalFailed(true);
+        } else {
+          setRemoteFailed(true);
+        }
+      }}
       className={`${className} object-cover bg-zinc-800 shrink-0`}
     />
   );

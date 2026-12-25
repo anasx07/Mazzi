@@ -51,11 +51,13 @@ export function PlayerBar() {
     serverTracks,
     preparingStreamId,
     prepareTrackForVpsStream,
+    showToast,
   } = useMazziStore();
 
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [forceVpsFallback, setForceVpsFallback] = useState(false);
 
   const serverTrack = currentTrack ? serverTracks[currentTrack.id] : undefined;
   const vpsStreamUrl =
@@ -66,7 +68,10 @@ export function PlayerBar() {
             : ""
         }`
       : null;
-  const audioSrc = resolveAudioSrc(currentTrack?.localAudioPath) ?? vpsStreamUrl;
+  const localAudioSrc = resolveAudioSrc(currentTrack?.localAudioPath);
+  const audioSrc =
+    !forceVpsFallback && localAudioSrc ? localAudioSrc : vpsStreamUrl;
+  const usingLocalAudio = Boolean(!forceVpsFallback && localAudioSrc);
   const isPreparingStream = Boolean(
     currentTrack && preparingStreamId === currentTrack.id
   );
@@ -121,6 +126,7 @@ export function PlayerBar() {
 
   useEffect(() => {
     prefetchedForRef.current = null;
+    setForceVpsFallback(false);
   }, [currentTrack?.id]);
 
   useEffect(() => {
@@ -201,6 +207,20 @@ export function PlayerBar() {
             return;
           }
           playNext();
+        }}
+        onError={() => {
+          if (!currentTrack || !audioSrc) return;
+          if (usingLocalAudio && vpsStreamUrl) {
+            setForceVpsFallback(true);
+            showToast("Local audio unavailable — falling back to VPS stream");
+            return;
+          }
+          setIsPlaying(false);
+          showToast(
+            usingLocalAudio
+              ? `Could not play "${currentTrack.title}" (local file missing or unreadable)`
+              : `Stream error for "${currentTrack.title}" — check VPS connection`
+          );
         }}
       />
 
