@@ -42,7 +42,7 @@ interface MazziStore {
   library: LibraryState;
   isLoaded: boolean;
   loadLibrary: () => Promise<void>;
-  persistLibrary: (next: LibraryState) => Promise<void>;
+  persistLibrary: (next: LibraryState, skipAutoSync?: boolean) => Promise<void>;
 
   // Search
   searchQuery: string;
@@ -182,6 +182,7 @@ function savePlayerState(next: PersistedPlayerState) {
 const initialPlayer = loadPlayerState();
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
@@ -291,13 +292,29 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
   },
 
-  persistLibrary: async (next) => {
+  persistLibrary: async (next, skipAutoSync = false) => {
     set({ library: next });
     try {
       await invoke("save_library", { library: next });
     } catch (e) {
       get().showToast(`Failed to save library: ${String(e)}`);
+      return;
     }
+
+    if (skipAutoSync) return;
+    const { config, serverConnected } = get();
+    if (!config.serverUrl?.trim() || !serverConnected) return;
+
+    if (autoSyncTimer) clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(() => {
+      const latest = get();
+      if (!latest.config.serverUrl?.trim() || !latest.serverConnected) return;
+      void invoke("server_push_library", { library: latest.library }).catch(
+        () => {
+          // Silent background sync: user can always trigger manual Sync in Settings
+        }
+      );
+    }, 2000);
   },
 
   searchQuery: "",
@@ -888,7 +905,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         savedTracks: Array.from(savedMap.values()),
       };
 
-      await get().persistLibrary(merged);
+      await get().persistLibrary(merged, true);
       await invoke("server_push_library", { library: merged });
       set({ isSyncingServer: false, serverConnected: true });
       get().showToast(
