@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useRef } from "react";
+import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import type { TrackMetadata } from "../types/music";
@@ -159,17 +160,24 @@ export function HomeView() {
               {track.artist}
             </div>
           </button>
-          <button
-            onClick={() => void toggleLikeTrack(track)}
-            title={liked ? "Unlike" : "Save to Liked Songs"}
-            className={`p-1 shrink-0 transition-opacity cursor-pointer ${
-              liked
-                ? "opacity-100 text-[#1DB954]"
-                : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-white"
-            }`}
-          >
-            <Heart size={14} className={liked ? "fill-[#1DB954]" : ""} />
-          </button>
+          <div className="flex items-center shrink-0">
+            <AddToPlaylistMenu
+              track={track}
+              iconSize={14}
+              className="p-1 opacity-0 group-hover:opacity-100"
+            />
+            <button
+              onClick={() => void toggleLikeTrack(track)}
+              title={liked ? "Unlike" : "Save to Liked Songs"}
+              className={`p-1 shrink-0 transition-opacity cursor-pointer ${
+                liked
+                  ? "opacity-100 text-[#1DB954]"
+                  : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Heart size={14} className={liked ? "fill-[#1DB954]" : ""} />
+            </button>
+          </div>
         </div>
       </div>
     );
