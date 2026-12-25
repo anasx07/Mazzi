@@ -17,6 +17,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
 import {
   formatDurationMs,
+  formatQualityBadge,
   formatTotalDuration,
   stripHtml,
 } from "../utils/format";
@@ -172,11 +173,27 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   dl.status === "processing"));
             return (
               <div className="inline-flex items-center gap-1.5">
-                {onVps && !busy && (
-                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium">
-                    <Cloud size={11} /> VPS
-                  </span>
-                )}
+                {onVps && !busy && (() => {
+                  const sTrack = serverTracks[track.id];
+                  const q = formatQualityBadge(
+                    sTrack?.audioQuality,
+                    sTrack?.ext || sTrack?.fileName,
+                    sTrack?.bitrateKbps
+                  );
+                  return (
+                    <>
+                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium">
+                        <Cloud size={11} /> VPS
+                      </span>
+                      <span
+                        title={q.tooltip}
+                        className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-semibold ${q.className}`}
+                      >
+                        {q.label}
+                      </span>
+                    </>
+                  );
+                })()}
                 <button
                   disabled={Boolean(busy)}
                   onClick={() => void downloadTrack(track, false)}

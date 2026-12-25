@@ -11,11 +11,16 @@ export interface SpotifyConfig {
   deleteLocalAfterUpload?: boolean;
 }
 
+export type AudioQuality = "low" | "medium" | "high" | "max";
+
 export interface ServerTrackInfo {
   id: string;
   title: string;
   artist: string;
   album: string;
+  ext?: string;
+  audioQuality?: AudioQuality | string;
+  bitrateKbps?: number;
   fileName: string;
   sizeBytes: number;
   streamUrl: string;
@@ -33,12 +38,16 @@ export interface ServerHealth {
   ffmpegAvailable: boolean;
   ffmpegVersion?: string | null;
   queuedJobs: number;
+  audioQuality?: AudioQuality | string | null;
 }
 
 export interface ServerUploadResult {
   id: string;
   title: string;
   artist: string;
+  ext?: string;
+  audioQuality?: AudioQuality | string;
+  bitrateKbps?: number;
   fileName: string;
   sizeBytes: number;
   streamUrl: string;

@@ -161,18 +161,32 @@ fn emit_progress(app: &AppHandle, payload: DownloadProgress) {
     let _ = app.emit("download-progress", payload);
 }
 
+/// Maps a preset name ("low" | "medium" | "high" | "max") to (id, format, bitrate_kbps, label).
+/// Defaults to "high" -> M4A (AAC 160 kbps).
+pub fn resolve_preset(raw: &str) -> (&'static str, &'static str, u32, &'static str) {
+    match raw.trim().to_lowercase().as_str() {
+        "low" => ("low", "m4a", 96, "M4A (AAC 96 kbps)"),
+        "medium" | "med" => ("medium", "m4a", 128, "M4A (AAC 128 kbps)"),
+        "max" => ("max", "mp3", 320, "MP3 (320 kbps)"),
+        _ => ("high", "m4a", 160, "M4A (AAC 160 kbps)"),
+    }
+}
+
 pub async fn download_track(
     app: &AppHandle,
     cfg: &SpotifyConfig,
     track: &TrackMetadata,
+    quality: &str,
 ) -> Result<String, String> {
+    let (_preset_id, format, bitrate_kbps, label) = resolve_preset(quality);
+
     let (program, prefix_args, _label, _ver) = detect_yt_dlp().await.ok_or_else(|| {
         "yt-dlp was not found. Install it with: py -m pip install yt-dlp".to_string()
     })?;
 
     if detect_ffmpeg().await.is_none() {
         return Err(
-            "FFmpeg was not found on PATH. Install FFmpeg to convert downloads to MP3 (320 kbps)."
+            "FFmpeg was not found on PATH. Install FFmpeg to convert downloaded audio."
                 .to_string(),
         );
     }
@@ -185,10 +199,10 @@ pub async fn download_track(
     let safe_base = sanitize_filename(&format!("{} - {}", track.artist, track.title));
     let safe_id = sanitize_id(&track.id);
     let stem = format!("{safe_base} [{safe_id}]");
-    let final_mp3 = out_dir.join(format!("{stem}.mp3"));
+    let final_path = out_dir.join(format!("{stem}.{format}"));
 
-    if final_mp3.exists() {
-        let path_str = final_mp3.to_string_lossy().to_string();
+    if final_path.exists() {
+        let path_str = final_path.to_string_lossy().to_string();
         emit_progress(
             app,
             DownloadProgress {
@@ -219,6 +233,12 @@ pub async fn download_track(
         .to_string();
     let search_query = format!("ytsearch1:{} - {}", track.artist.trim(), track.title.trim());
 
+    let audio_quality_arg = if format == "mp3" && bitrate_kbps >= 320 {
+        "0".to_string()
+    } else {
+        format!("{bitrate_kbps}K")
+    };
+
     let mut cmd = Command::new(&program);
     for arg in &prefix_args {
         cmd.arg(arg);
@@ -228,9 +248,9 @@ pub async fn download_track(
         "--no-playlist",
         "--extract-audio",
         "--audio-format",
-        "mp3",
+        format,
         "--audio-quality",
-        "0",
+        &audio_quality_arg,
         "--embed-metadata",
         "--embed-thumbnail",
         "--convert-thumbnails",
@@ -254,6 +274,7 @@ pub async fn download_track(
 
     let app_clone = app.clone();
     let track_id_clone = track.id.clone();
+    let converting_msg = format!("Converting to {label}...");
 
     let stdout_task = tokio::spawn(async move {
         if let Some(out) = stdout {
@@ -281,7 +302,7 @@ pub async fn download_track(
                             track_id: track_id_clone.clone(),
                             status: "processing".to_string(),
                             percent: 99.0,
-                            message: "Converting to MP3 320 kbps...".to_string(),
+                            message: converting_msg.clone(),
                             file_path: None,
                         },
                     );
@@ -330,10 +351,10 @@ pub async fn download_track(
         return Err(msg);
     }
 
-    if !final_mp3.exists() {
+    if !final_path.exists() {
         let msg = format!(
-            "Download completed but expected MP3 was not found: {}",
-            final_mp3.display()
+            "Download completed but expected output file was not found: {}",
+            final_path.display()
         );
         emit_progress(
             app,
@@ -348,14 +369,14 @@ pub async fn download_track(
         return Err(msg);
     }
 
-    let path_str = final_mp3.to_string_lossy().to_string();
+    let path_str = final_path.to_string_lossy().to_string();
     emit_progress(
         app,
         DownloadProgress {
             track_id: track.id.clone(),
             status: "done".to_string(),
             percent: 100.0,
-            message: "Saved MP3 (320 kbps)".to_string(),
+            message: format!("Saved {label}"),
             file_path: Some(path_str.clone()),
         },
     );

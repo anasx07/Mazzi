@@ -146,9 +146,19 @@ async fn check_downloader_status(app: AppHandle) -> Result<DownloaderStatus, Str
 }
 
 #[tauri::command]
-async fn download_track(app: AppHandle, track: TrackMetadata) -> Result<String, String> {
+async fn download_track(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    track: TrackMetadata,
+    quality: Option<String>,
+) -> Result<String, String> {
     let cfg = storage::load_config(&app)?;
-    downloader::download_track(&app, &cfg, &track).await
+    let chosen = match quality {
+        Some(q) if !q.trim().is_empty() => q,
+        _ if !cfg.server_url.trim().is_empty() => server::fetch_audio_quality(&state.http, &cfg).await,
+        _ => "high".to_string(),
+    };
+    downloader::download_track(&app, &cfg, &track, &chosen).await
 }
 
 #[tauri::command]
@@ -189,9 +199,19 @@ async fn server_upload_track(
     state: State<'_, SpotifyClientState>,
     track: TrackMetadata,
     file_path: String,
+    audio_quality: Option<String>,
+    bitrate_kbps: Option<u32>,
 ) -> Result<ServerUploadResult, String> {
     let cfg = storage::load_config(&app)?;
-    server::upload_track(&state.http, &cfg, &track, &file_path).await
+    server::upload_track(
+        &state.http,
+        &cfg,
+        &track,
+        &file_path,
+        audio_quality.as_deref(),
+        bitrate_kbps,
+    )
+    .await
 }
 
 #[tauri::command]

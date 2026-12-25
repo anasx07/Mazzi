@@ -108,6 +108,8 @@ pub async fn upload_track(
     cfg: &SpotifyConfig,
     track: &TrackMetadata,
     file_path: &str,
+    audio_quality: Option<&str>,
+    bitrate_kbps: Option<u32>,
 ) -> Result<ServerUploadResult, String> {
     let base = normalize_base_url(&cfg.server_url)?;
     let path = Path::new(file_path);
@@ -123,7 +125,7 @@ pub async fn upload_track(
     let file_name = path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("track.mp3")
+        .unwrap_or("track.m4a")
         .to_string();
 
     let file_part = multipart::Part::bytes(bytes)
@@ -138,6 +140,17 @@ pub async fn upload_track(
         .text("artist", track.artist.clone())
         .text("album", track.album.clone())
         .text("durationMs", track.duration_ms.to_string());
+
+    if let Some(q) = audio_quality {
+        if !q.trim().is_empty() {
+            form = form.text("audioQuality", q.trim().to_string());
+        }
+    }
+    if let Some(br) = bitrate_kbps {
+        if br > 0 {
+            form = form.text("bitrateKbps", br.to_string());
+        }
+    }
 
     if let Some(cover) = &track.cover_url {
         if !cover.trim().is_empty() {
@@ -200,4 +213,31 @@ pub async fn list_tracks(
         .await
         .map_err(|e| format!("Invalid tracks JSON from server: {e}"))?;
     Ok(parsed.tracks)
+}
+
+pub async fn fetch_audio_quality(http: &Client, cfg: &SpotifyConfig) -> String {
+    let Ok(base) = normalize_base_url(&cfg.server_url) else {
+        return "high".to_string();
+    };
+    let resp = with_auth(http.get(format!("{base}/api/settings")), &cfg.server_api_key)
+        .send()
+        .await;
+    let Ok(r) = resp else {
+        return "high".to_string();
+    };
+    if !r.status().is_success() {
+        return "high".to_string();
+    }
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct SettingsResp {
+        #[serde(default)]
+        audio_quality: String,
+    }
+    r.json::<SettingsResp>()
+        .await
+        .ok()
+        .map(|s| s.audio_quality)
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "high".to_string())
 }

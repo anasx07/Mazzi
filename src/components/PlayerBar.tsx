@@ -17,7 +17,11 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
-import { formatDurationSecs, resolveAudioSrc } from "../utils/format";
+import {
+  formatDurationSecs,
+  formatQualityBadge,
+  resolveAudioSrc,
+} from "../utils/format";
 import { CoverImage } from "./CoverImage";
 
 export function PlayerBar() {
@@ -191,20 +195,48 @@ export function PlayerBar() {
               </div>
               <div className="mt-1 flex items-center gap-1.5">
                 {currentTrack.localAudioPath ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#1DB954]/15 text-[#1DB954]">
-                    <HardDrive size={10} /> Local Audio
-                  </span>
+                  <>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#1DB954]/15 text-[#1DB954]">
+                      <HardDrive size={10} /> Local Audio
+                    </span>
+                    {(() => {
+                      const q = formatQualityBadge(null, currentTrack.localAudioPath, null);
+                      return (
+                        <span
+                          title={q.tooltip}
+                          className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded ${q.className}`}
+                        >
+                          {q.label}
+                        </span>
+                      );
+                    })()}
+                  </>
                 ) : serverTrack ? (
                   <>
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">
-                      <Cloud size={10} /> VPS Stream
+                      <Cloud size={10} /> VPS
                     </span>
+                    {(() => {
+                      const q = formatQualityBadge(
+                        serverTrack.audioQuality,
+                        serverTrack.ext || serverTrack.fileName,
+                        serverTrack.bitrateKbps
+                      );
+                      return (
+                        <span
+                          title={q.tooltip}
+                          className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded ${q.className}`}
+                        >
+                          {q.label}
+                        </span>
+                      );
+                    })()}
                     <button
                       onClick={() => void downloadTrack(currentTrack, true)}
                       title="Keep an offline copy on PC"
                       className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer"
                     >
-                      <Download size={10} /> Save Offline
+                      <Download size={10} /> Save
                     </button>
                   </>
                 ) : isPreparingStream ? (
@@ -237,7 +269,7 @@ export function PlayerBar() {
                             </>
                           ) : (
                             <>
-                              <Download size={10} /> Download MP3
+                              <Download size={10} /> Download
                             </>
                           )}
                         </button>

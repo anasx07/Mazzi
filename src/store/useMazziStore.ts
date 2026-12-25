@@ -596,7 +596,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
           get().showToast(`Downloaded & uploaded "${track.title}" to server`);
         }
       } else {
-        get().showToast(`Downloaded "${track.title}" (MP3 320 kbps)`);
+        get().showToast(`Downloaded "${track.title}"`);
       }
       return filePath;
     } catch (e) {
@@ -761,6 +761,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
             title: res.title,
             artist: res.artist,
             album: track.album,
+            ext: res.ext,
+            audioQuality: res.audioQuality,
+            bitrateKbps: res.bitrateKbps,
             fileName: res.fileName,
             sizeBytes: res.sizeBytes,
             streamUrl: res.streamUrl,
@@ -785,11 +788,20 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     try {
       // 1. Download on PC home IP via yt-dlp + ffmpeg
       const filePath = await invoke<string>("download_track", { track });
+      const activeQuality = get().serverHealth?.audioQuality || "high";
+      const bitrateMap: Record<string, number> = {
+        low: 96,
+        medium: 128,
+        high: 160,
+        max: 320,
+      };
 
       // 2. Upload to VPS and verify exact sizeBytes match
       const uploaded = await invoke<ServerUploadResult>("server_upload_track", {
         track,
         filePath,
+        audioQuality: activeQuality,
+        bitrateKbps: bitrateMap[activeQuality] ?? 160,
       });
 
       // 3. Safely delete local PC copy if toggle is ON (default: true)
@@ -802,28 +814,24 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       }
 
       // 4. Register in serverTracks so PlayerBar streams directly from VPS
+      const info: ServerTrackInfo = {
+        id: uploaded.id,
+        title: uploaded.title,
+        artist: uploaded.artist,
+        album: track.album,
+        ext: uploaded.ext,
+        audioQuality: uploaded.audioQuality || activeQuality,
+        bitrateKbps: uploaded.bitrateKbps || bitrateMap[activeQuality] || 160,
+        fileName: uploaded.fileName,
+        sizeBytes: uploaded.sizeBytes,
+        streamUrl: uploaded.streamUrl,
+      };
       set((state) => ({
         preparingStreamId: null,
         serverTracks: {
           ...state.serverTracks,
-          [track.id]: {
-            id: uploaded.id,
-            title: uploaded.title,
-            artist: uploaded.artist,
-            album: track.album,
-            fileName: uploaded.fileName,
-            sizeBytes: uploaded.sizeBytes,
-            streamUrl: uploaded.streamUrl,
-          },
-          [uploaded.id]: {
-            id: uploaded.id,
-            title: uploaded.title,
-            artist: uploaded.artist,
-            album: track.album,
-            fileName: uploaded.fileName,
-            sizeBytes: uploaded.sizeBytes,
-            streamUrl: uploaded.streamUrl,
-          },
+          [track.id]: info,
+          [uploaded.id]: info,
         },
         isPlaying: state.currentTrack?.id === track.id ? true : state.isPlaying,
       }));

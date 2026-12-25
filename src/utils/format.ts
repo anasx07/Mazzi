@@ -54,3 +54,50 @@ export function resolveAudioSrc(localPath: string | null | undefined): string | 
 export function stripHtml(raw: string): string {
   return raw.replace(/<[^>]*>/g, "").trim();
 }
+
+export function formatQualityBadge(
+  audioQuality?: string | null,
+  extOrPath?: string | null,
+  bitrateKbps?: number | null
+): { label: string; className: string; tooltip: string } {
+  let q = (audioQuality || "").trim().toLowerCase();
+  const ext = (extOrPath || "").trim().toLowerCase();
+  if (!q) {
+    if (ext.endsWith(".flac") || ext.endsWith(".wav") || ext.endsWith(".mp3")) {
+      q = "max";
+    } else if (ext.endsWith(".m4a") || ext.endsWith(".aac") || ext.endsWith(".opus") || ext.endsWith(".ogg")) {
+      q = "high";
+    } else {
+      q = "high";
+    }
+  }
+  const br = bitrateKbps && bitrateKbps > 0 ? `${bitrateKbps} kbps` : "";
+  switch (q) {
+    case "max":
+      return {
+        label: "Max",
+        className: "bg-purple-500/20 text-purple-300 border border-purple-500/30",
+        tooltip: br ? `Max · ${br}` : "Max (MP3 320 kbps)",
+      };
+    case "medium":
+    case "med":
+      return {
+        label: "Medium",
+        className: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
+        tooltip: br ? `Medium · ${br}` : "Medium (M4A AAC 128 kbps)",
+      };
+    case "low":
+      return {
+        label: "Low",
+        className: "bg-zinc-700/60 text-zinc-300 border border-zinc-600/50",
+        tooltip: br ? `Low · ${br}` : "Low (M4A AAC 96 kbps)",
+      };
+    case "high":
+    default:
+      return {
+        label: "High",
+        className: "bg-sky-500/15 text-sky-300 border border-sky-500/30",
+        tooltip: br ? `High · ${br}` : "High (M4A AAC 160 kbps)",
+      };
+  }
+}
