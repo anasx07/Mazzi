@@ -10,11 +10,12 @@ import {
   Loader2,
   Pencil,
   Play,
+  Search,
   Trash2,
   Unlink,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
@@ -56,6 +57,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
+  const [filterQuery, setFilterQuery] = useState("");
+
+  useEffect(() => {
+    setFilterQuery("");
+    setRenaming(false);
+  }, [activePlaylistId, mode]);
 
   const playlist: PlaylistMetadata | null =
     mode === "liked"
@@ -72,6 +79,18 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           importedAt: 0,
         }
       : library.playlists.find((p) => p.id === activePlaylistId) ?? null;
+
+  const filteredTracks = useMemo(() => {
+    if (!playlist) return [];
+    const q = filterQuery.trim().toLowerCase();
+    if (!q) return playlist.tracks;
+    return playlist.tracks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.artist.toLowerCase().includes(q) ||
+        t.album.toLowerCase().includes(q)
+    );
+  }, [playlist, filterQuery]);
 
   if (!playlist) {
     return (
@@ -488,6 +507,30 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             <Trash2 size={14} /> Delete
           </button>
         )}
+
+        {playlist.tracks.length > 0 && (
+          <div className="relative ml-auto w-full sm:w-56">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+            <input
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              placeholder="Filter in playlist..."
+              className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-[#242424] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
+            />
+            {filterQuery && (
+              <button
+                onClick={() => setFilterQuery("")}
+                title="Clear filter"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Tracklist Table */}
@@ -506,9 +549,13 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           <div className="rounded-xl bg-[#181818] p-12 mt-4 text-center text-sm text-zinc-400">
             No tracks in this playlist yet.
           </div>
+        ) : filteredTracks.length === 0 ? (
+          <div className="rounded-xl bg-[#181818] p-12 mt-4 text-center text-sm text-zinc-400">
+            No songs matching &ldquo;{filterQuery}&rdquo;.
+          </div>
         ) : (
           <div className="space-y-0.5">
-            {playlist.tracks.map(renderTrackRow)}
+            {filteredTracks.map(renderTrackRow)}
           </div>
         )}
       </div>

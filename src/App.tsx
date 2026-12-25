@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { PlayerBar } from "./components/PlayerBar";
+import { QueueDrawer } from "./components/QueueDrawer";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -114,6 +115,7 @@ export function App() {
           <TopBar />
           <div className="flex-1 overflow-y-auto">{renderView()}</div>
         </main>
+        <QueueDrawer />
       </div>
       <PlayerBar />
 
