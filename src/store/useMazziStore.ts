@@ -127,6 +127,56 @@ interface MazziStore {
 
 const emptySearch: SearchResults = { tracks: [], albums: [], playlists: [] };
 
+const PLAYER_STATE_KEY = "mazzi.playerState";
+
+interface PersistedPlayerState {
+  volume: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  lastTrack: TrackMetadata | null;
+}
+
+function loadPlayerState(): PersistedPlayerState {
+  const defaults: PersistedPlayerState = {
+    volume: 0.8,
+    shuffle: false,
+    repeat: "off",
+    lastTrack: null,
+  };
+  try {
+    const raw = localStorage.getItem(PLAYER_STATE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<PersistedPlayerState>;
+    const volume =
+      typeof parsed.volume === "number" && Number.isFinite(parsed.volume)
+        ? Math.max(0, Math.min(1, parsed.volume))
+        : defaults.volume;
+    const shuffle =
+      typeof parsed.shuffle === "boolean" ? parsed.shuffle : defaults.shuffle;
+    const repeat: RepeatMode =
+      parsed.repeat === "all" || parsed.repeat === "one" || parsed.repeat === "off"
+        ? parsed.repeat
+        : defaults.repeat;
+    const lastTrack =
+      parsed.lastTrack && typeof parsed.lastTrack.id === "string"
+        ? parsed.lastTrack
+        : null;
+    return { volume, shuffle, repeat, lastTrack };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePlayerState(next: PersistedPlayerState) {
+  try {
+    localStorage.setItem(PLAYER_STATE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+const initialPlayer = loadPlayerState();
+
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
@@ -957,12 +1007,12 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
   },
 
-  currentTrack: null,
-  queue: [],
+  currentTrack: initialPlayer.lastTrack,
+  queue: initialPlayer.lastTrack ? [initialPlayer.lastTrack] : [],
   isPlaying: false,
-  shuffle: false,
-  repeat: "off",
-  volume: 0.8,
+  shuffle: initialPlayer.shuffle,
+  repeat: initialPlayer.repeat,
+  volume: initialPlayer.volume,
 
   playTrack: (track, queue) => {
     const onVps = Boolean(get().serverTracks[track.id]);
@@ -973,6 +1023,12 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       currentTrack: track,
       queue: queue ?? get().queue,
       isPlaying: hasLocal || onVps,
+    });
+    savePlayerState({
+      volume: get().volume,
+      shuffle: get().shuffle,
+      repeat: get().repeat,
+      lastTrack: track,
     });
 
     if (!hasLocal && !onVps) {
@@ -1001,15 +1057,40 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     set({ isPlaying: !get().isPlaying });
   },
 
-  toggleShuffle: () => set({ shuffle: !get().shuffle }),
+  toggleShuffle: () => {
+    const shuffle = !get().shuffle;
+    set({ shuffle });
+    savePlayerState({
+      volume: get().volume,
+      shuffle,
+      repeat: get().repeat,
+      lastTrack: get().currentTrack,
+    });
+  },
 
   cycleRepeat: () => {
     const order: RepeatMode[] = ["off", "all", "one"];
     const idx = order.indexOf(get().repeat);
-    set({ repeat: order[(idx + 1) % order.length] });
+    const repeat = order[(idx + 1) % order.length];
+    set({ repeat });
+    savePlayerState({
+      volume: get().volume,
+      shuffle: get().shuffle,
+      repeat,
+      lastTrack: get().currentTrack,
+    });
   },
 
-  setVolume: (vol) => set({ volume: Math.max(0, Math.min(1, vol)) }),
+  setVolume: (vol) => {
+    const volume = Math.max(0, Math.min(1, vol));
+    set({ volume });
+    savePlayerState({
+      volume,
+      shuffle: get().shuffle,
+      repeat: get().repeat,
+      lastTrack: get().currentTrack,
+    });
+  },
 
   playNext: () => {
     const { queue, currentTrack, shuffle, repeat, serverTracks, config } = get();
