@@ -481,9 +481,11 @@ export function HomeView() {
                       </button>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-xs text-zinc-400 tabular-nums mr-1.5">
-                          {formatDurationMs(track.durationMs)}
-                        </span>
+                        {track.durationMs > 0 && (
+                          <span className="text-xs text-zinc-400 tabular-nums mr-1.5">
+                            {formatDurationMs(track.durationMs)}
+                          </span>
+                        )}
                         <AddToPlaylistMenu
                           track={track}
                           iconSize={14}

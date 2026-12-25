@@ -798,6 +798,42 @@ pub async fn fetch_home_feed(http: &Client) -> Result<HomeFeed, String> {
         }
     }
 
+    // Batch-enrich Morocco RSS tracks with real durationMs + album name from iTunes Lookup
+    if !morocco_tracks.is_empty() {
+        let ids: Vec<String> = morocco_tracks
+            .iter()
+            .filter_map(|t| t.id.strip_prefix("ma_").map(String::from))
+            .collect();
+        if !ids.is_empty() {
+            let lookup_url = format!("https://itunes.apple.com/lookup?id={}", ids.join(","));
+            if let Ok(lookup) = get_json(http, &lookup_url).await {
+                if let Some(results) = lookup.get("results").and_then(|r| r.as_array()) {
+                    for track in &mut morocco_tracks {
+                        let Some(raw_id) = track.id.strip_prefix("ma_") else {
+                            continue;
+                        };
+                        if let Some(item) = results.iter().find(|r| {
+                            r.get("trackId")
+                                .and_then(|v| v.as_u64())
+                                .map(|n| n.to_string())
+                                .as_deref()
+                                == Some(raw_id)
+                        }) {
+                            if let Some(ms) = item.get("trackTimeMillis").and_then(|v| v.as_u64()) {
+                                track.duration_ms = ms;
+                            }
+                            if let Some(col) = item.get("collectionName").and_then(|v| v.as_str()) {
+                                if !col.trim().is_empty() {
+                                    track.album = col.to_string();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Ok(HomeFeed {
         trending_tracks,
         morocco_tracks,
