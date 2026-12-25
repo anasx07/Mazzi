@@ -1,9 +1,39 @@
 use reqwest::Client;
-use std::fs;
-use std::path::PathBuf;
+use std::fs::{self, File};
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 use crate::models::{CacheStats, LibraryState, SpotifyConfig};
+
+fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("Invalid target path: {}", path.display()))?;
+    fs::create_dir_all(parent).map_err(|e| format!("Failed to create parent dir: {e}"))?;
+
+    let tmp_name = format!(
+        ".{}.tmp",
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("data")
+    );
+    let tmp_path = parent.join(tmp_name);
+
+    {
+        let mut file = File::create(&tmp_path)
+            .map_err(|e| format!("Failed to create temp file {}: {e}", tmp_path.display()))?;
+        file.write_all(data)
+            .map_err(|e| format!("Failed to write temp file {}: {e}", tmp_path.display()))?;
+        file.sync_all()
+            .map_err(|e| format!("Failed to sync temp file {}: {e}", tmp_path.display()))?;
+    }
+
+    fs::rename(&tmp_path, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp_path);
+        format!("Failed to atomically replace {}: {e}", path.display())
+    })
+}
 
 fn app_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
@@ -33,7 +63,7 @@ pub fn save_config(app: &AppHandle, config: &SpotifyConfig) -> Result<(), String
     let path = app_dir(app)?.join("settings.json");
     let raw =
         serde_json::to_string_pretty(config).map_err(|e| format!("Failed to serialize: {e}"))?;
-    fs::write(&path, raw).map_err(|e| format!("Failed to write settings: {e}"))
+    atomic_write(&path, raw.as_bytes())
 }
 
 pub fn load_library(app: &AppHandle) -> Result<LibraryState, String> {
@@ -49,7 +79,7 @@ pub fn save_library(app: &AppHandle, library: &LibraryState) -> Result<(), Strin
     let path = app_dir(app)?.join("library.json");
     let raw =
         serde_json::to_string_pretty(library).map_err(|e| format!("Failed to serialize: {e}"))?;
-    fs::write(&path, raw).map_err(|e| format!("Failed to write library: {e}"))
+    atomic_write(&path, raw.as_bytes())
 }
 
 pub async fn download_cover(
@@ -80,9 +110,7 @@ pub async fn download_cover(
         .await
         .map_err(|e| format!("Failed to read cover bytes: {e}"))?;
 
-    tokio::fs::write(&dest, &bytes)
-        .await
-        .map_err(|e| format!("Failed to save cover art: {e}"))?;
+    atomic_write(&dest, &bytes)?;
 
     Ok(dest.to_string_lossy().to_string())
 }
