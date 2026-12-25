@@ -111,7 +111,7 @@ export function App() {
       <UpdateBanner />
       <div className="flex flex-1 min-h-0 gap-2 p-2 pb-0 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 min-w-0 rounded-xl bg-[#121212] flex flex-col overflow-hidden">
+        <main className="flex-1 min-w-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
           <TopBar />
           <div className="flex-1 overflow-y-auto">{renderView()}</div>
         </main>

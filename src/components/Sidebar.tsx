@@ -42,12 +42,15 @@ export function Sidebar() {
       <button
         key={view}
         onClick={() => setActiveView(view)}
-        className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+        className={`relative w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
           active
             ? "text-white bg-white/[0.08]"
             : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
         }`}
       >
+        {active && (
+          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#1DB954]" />
+        )}
         <Icon size={20} className={active ? "text-[#1DB954]" : ""} />
         <span>{label}</span>
       </button>
@@ -57,7 +60,7 @@ export function Sidebar() {
   return (
     <aside className="w-[260px] shrink-0 flex flex-col gap-2 h-full">
       {/* Top Bento Card: Brand + Primary Nav */}
-      <div className="rounded-xl bg-[#121212] p-3 flex flex-col gap-2">
+      <div className="rounded-xl bg-[#121212] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2">
         <button
           onClick={() => setActiveView("home")}
           className="flex items-center gap-2.5 px-2 py-1 text-left cursor-pointer group"
@@ -78,7 +81,7 @@ export function Sidebar() {
       </div>
 
       {/* Bottom Bento Card: Library */}
-      <div className="flex-1 min-h-0 rounded-xl bg-[#121212] p-3 flex flex-col gap-2.5 overflow-hidden">
+      <div className="flex-1 min-h-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2.5 overflow-hidden">
         <div className="flex items-center justify-between px-2 pt-0.5">
           <div className="flex items-center gap-2 text-zinc-400">
             <Library size={18} />
