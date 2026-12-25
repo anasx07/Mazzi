@@ -13,6 +13,8 @@ import { useMazziStore } from "../store/useMazziStore";
 
 export function TopBar() {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userEditedRef = useRef(false);
   const {
     activeView,
     navHistory,
@@ -40,8 +42,32 @@ export function TopBar() {
     return () => window.removeEventListener("mazzi:focus-search", onFocusSearch);
   }, []);
 
+  useEffect(() => {
+    if (!userEditedRef.current) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      void runSearch("");
+      return;
+    }
+
+    debounceRef.current = setTimeout(() => {
+      if (useMazziStore.getState().activeView !== "search") {
+        setActiveView("search");
+      }
+      void runSearch(trimmed);
+    }, 350);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchQuery, runSearch, setActiveView]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    userEditedRef.current = false;
     if (activeView !== "search") {
       setActiveView("search");
     }
@@ -80,7 +106,10 @@ export function TopBar() {
           <input
             ref={inputRef}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              userEditedRef.current = true;
+              setSearchQuery(e.target.value);
+            }}
             onFocus={() => {
               if (activeView !== "search" && searchQuery.trim()) {
                 setActiveView("search");
@@ -93,7 +122,10 @@ export function TopBar() {
             <button
               type="button"
               onClick={() => {
+                if (debounceRef.current) clearTimeout(debounceRef.current);
+                userEditedRef.current = false;
                 setSearchQuery("");
+                void runSearch("");
                 inputRef.current?.focus();
               }}
               title="Clear search"
