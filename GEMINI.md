@@ -30,3 +30,7 @@
      2. Branch → Commit → Push → PR → Squash-merge the version bump to `main`.
      3. Create and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
      4. Confirm the release workflow succeeds and publishes the desktop build artifacts.
+     5. **ALWAYS write professional `3x-ui`-style Release Notes** (never leave plain auto-generated notes!). Review all commits/PRs since the previous tag (`git log <prev-tag>..HEAD --oneline`) and update the release body via `gh release edit vX.Y.Z --notes-file <file>` using this structure:
+        - `## 🚀 <Headline Summary>` with 1-line bold highlights per major change.
+        - `## ⚠️ Before you upgrade` (`### Action required` if breaking, `### Automatic — no action needed`, and `### Requirements`).
+        - Categorized sections: `### 🔐 Security`, `### 🆕 New`, `### 🛠️ Fixes & Improvements` — linking every PR (`[#N](https://github.com/anasx07/Mazzi/pull/N)`).
