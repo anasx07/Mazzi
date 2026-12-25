@@ -32,6 +32,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -39,5 +40,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVBNTlCNzEyOTAxQkE2N0EKUldSNnBodVFFcmRaV2lZY0ZpL1NnSHRMUVpMWGtHQ3JJYXdpbFp3MlE1dDJjU3pWOWtKRDdqRnkK",
+      "endpoints": [
+        "https://github.com/anasx07/Mazzi/releases/latest/download/latest.json"
+      ]
+    }
   }
 }
