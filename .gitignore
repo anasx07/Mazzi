@@ -1,0 +1,38 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+
+# Secrets, env files, keys, runtime data
+.env
+.env.*
+!.env.example
+*.key
+*.key.pub
+*.pem
+*.ppk
+settings.json
+library.json
+auth.json
+
+# Downloaded / local media
+*.mp3
+*.m4a
+*.flac
+*.wav
+*.ogg
+*.opus
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+*.bak

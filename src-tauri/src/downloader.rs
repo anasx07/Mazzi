@@ -1,0 +1,363 @@
+use std::path::PathBuf;
+use std::process::Stdio;
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+
+use crate::models::{DownloadProgress, DownloaderStatus, SpotifyConfig, TrackMetadata};
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+fn apply_no_window(cmd: &mut Command) {
+    #[cfg(target_os = "windows")]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+}
+
+pub fn default_download_dir(app: &AppHandle) -> PathBuf {
+    if let Ok(audio) = app.path().audio_dir() {
+        return audio.join("Mazzi");
+    }
+    if let Ok(home) = app.path().home_dir() {
+        return home.join("Music").join("Mazzi");
+    }
+    app.path()
+        .app_data_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("downloads")
+}
+
+pub fn resolve_download_dir(app: &AppHandle, cfg: &SpotifyConfig) -> PathBuf {
+    let trimmed = cfg.download_dir.trim();
+    if trimmed.is_empty() {
+        default_download_dir(app)
+    } else {
+        PathBuf::from(trimmed)
+    }
+}
+
+async fn probe_command(program: &str, args: &[&str]) -> Option<String> {
+    let mut cmd = Command::new(program);
+    cmd.args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    apply_no_window(&mut cmd);
+
+    let output = cmd.output().await.ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let first_line = text.lines().next().unwrap_or("").trim().to_string();
+    if first_line.is_empty() {
+        let err_text = String::from_utf8_lossy(&output.stderr);
+        let err_line = err_text.lines().next().unwrap_or("").trim().to_string();
+        if err_line.is_empty() {
+            Some("installed".to_string())
+        } else {
+            Some(err_line)
+        }
+    } else {
+        Some(first_line)
+    }
+}
+
+/// Returns (program, prefix_args, display_label, version)
+async fn detect_yt_dlp() -> Option<(String, Vec<String>, String, String)> {
+    let candidates: Vec<(&str, Vec<&str>, &str)> = vec![
+        ("yt-dlp", vec![], "yt-dlp"),
+        ("py", vec!["-m", "yt_dlp"], "py -m yt_dlp"),
+        ("python", vec!["-m", "yt_dlp"], "python -m yt_dlp"),
+        ("python3", vec!["-m", "yt_dlp"], "python3 -m yt_dlp"),
+    ];
+
+    for (prog, prefix, label) in candidates {
+        let mut args = prefix.clone();
+        args.push("--version");
+        if let Some(version) = probe_command(prog, &args).await {
+            return Some((
+                prog.to_string(),
+                prefix.into_iter().map(|s| s.to_string()).collect(),
+                label.to_string(),
+                version,
+            ));
+        }
+    }
+    None
+}
+
+async fn detect_ffmpeg() -> Option<String> {
+    let ver = probe_command("ffmpeg", &["-version"]).await?;
+    // Shorten "ffmpeg version 7.1.1-essentials_build... Copyright ..." to "7.1.1-essentials_build..."
+    let short = ver
+        .split_whitespace()
+        .nth(2)
+        .unwrap_or(&ver)
+        .to_string();
+    Some(short)
+}
+
+pub async fn check_status(app: &AppHandle, cfg: &SpotifyConfig) -> DownloaderStatus {
+    let yt = detect_yt_dlp().await;
+    let ff = detect_ffmpeg().await;
+    let def_dir = default_download_dir(app);
+    let active_dir = resolve_download_dir(app, cfg);
+
+    DownloaderStatus {
+        yt_dlp_available: yt.is_some(),
+        yt_dlp_command: yt.as_ref().map(|(_, _, label, _)| label.clone()),
+        yt_dlp_version: yt.as_ref().map(|(_, _, _, ver)| ver.clone()),
+        ffmpeg_available: ff.is_some(),
+        ffmpeg_version: ff,
+        default_download_dir: def_dir.to_string_lossy().to_string(),
+        active_download_dir: active_dir.to_string_lossy().to_string(),
+    }
+}
+
+fn sanitize_filename(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for c in input.chars() {
+        match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => out.push(' '),
+            c if c.is_control() => {}
+            _ => out.push(c),
+        }
+    }
+    let collapsed = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = collapsed.trim_matches(|c: char| c == '.' || c == ' ');
+    if trimmed.is_empty() {
+        "track".to_string()
+    } else if trimmed.chars().count() > 140 {
+        trimmed.chars().take(140).collect()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn sanitize_id(id: &str) -> String {
+    let s: String = id
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
+        .collect();
+    if s.is_empty() {
+        "audio".to_string()
+    } else {
+        s
+    }
+}
+
+fn parse_percent(line: &str) -> Option<f32> {
+    // Example: "[download]  45.2% of    3.45MiB at  1.23MiB/s ETA 00:02"
+    let idx = line.find("[download]")?;
+    let rest = &line[idx + "[download]".len()..];
+    let pct_idx = rest.find('%')?;
+    let num_str = rest[..pct_idx].trim();
+    num_str.parse::<f32>().ok().map(|v| v.clamp(0.0, 100.0))
+}
+
+fn emit_progress(app: &AppHandle, payload: DownloadProgress) {
+    let _ = app.emit("download-progress", payload);
+}
+
+pub async fn download_track(
+    app: &AppHandle,
+    cfg: &SpotifyConfig,
+    track: &TrackMetadata,
+) -> Result<String, String> {
+    let (program, prefix_args, _label, _ver) = detect_yt_dlp().await.ok_or_else(|| {
+        "yt-dlp was not found. Install it with: py -m pip install yt-dlp".to_string()
+    })?;
+
+    if detect_ffmpeg().await.is_none() {
+        return Err(
+            "FFmpeg was not found on PATH. Install FFmpeg to convert downloads to MP3 (320 kbps)."
+                .to_string(),
+        );
+    }
+
+    let out_dir = resolve_download_dir(app, cfg);
+    tokio::fs::create_dir_all(&out_dir)
+        .await
+        .map_err(|e| format!("Failed to create download folder {}: {e}", out_dir.display()))?;
+
+    let safe_base = sanitize_filename(&format!("{} - {}", track.artist, track.title));
+    let safe_id = sanitize_id(&track.id);
+    let stem = format!("{safe_base} [{safe_id}]");
+    let final_mp3 = out_dir.join(format!("{stem}.mp3"));
+
+    if final_mp3.exists() {
+        let path_str = final_mp3.to_string_lossy().to_string();
+        emit_progress(
+            app,
+            DownloadProgress {
+                track_id: track.id.clone(),
+                status: "done".to_string(),
+                percent: 100.0,
+                message: "Already downloaded".to_string(),
+                file_path: Some(path_str.clone()),
+            },
+        );
+        return Ok(path_str);
+    }
+
+    emit_progress(
+        app,
+        DownloadProgress {
+            track_id: track.id.clone(),
+            status: "searching".to_string(),
+            percent: 0.0,
+            message: format!("Searching YouTube for {} - {}", track.artist, track.title),
+            file_path: None,
+        },
+    );
+
+    let output_template = out_dir
+        .join(format!("{stem}.%(ext)s"))
+        .to_string_lossy()
+        .to_string();
+    let search_query = format!("ytsearch1:{} - {}", track.artist.trim(), track.title.trim());
+
+    let mut cmd = Command::new(&program);
+    for arg in &prefix_args {
+        cmd.arg(arg);
+    }
+    cmd.args([
+        &search_query,
+        "--no-playlist",
+        "--extract-audio",
+        "--audio-format",
+        "mp3",
+        "--audio-quality",
+        "0",
+        "--embed-metadata",
+        "--embed-thumbnail",
+        "--convert-thumbnails",
+        "jpg",
+        "--newline",
+        "--progress",
+        "--no-warnings",
+        "-o",
+        &output_template,
+    ])
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+    apply_no_window(&mut cmd);
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("Failed to launch yt-dlp: {e}"))?;
+
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+
+    let app_clone = app.clone();
+    let track_id_clone = track.id.clone();
+
+    let stdout_task = tokio::spawn(async move {
+        if let Some(out) = stdout {
+            let mut reader = BufReader::new(out).lines();
+            while let Ok(Some(line)) = reader.next_line().await {
+                if let Some(pct) = parse_percent(&line) {
+                    emit_progress(
+                        &app_clone,
+                        DownloadProgress {
+                            track_id: track_id_clone.clone(),
+                            status: "downloading".to_string(),
+                            percent: pct,
+                            message: format!("Downloading {pct:.0}%"),
+                            file_path: None,
+                        },
+                    );
+                } else if line.contains("[ExtractAudio]")
+                    || line.contains("[Metadata]")
+                    || line.contains("[EmbedThumbnail]")
+                    || line.contains("[ThumbnailsConvertor]")
+                {
+                    emit_progress(
+                        &app_clone,
+                        DownloadProgress {
+                            track_id: track_id_clone.clone(),
+                            status: "processing".to_string(),
+                            percent: 99.0,
+                            message: "Converting to MP3 320 kbps...".to_string(),
+                            file_path: None,
+                        },
+                    );
+                }
+            }
+        }
+    });
+
+    let stderr_task = tokio::spawn(async move {
+        let mut last_err = String::new();
+        if let Some(err) = stderr {
+            let mut reader = BufReader::new(err).lines();
+            while let Ok(Some(line)) = reader.next_line().await {
+                let trimmed = line.trim();
+                if !trimmed.is_empty() {
+                    last_err = trimmed.to_string();
+                }
+            }
+        }
+        last_err
+    });
+
+    let status = child
+        .wait()
+        .await
+        .map_err(|e| format!("Failed waiting for yt-dlp: {e}"))?;
+    let _ = stdout_task.await;
+    let last_stderr = stderr_task.await.unwrap_or_default();
+
+    if !status.success() {
+        let msg = if last_stderr.is_empty() {
+            format!("yt-dlp exited with status {status}")
+        } else {
+            last_stderr
+        };
+        emit_progress(
+            app,
+            DownloadProgress {
+                track_id: track.id.clone(),
+                status: "error".to_string(),
+                percent: 0.0,
+                message: msg.clone(),
+                file_path: None,
+            },
+        );
+        return Err(msg);
+    }
+
+    if !final_mp3.exists() {
+        let msg = format!(
+            "Download completed but expected MP3 was not found: {}",
+            final_mp3.display()
+        );
+        emit_progress(
+            app,
+            DownloadProgress {
+                track_id: track.id.clone(),
+                status: "error".to_string(),
+                percent: 0.0,
+                message: msg.clone(),
+                file_path: None,
+            },
+        );
+        return Err(msg);
+    }
+
+    let path_str = final_mp3.to_string_lossy().to_string();
+    emit_progress(
+        app,
+        DownloadProgress {
+            track_id: track.id.clone(),
+            status: "done".to_string(),
+            percent: 100.0,
+            message: "Saved MP3 (320 kbps)".to_string(),
+            file_path: Some(path_str.clone()),
+        },
+    );
+    Ok(path_str)
+}

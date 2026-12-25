@@ -1,0 +1,144 @@
+export type MetadataSource = "deezer" | "itunes" | "spotify";
+
+export interface SpotifyConfig {
+  clientId: string;
+  clientSecret: string;
+  metadataSource: MetadataSource;
+  downloadDir?: string;
+  serverUrl?: string;
+  serverApiKey?: string;
+  autoUploadToServer?: boolean;
+  deleteLocalAfterUpload?: boolean;
+}
+
+export interface ServerTrackInfo {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  fileName: string;
+  sizeBytes: number;
+  streamUrl: string;
+}
+
+export interface ServerHealth {
+  status: string;
+  version: string;
+  authEnabled: boolean;
+  trackCount: number;
+  playlistCount: number;
+  storageBytes: number;
+  ytDlpAvailable: boolean;
+  ytDlpVersion?: string | null;
+  ffmpegAvailable: boolean;
+  ffmpegVersion?: string | null;
+  queuedJobs: number;
+}
+
+export interface ServerUploadResult {
+  id: string;
+  title: string;
+  artist: string;
+  fileName: string;
+  sizeBytes: number;
+  streamUrl: string;
+}
+
+export interface DownloaderStatus {
+  ytDlpAvailable: boolean;
+  ytDlpCommand: string | null;
+  ytDlpVersion: string | null;
+  ffmpegAvailable: boolean;
+  ffmpegVersion: string | null;
+  defaultDownloadDir: string;
+  activeDownloadDir: string;
+}
+
+export interface DownloadProgress {
+  trackId: string;
+  status: "searching" | "downloading" | "processing" | "done" | "error";
+  percent: number;
+  message: string;
+  filePath: string | null;
+}
+
+export interface TrackMetadata {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  durationMs: number;
+  coverUrl: string | null;
+  localCoverPath: string | null;
+  localAudioPath: string | null;
+  releaseDate: string | null;
+  spotifyUrl: string | null;
+  isLiked: boolean;
+  addedAt: number;
+}
+
+export interface PlaylistMetadata {
+  id: string;
+  name: string;
+  description: string;
+  owner: string;
+  coverUrl: string | null;
+  localCoverPath: string | null;
+  spotifyUrl: string | null;
+  sourceType: "playlist" | "album" | "custom" | string;
+  tracks: TrackMetadata[];
+  importedAt: number;
+}
+
+export interface LibraryState {
+  playlists: PlaylistMetadata[];
+  savedTracks: TrackMetadata[];
+}
+
+export interface SpotifyAlbumSummary {
+  id: string;
+  name: string;
+  artist: string;
+  totalTracks: number;
+  coverUrl: string | null;
+  releaseDate: string | null;
+  spotifyUrl: string | null;
+}
+
+export interface SpotifyPlaylistSummary {
+  id: string;
+  name: string;
+  owner: string;
+  description: string;
+  totalTracks: number;
+  coverUrl: string | null;
+  spotifyUrl: string | null;
+}
+
+export interface SearchResults {
+  tracks: TrackMetadata[];
+  albums: SpotifyAlbumSummary[];
+  playlists: SpotifyPlaylistSummary[];
+}
+
+export interface CacheStats {
+  coverCount: number;
+  totalBytes: number;
+}
+
+export interface HomeFeed {
+  trendingTracks: TrackMetadata[];
+  moroccoTracks: TrackMetadata[];
+  topPlaylists: SpotifyPlaylistSummary[];
+  topAlbums: SpotifyAlbumSummary[];
+}
+
+export type ActiveView =
+  | "home"
+  | "search"
+  | "import"
+  | "playlist"
+  | "liked"
+  | "settings";
+
+export type RepeatMode = "off" | "all" | "one";

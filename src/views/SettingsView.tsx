@@ -1,0 +1,641 @@
+import {
+  CheckCircle2,
+  CloudUpload,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  HardDrive,
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Server,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { useEffect, useState } from "react";
+import { useMazziStore } from "../store/useMazziStore";
+import type { MetadataSource } from "../types/music";
+import { formatBytes } from "../utils/format";
+
+export function SettingsView() {
+  const {
+    config,
+    isConnected,
+    connectionError,
+    saveConfig,
+    testConnection,
+    cacheStats,
+    refreshCacheStats,
+    clearCache,
+    downloaderStatus,
+    checkDownloaderStatus,
+    serverHealth,
+    serverConnected,
+    serverError,
+    isSyncingServer,
+    testServerConnection,
+    syncLibraryWithServer,
+    showToast,
+  } = useMazziStore();
+
+  const [clientId, setClientId] = useState(config.clientId);
+  const [clientSecret, setClientSecret] = useState(config.clientSecret);
+  const [metadataSource, setMetadataSource] = useState<MetadataSource>(
+    config.metadataSource || "deezer"
+  );
+  const [downloadDir, setDownloadDir] = useState(config.downloadDir || "");
+  const [serverUrl, setServerUrl] = useState(config.serverUrl || "");
+  const [serverApiKey, setServerApiKey] = useState(config.serverApiKey || "");
+  const [autoUploadToServer, setAutoUploadToServer] = useState(
+    Boolean(config.autoUploadToServer)
+  );
+  const [deleteLocalAfterUpload, setDeleteLocalAfterUpload] = useState(
+    config.deleteLocalAfterUpload !== false
+  );
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [savingDownloadDir, setSavingDownloadDir] = useState(false);
+  const [checkingDeps, setCheckingDeps] = useState(false);
+  const [savingServer, setSavingServer] = useState(false);
+  const [testingServer, setTestingServer] = useState(false);
+
+  useEffect(() => {
+    setClientId(config.clientId);
+    setClientSecret(config.clientSecret);
+    setMetadataSource(config.metadataSource || "deezer");
+    setDownloadDir(config.downloadDir || "");
+    setServerUrl(config.serverUrl || "");
+    setServerApiKey(config.serverApiKey || "");
+    setAutoUploadToServer(Boolean(config.autoUploadToServer));
+    setDeleteLocalAfterUpload(config.deleteLocalAfterUpload !== false);
+  }, [
+    config.clientId,
+    config.clientSecret,
+    config.metadataSource,
+    config.downloadDir,
+    config.serverUrl,
+    config.serverApiKey,
+    config.autoUploadToServer,
+    config.deleteLocalAfterUpload,
+  ]);
+
+  useEffect(() => {
+    void refreshCacheStats();
+    void checkDownloaderStatus();
+  }, [refreshCacheStats, checkDownloaderStatus]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const next = {
+        clientId: clientId.trim(),
+        clientSecret: clientSecret.trim(),
+        metadataSource,
+        downloadDir: downloadDir.trim(),
+        serverUrl: serverUrl.trim(),
+        serverApiKey: serverApiKey.trim(),
+        autoUploadToServer,
+        deleteLocalAfterUpload,
+      };
+      await saveConfig(next);
+      await checkDownloaderStatus();
+      if (next.clientId && next.clientSecret) {
+        setTesting(true);
+        await testConnection(next);
+      }
+    } catch (e) {
+      showToast(`Failed to save: ${String(e)}`);
+    } finally {
+      setSaving(false);
+      setTesting(false);
+    }
+  };
+
+  const handleSaveServer = async () => {
+    setSavingServer(true);
+    try {
+      const next = {
+        ...config,
+        clientId: clientId.trim(),
+        clientSecret: clientSecret.trim(),
+        metadataSource,
+        downloadDir: downloadDir.trim(),
+        serverUrl: serverUrl.trim(),
+        serverApiKey: serverApiKey.trim(),
+        autoUploadToServer,
+        deleteLocalAfterUpload,
+      };
+      await saveConfig(next);
+      if (next.serverUrl) {
+        setTestingServer(true);
+        const ok = await testServerConnection(next.serverUrl, next.serverApiKey);
+        showToast(
+          ok
+            ? "Mazzi Server saved & connected!"
+            : "Saved, but server connection failed"
+        );
+      } else {
+        showToast("Server settings saved");
+      }
+    } catch (e) {
+      showToast(`Failed to save server settings: ${String(e)}`);
+    } finally {
+      setSavingServer(false);
+      setTestingServer(false);
+    }
+  };
+
+  const handleTestServer = async () => {
+    setTestingServer(true);
+    const ok = await testServerConnection(serverUrl.trim(), serverApiKey.trim());
+    setTestingServer(false);
+    showToast(ok ? "Connected to Mazzi Server!" : "Server connection failed");
+  };
+
+  const handleSyncServer = async () => {
+    if (
+      serverUrl.trim() !== (config.serverUrl || "") ||
+      serverApiKey.trim() !== (config.serverApiKey || "") ||
+      autoUploadToServer !== Boolean(config.autoUploadToServer)
+    ) {
+      await saveConfig({
+        ...config,
+        serverUrl: serverUrl.trim(),
+        serverApiKey: serverApiKey.trim(),
+        autoUploadToServer,
+      });
+    }
+    await syncLibraryWithServer();
+  };
+
+  const handleBrowseDownloadDir = async () => {
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: "Choose folder for downloaded MP3 files",
+        defaultPath:
+          downloadDir.trim() ||
+          downloaderStatus?.activeDownloadDir ||
+          undefined,
+      });
+      if (typeof selected === "string" && selected.trim()) {
+        setDownloadDir(selected);
+        setSavingDownloadDir(true);
+        await saveConfig({
+          ...config,
+          metadataSource,
+          downloadDir: selected.trim(),
+        });
+        await checkDownloaderStatus();
+        showToast("Download folder updated");
+      }
+    } catch (e) {
+      showToast(`Failed to update folder: ${String(e)}`);
+    } finally {
+      setSavingDownloadDir(false);
+    }
+  };
+
+  const handleResetDownloadDir = async () => {
+    setSavingDownloadDir(true);
+    try {
+      setDownloadDir("");
+      await saveConfig({
+        ...config,
+        metadataSource,
+        downloadDir: "",
+      });
+      await checkDownloaderStatus();
+      showToast("Download folder reset to default");
+    } catch (e) {
+      showToast(`Failed to reset folder: ${String(e)}`);
+    } finally {
+      setSavingDownloadDir(false);
+    }
+  };
+
+  const handleRecheckDeps = async () => {
+    setCheckingDeps(true);
+    await checkDownloaderStatus();
+    setCheckingDeps(false);
+  };
+
+  const handleTest = async () => {
+    setTesting(true);
+    const ok = await testConnection({
+      clientId: clientId.trim(),
+      clientSecret: clientSecret.trim(),
+      metadataSource,
+      downloadDir: downloadDir.trim(),
+    });
+    setTesting(false);
+    showToast(ok ? "Spotify API connection successful!" : "Connection failed");
+  };
+
+  return (
+    <div className="p-8 space-y-8 max-w-3xl mx-auto">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+        <p className="text-sm text-zinc-400">
+          Credentials are stored locally inside your app data folder and used
+          only by the Rust backend.
+        </p>
+      </div>
+
+      {/* Default Metadata Provider */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold">Default Metadata Source</h2>
+          <p className="text-xs text-zinc-400">
+            Deezer and iTunes are completely free and need no API key or
+            Premium account.
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {(["deezer", "itunes", "spotify"] as MetadataSource[]).map((src) => (
+            <button
+              key={src}
+              onClick={() => setMetadataSource(src)}
+              className={`px-4 py-2.5 rounded-xl border text-sm font-medium capitalize transition-colors cursor-pointer ${
+                metadataSource === src
+                  ? "border-[#1DB954] bg-[#1DB954]/15 text-[#1DB954]"
+                  : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700"
+              }`}
+            >
+              {src}{" "}
+              <span className="text-[11px] opacity-75">
+                {src === "spotify" ? "(Premium)" : "(Free)"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Spotify API Card */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center">
+              <KeyRound size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold">
+                Official Spotify Web API
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Client Credentials flow for cover art, track names, albums &
+                playlists metadata.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() =>
+              void openUrl("https://developer.spotify.com/dashboard")
+            }
+            className="text-xs text-[#1DB954] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            Dashboard <ExternalLink size={12} />
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              Client ID
+            </label>
+            <input
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              placeholder="Enter Spotify Client ID"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#1DB954]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              Client Secret
+            </label>
+            <input
+              type="password"
+              value={clientSecret}
+              onChange={(e) => setClientSecret(e.target.value)}
+              placeholder="Enter Spotify Client Secret"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#1DB954]"
+            />
+          </div>
+        </div>
+
+        {isConnected && (
+          <div className="flex items-center gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
+            <CheckCircle2 size={15} /> Connected to Official Spotify Web API
+          </div>
+        )}
+
+        {connectionError && (
+          <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 break-words">
+            {connectionError}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          <button
+            onClick={() => void handleSave()}
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
+          >
+            {saving ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Save size={15} />
+            )}
+            Save & Connect
+          </button>
+          <button
+            onClick={() => void handleTest()}
+            disabled={testing}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-60 cursor-pointer"
+          >
+            {testing && <Loader2 size={15} className="animate-spin" />}
+            Test Connection
+          </button>
+        </div>
+      </section>
+
+      {/* Mazzi Server Sync (Hybrid Mode) */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+              <Server size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold">
+                Mazzi Server Sync (Hybrid Mode)
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Download MP3s on your home IP, sync playlists &amp; optionally
+                auto-upload audio to your Go server / VPS.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              Server URL
+            </label>
+            <input
+              value={serverUrl}
+              onChange={(e) => setServerUrl(e.target.value)}
+              placeholder="http://localhost:8787 or https://music.yourdomain.com"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+              Server API Key (optional)
+            </label>
+            <input
+              type="password"
+              value={serverApiKey}
+              onChange={(e) => setServerApiKey(e.target.value)}
+              placeholder="Matches MAZZI_API_KEY on the server"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
+            />
+          </div>
+
+          <label className="flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3 cursor-pointer">
+            <div className="flex items-center gap-3 min-w-0">
+              <CloudUpload size={17} className="text-[#1DB954] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white">
+                  Auto-upload after download
+                </div>
+                <div className="text-[11px] text-zinc-400">
+                  Automatically push newly downloaded MP3s to POST
+                  /api/tracks/upload
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={autoUploadToServer}
+              onChange={(e) => setAutoUploadToServer(e.target.checked)}
+              className="h-4 w-4 accent-[#1DB954] cursor-pointer shrink-0"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3 cursor-pointer">
+            <div className="flex items-center gap-3 min-w-0">
+              <Trash2 size={17} className="text-sky-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white">
+                  Delete local copy after streaming upload (Play mode)
+                </div>
+                <div className="text-[11px] text-zinc-400">
+                  When clicking Play, upload MP3 → verify sizeBytes → remove
+                  local copy &amp; stream from VPS. Explicit Download still
+                  keeps offline copy.
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={deleteLocalAfterUpload}
+              onChange={(e) => setDeleteLocalAfterUpload(e.target.checked)}
+              className="h-4 w-4 accent-[#1DB954] cursor-pointer shrink-0"
+            />
+          </label>
+        </div>
+
+        {serverConnected && serverHealth && (
+          <div className="flex items-center justify-between gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 size={15} /> Connected · v{serverHealth.version}
+            </span>
+            <span className="text-[11px] opacity-90">
+              {serverHealth.trackCount} tracks ·{" "}
+              {formatBytes(serverHealth.storageBytes)}
+            </span>
+          </div>
+        )}
+
+        {serverError && (
+          <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 break-words">
+            {serverError}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          <button
+            onClick={() => void handleSaveServer()}
+            disabled={savingServer}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-semibold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
+          >
+            {savingServer ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Save size={15} />
+            )}
+            Save Server
+          </button>
+          <button
+            onClick={() => void handleTestServer()}
+            disabled={testingServer || !serverUrl.trim()}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-60 cursor-pointer"
+          >
+            {testingServer && <Loader2 size={15} className="animate-spin" />}
+            Test Connection
+          </button>
+          <button
+            onClick={() => void handleSyncServer()}
+            disabled={isSyncingServer || !serverUrl.trim()}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm font-medium disabled:opacity-60 cursor-pointer"
+          >
+            {isSyncingServer ? (
+              <Loader2 size={15} className="animate-spin text-[#1DB954]" />
+            ) : (
+              <RefreshCw size={15} className="text-[#1DB954]" />
+            )}
+            Sync Library
+          </button>
+        </div>
+      </section>
+
+      {/* Offline Audio Downloader (yt-dlp + FFmpeg) */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-[#1DB954] flex items-center justify-center">
+              <Download size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold">
+                Offline Audio Downloader
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Built-in engine powered by yt-dlp & FFmpeg · saves MP3 (320
+                kbps) with embedded metadata and cover art.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => void handleRecheckDeps()}
+            disabled={checkingDeps}
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            <RefreshCw
+              size={12}
+              className={checkingDeps ? "animate-spin" : ""}
+            />
+            Recheck
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-white">yt-dlp</div>
+              <div className="text-[11px] text-zinc-400 truncate">
+                {downloaderStatus?.ytDlpAvailable
+                  ? `${downloaderStatus.ytDlpCommand} · ${downloaderStatus.ytDlpVersion}`
+                  : "Not found (py -m pip install yt-dlp)"}
+              </div>
+            </div>
+            {downloaderStatus?.ytDlpAvailable ? (
+              <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
+            ) : (
+              <XCircle size={16} className="text-red-400 shrink-0" />
+            )}
+          </div>
+
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-white">FFmpeg</div>
+              <div className="text-[11px] text-zinc-400 truncate">
+                {downloaderStatus?.ffmpegAvailable
+                  ? downloaderStatus.ffmpegVersion || "Available"
+                  : "Not found on PATH"}
+              </div>
+            </div>
+            {downloaderStatus?.ffmpegAvailable ? (
+              <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
+            ) : (
+              <XCircle size={16} className="text-red-400 shrink-0" />
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-zinc-300">
+            Download Folder (MP3 320 kbps)
+          </label>
+          <div className="flex gap-2">
+            <input
+              value={downloadDir}
+              onChange={(e) => setDownloadDir(e.target.value)}
+              placeholder={
+                downloaderStatus?.defaultDownloadDir || "~/Music/Mazzi"
+              }
+              className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1DB954]"
+            />
+            <button
+              onClick={() => void handleBrowseDownloadDir()}
+              disabled={savingDownloadDir}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60"
+            >
+              <FolderOpen size={14} /> Browse
+            </button>
+            {downloadDir.trim() && (
+              <button
+                onClick={() => void handleResetDownloadDir()}
+                disabled={savingDownloadDir}
+                title="Reset to default folder"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60"
+              >
+                <RotateCcw size={13} />
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-zinc-500 truncate">
+            Active:{" "}
+            <span className="text-zinc-300">
+              {downloaderStatus?.activeDownloadDir ||
+                downloadDir ||
+                "~/Music/Mazzi"}
+            </span>
+          </p>
+        </div>
+      </section>
+
+      {/* Offline Cover Cache */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+            <HardDrive size={20} />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold">Offline Cover Art Cache</h2>
+            <p className="text-xs text-zinc-400">
+              {cacheStats.coverCount} cached images ·{" "}
+              {formatBytes(cacheStats.totalBytes)}
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={() => void clearCache()}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800 hover:bg-red-500/20 hover:text-red-300 text-xs font-medium cursor-pointer transition-colors"
+        >
+          <Trash2 size={14} /> Clear Cache
+        </button>
+      </section>
+    </div>
+  );
+}

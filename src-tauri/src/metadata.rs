@@ -1,0 +1,807 @@
+use reqwest::Client;
+use serde_json::Value;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::models::{
+    HomeFeed, PlaylistMetadata, SearchResults, SpotifyAlbumSummary, SpotifyPlaylistSummary,
+    TrackMetadata,
+};
+
+fn now_epoch_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn best_deezer_cover(obj: &Value) -> Option<String> {
+    for key in ["cover_xl", "cover_big", "cover_medium", "picture_xl", "picture_big", "picture_medium"] {
+        if let Some(s) = obj.get(key).and_then(|v| v.as_str()) {
+            if !s.is_empty() {
+                return Some(s.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn upgrade_itunes_artwork(url: Option<&str>) -> Option<String> {
+    url.map(|u| u.replace("100x100bb", "600x600bb"))
+}
+
+pub fn detect_url_provider(input: &str) -> Option<(String, String, String)> {
+    let trimmed = input.trim();
+    let lower = trimmed.to_lowercase();
+
+    // Deezer playlist or album URL
+    if lower.contains("deezer.com") {
+        for kind in ["playlist", "album"] {
+            let marker = format!("/{kind}/");
+            if let Some(idx) = lower.find(&marker) {
+                let after = &trimmed[idx + marker.len()..];
+                let id: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if !id.is_empty() {
+                    return Some(("deezer".to_string(), kind.to_string(), id));
+                }
+            }
+        }
+    }
+
+    // Apple Music / iTunes album URL
+    if lower.contains("music.apple.com") || lower.contains("itunes.apple.com") {
+        if let Some(idx) = lower.rfind('/') {
+            let tail = &trimmed[idx + 1..];
+            let id: String = tail
+                .trim_start_matches("id")
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            if !id.is_empty() && lower.contains("/album/") {
+                return Some(("itunes".to_string(), "album".to_string(), id));
+            }
+        }
+    }
+
+    None
+}
+
+// ==================== DEEZER ====================
+
+async fn get_json(http: &Client, url: &str) -> Result<Value, String> {
+    let resp = http
+        .get(url)
+        .header("User-Agent", "Mazzi/0.1.0")
+        .send()
+        .await
+        .map_err(|e| format!("Network request failed: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("API error ({})", resp.status()));
+    }
+    resp.json::<Value>()
+        .await
+        .map_err(|e| format!("Failed to parse API response: {e}"))
+}
+
+pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, String> {
+    let encoded = urlencoding::encode(query.trim());
+    let track_url = format!("https://api.deezer.com/search/track?q={encoded}&limit=20");
+    let album_url = format!("https://api.deezer.com/search/album?q={encoded}&limit=10");
+    let playlist_url = format!("https://api.deezer.com/search/playlist?q={encoded}&limit=10");
+
+    let (tracks_res, albums_res, playlists_res) = tokio::join!(
+        get_json(http, &track_url),
+        get_json(http, &album_url),
+        get_json(http, &playlist_url)
+    );
+
+    let tracks_json = tracks_res?;
+    if let Some(err) = tracks_json.get("error") {
+        let msg = err
+            .get("message")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Deezer API error");
+        return Err(format!("Deezer error: {msg}"));
+    }
+
+    let tracks = tracks_json
+        .get("data")
+        .and_then(|d| d.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let title = item.get("title")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artist")
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let album_obj = item.get("album");
+                    let album = album_obj
+                        .and_then(|a| a.get("title"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Single")
+                        .to_string();
+                    let cover_url = album_obj.and_then(best_deezer_cover);
+                    let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
+                    let spotify_url = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("dz_{id}"),
+                        title,
+                        artist,
+                        album,
+                        duration_ms,
+                        cover_url,
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date: None,
+                        spotify_url,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let albums = albums_res
+        .ok()
+        .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let name = item.get("title")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artist")
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let total_tracks = item
+                        .get("nb_tracks")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    let cover_url = best_deezer_cover(item);
+                    let spotify_url = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(SpotifyAlbumSummary {
+                        id: format!("dz_{id}"),
+                        name,
+                        artist,
+                        total_tracks,
+                        cover_url,
+                        release_date: None,
+                        spotify_url,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let playlists = playlists_res
+        .ok()
+        .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let name = item.get("title")?.as_str()?.to_string();
+                    let owner = item
+                        .get("user")
+                        .and_then(|u| u.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Deezer")
+                        .to_string();
+                    let total_tracks = item
+                        .get("nb_tracks")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    let cover_url = best_deezer_cover(item);
+                    let spotify_url = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(SpotifyPlaylistSummary {
+                        id: format!("dz_{id}"),
+                        name,
+                        owner,
+                        description: String::new(),
+                        total_tracks,
+                        cover_url,
+                        spotify_url,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    Ok(SearchResults {
+        tracks,
+        albums,
+        playlists,
+    })
+}
+
+pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMetadata, String> {
+    let clean_id = id.trim_start_matches("dz_");
+    let url = format!("https://api.deezer.com/playlist/{clean_id}");
+    let data = get_json(http, &url).await?;
+
+    if let Some(err) = data.get("error") {
+        let msg = err
+            .get("message")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Deezer playlist not found");
+        return Err(format!("Deezer error: {msg}"));
+    }
+
+    let name = data
+        .get("title")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Deezer Playlist")
+        .to_string();
+    let description = data
+        .get("description")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let owner = data
+        .get("creator")
+        .and_then(|c| c.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("Deezer")
+        .to_string();
+    let cover_url = best_deezer_cover(&data);
+    let spotify_url = data.get("link").and_then(|v| v.as_str()).map(String::from);
+
+    let tracks = data
+        .get("tracks")
+        .and_then(|t| t.get("data"))
+        .and_then(|d| d.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let tid = item.get("id")?.as_u64()?.to_string();
+                    let title = item.get("title")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artist")
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let album_obj = item.get("album");
+                    let album = album_obj
+                        .and_then(|a| a.get("title"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Single")
+                        .to_string();
+                    let t_cover = album_obj
+                        .and_then(best_deezer_cover)
+                        .or_else(|| cover_url.clone());
+                    let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("dz_{tid}"),
+                        title,
+                        artist,
+                        album,
+                        duration_ms,
+                        cover_url: t_cover,
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date: None,
+                        spotify_url: link,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    Ok(PlaylistMetadata {
+        id: format!("dz_pl_{clean_id}"),
+        name,
+        description,
+        owner,
+        cover_url,
+        local_cover_path: None,
+        spotify_url,
+        source_type: "playlist".to_string(),
+        tracks,
+        imported_at: now_epoch_ms(),
+    })
+}
+
+pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetadata, String> {
+    let clean_id = id.trim_start_matches("dz_");
+    let url = format!("https://api.deezer.com/album/{clean_id}");
+    let data = get_json(http, &url).await?;
+
+    if let Some(err) = data.get("error") {
+        let msg = err
+            .get("message")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Deezer album not found");
+        return Err(format!("Deezer error: {msg}"));
+    }
+
+    let name = data
+        .get("title")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Deezer Album")
+        .to_string();
+    let owner = data
+        .get("artist")
+        .and_then(|a| a.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("Unknown Artist")
+        .to_string();
+    let release_date = data
+        .get("release_date")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let cover_url = best_deezer_cover(&data);
+    let spotify_url = data.get("link").and_then(|v| v.as_str()).map(String::from);
+
+    let tracks = data
+        .get("tracks")
+        .and_then(|t| t.get("data"))
+        .and_then(|d| d.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let tid = item.get("id")?.as_u64()?.to_string();
+                    let title = item.get("title")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artist")
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(&owner)
+                        .to_string();
+                    let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("dz_{tid}"),
+                        title,
+                        artist,
+                        album: name.clone(),
+                        duration_ms,
+                        cover_url: cover_url.clone(),
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date: if release_date.is_empty() {
+                            None
+                        } else {
+                            Some(release_date.clone())
+                        },
+                        spotify_url: link,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let description = if release_date.is_empty() {
+        format!("Deezer album by {owner}")
+    } else {
+        format!("Deezer album by {owner} · {release_date}")
+    };
+
+    Ok(PlaylistMetadata {
+        id: format!("dz_al_{clean_id}"),
+        name,
+        description,
+        owner,
+        cover_url,
+        local_cover_path: None,
+        spotify_url,
+        source_type: "album".to_string(),
+        tracks,
+        imported_at: now_epoch_ms(),
+    })
+}
+
+// ==================== ITUNES ====================
+
+pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, String> {
+    let encoded = urlencoding::encode(query.trim());
+    let song_url = format!("https://itunes.apple.com/search?term={encoded}&entity=song&limit=20");
+    let album_url = format!("https://itunes.apple.com/search?term={encoded}&entity=album&limit=10");
+
+    let (songs_res, albums_res) = tokio::join!(
+        get_json(http, &song_url),
+        get_json(http, &album_url)
+    );
+
+    let songs_json = songs_res?;
+    let tracks = songs_json
+        .get("results")
+        .and_then(|r| r.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("trackId")?.as_u64()?.to_string();
+                    let title = item.get("trackName")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artistName")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let album = item
+                        .get("collectionName")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Single")
+                        .to_string();
+                    let duration_ms = item
+                        .get("trackTimeMillis")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    let cover_url =
+                        upgrade_itunes_artwork(item.get("artworkUrl100").and_then(|v| v.as_str()));
+                    let release_date = item
+                        .get("releaseDate")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.chars().take(10).collect());
+                    let spotify_url = item
+                        .get("trackViewUrl")
+                        .and_then(|v| v.as_str())
+                        .map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("it_{id}"),
+                        title,
+                        artist,
+                        album,
+                        duration_ms,
+                        cover_url,
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date,
+                        spotify_url,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let albums = albums_res
+        .ok()
+        .and_then(|j| j.get("results").and_then(|r| r.as_array()).cloned())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let id = item.get("collectionId")?.as_u64()?.to_string();
+                    let name = item.get("collectionName")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artistName")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let total_tracks = item
+                        .get("trackCount")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    let cover_url =
+                        upgrade_itunes_artwork(item.get("artworkUrl100").and_then(|v| v.as_str()));
+                    let release_date = item
+                        .get("releaseDate")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.chars().take(10).collect());
+                    let spotify_url = item
+                        .get("collectionViewUrl")
+                        .and_then(|v| v.as_str())
+                        .map(String::from);
+
+                    Some(SpotifyAlbumSummary {
+                        id: format!("it_{id}"),
+                        name,
+                        artist,
+                        total_tracks,
+                        cover_url,
+                        release_date,
+                        spotify_url,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    Ok(SearchResults {
+        tracks,
+        albums,
+        playlists: vec![],
+    })
+}
+
+pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetadata, String> {
+    let clean_id = id.trim_start_matches("it_");
+    let url = format!("https://itunes.apple.com/lookup?id={clean_id}&entity=song");
+    let data = get_json(http, &url).await?;
+
+    let results = data
+        .get("results")
+        .and_then(|r| r.as_array())
+        .ok_or_else(|| "iTunes album not found.".to_string())?;
+
+    if results.is_empty() {
+        return Err("iTunes album not found.".to_string());
+    }
+
+    let collection = &results[0];
+    let name = collection
+        .get("collectionName")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Apple Music Album")
+        .to_string();
+    let owner = collection
+        .get("artistName")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Unknown Artist")
+        .to_string();
+    let cover_url =
+        upgrade_itunes_artwork(collection.get("artworkUrl100").and_then(|v| v.as_str()));
+    let release_date: String = collection
+        .get("releaseDate")
+        .and_then(|v| v.as_str())
+        .map(|s| s.chars().take(10).collect())
+        .unwrap_or_default();
+    let spotify_url = collection
+        .get("collectionViewUrl")
+        .and_then(|v| v.as_str())
+        .map(String::from);
+
+    let tracks = results
+        .iter()
+        .skip(1)
+        .filter(|item| item.get("wrapperType").and_then(|v| v.as_str()) == Some("track"))
+        .filter_map(|item| {
+            let tid = item.get("trackId")?.as_u64()?.to_string();
+            let title = item.get("trackName")?.as_str()?.to_string();
+            let artist = item
+                .get("artistName")
+                .and_then(|v| v.as_str())
+                .unwrap_or(&owner)
+                .to_string();
+            let duration_ms = item
+                .get("trackTimeMillis")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
+            let link = item
+                .get("trackViewUrl")
+                .and_then(|v| v.as_str())
+                .map(String::from);
+
+            Some(TrackMetadata {
+                id: format!("it_{tid}"),
+                title,
+                artist,
+                album: name.clone(),
+                duration_ms,
+                cover_url: cover_url.clone(),
+                local_cover_path: None,
+                local_audio_path: None,
+                release_date: if release_date.is_empty() {
+                    None
+                } else {
+                    Some(release_date.clone())
+                },
+                spotify_url: link,
+                is_liked: false,
+                added_at: now_epoch_ms(),
+            })
+        })
+        .collect();
+
+    let description = if release_date.is_empty() {
+        format!("iTunes / Apple Music album by {owner}")
+    } else {
+        format!("iTunes / Apple Music album by {owner} · {release_date}")
+    };
+
+    Ok(PlaylistMetadata {
+        id: format!("it_al_{clean_id}"),
+        name,
+        description,
+        owner,
+        cover_url,
+        local_cover_path: None,
+        spotify_url,
+        source_type: "album".to_string(),
+        tracks,
+        imported_at: now_epoch_ms(),
+    })
+}
+
+// ==================== HOME FEED ====================
+
+pub async fn fetch_home_feed(http: &Client) -> Result<HomeFeed, String> {
+    let chart_url = "https://api.deezer.com/chart/0?limit=15";
+    let ma_rss_url = "https://rss.applemarketingtools.com/api/v2/ma/music/most-played/15/songs.json";
+
+    let (chart_res, ma_res) = tokio::join!(get_json(http, chart_url), get_json(http, ma_rss_url));
+
+    let mut trending_tracks = Vec::new();
+    let mut top_playlists = Vec::new();
+    let mut top_albums = Vec::new();
+
+    if let Ok(chart) = chart_res {
+        if let Some(arr) = chart
+            .get("tracks")
+            .and_then(|t| t.get("data"))
+            .and_then(|d| d.as_array())
+        {
+            trending_tracks = arr
+                .iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let title = item.get("title")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artist")
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let album_obj = item.get("album");
+                    let album = album_obj
+                        .and_then(|a| a.get("title"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Single")
+                        .to_string();
+                    let cover_url = album_obj.and_then(best_deezer_cover);
+                    let duration_ms =
+                        item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("dz_{id}"),
+                        title,
+                        artist,
+                        album,
+                        duration_ms,
+                        cover_url,
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date: None,
+                        spotify_url: link,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect();
+        }
+
+        if let Some(arr) = chart
+            .get("playlists")
+            .and_then(|t| t.get("data"))
+            .and_then(|d| d.as_array())
+        {
+            top_playlists = arr
+                .iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let name = item.get("title")?.as_str()?.to_string();
+                    let owner = item
+                        .get("user")
+                        .and_then(|u| u.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Deezer")
+                        .to_string();
+                    let total_tracks = item
+                        .get("nb_tracks")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    let cover_url = best_deezer_cover(item);
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(SpotifyPlaylistSummary {
+                        id: format!("dz_{id}"),
+                        name,
+                        owner,
+                        description: String::new(),
+                        total_tracks,
+                        cover_url,
+                        spotify_url: link,
+                    })
+                })
+                .collect();
+        }
+
+        if let Some(arr) = chart
+            .get("albums")
+            .and_then(|t| t.get("data"))
+            .and_then(|d| d.as_array())
+        {
+            top_albums = arr
+                .iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_u64()?.to_string();
+                    let name = item.get("title")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artist")
+                        .and_then(|a| a.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let total_tracks = item
+                        .get("nb_tracks")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32;
+                    let cover_url = best_deezer_cover(item);
+                    let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(SpotifyAlbumSummary {
+                        id: format!("dz_{id}"),
+                        name,
+                        artist,
+                        total_tracks,
+                        cover_url,
+                        release_date: None,
+                        spotify_url: link,
+                    })
+                })
+                .collect();
+        }
+    }
+
+    let mut morocco_tracks = Vec::new();
+    if let Ok(ma) = ma_res {
+        if let Some(arr) = ma
+            .get("feed")
+            .and_then(|f| f.get("results"))
+            .and_then(|r| r.as_array())
+        {
+            morocco_tracks = arr
+                .iter()
+                .filter_map(|item| {
+                    let id = item.get("id")?.as_str()?.to_string();
+                    let title = item.get("name")?.as_str()?.to_string();
+                    let artist = item
+                        .get("artistName")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown Artist")
+                        .to_string();
+                    let cover_url = upgrade_itunes_artwork(
+                        item.get("artworkUrl100").and_then(|v| v.as_str()),
+                    );
+                    let release_date = item
+                        .get("releaseDate")
+                        .and_then(|v| v.as_str())
+                        .map(String::from);
+                    let link = item.get("url").and_then(|v| v.as_str()).map(String::from);
+
+                    Some(TrackMetadata {
+                        id: format!("ma_{id}"),
+                        title,
+                        artist,
+                        album: "Top Morocco".to_string(),
+                        duration_ms: 0,
+                        cover_url,
+                        local_cover_path: None,
+                        local_audio_path: None,
+                        release_date,
+                        spotify_url: link,
+                        is_liked: false,
+                        added_at: now_epoch_ms(),
+                    })
+                })
+                .collect();
+        }
+    }
+
+    Ok(HomeFeed {
+        trending_tracks,
+        morocco_tracks,
+        top_playlists,
+        top_albums,
+    })
+}

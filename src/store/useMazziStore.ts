@@ -1,0 +1,944 @@
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+import type {
+  ActiveView,
+  CacheStats,
+  DownloaderStatus,
+  DownloadProgress,
+  HomeFeed,
+  LibraryState,
+  MetadataSource,
+  PlaylistMetadata,
+  RepeatMode,
+  SearchResults,
+  ServerHealth,
+  ServerTrackInfo,
+  ServerUploadResult,
+  SpotifyConfig,
+  TrackMetadata,
+} from "../types/music";
+
+interface MazziStore {
+  // Navigation
+  activeView: ActiveView;
+  activePlaylistId: string | null;
+  setActiveView: (view: ActiveView, playlistId?: string | null) => void;
+
+  // Config & Connection
+  config: SpotifyConfig;
+  isConnected: boolean;
+  connectionError: string | null;
+  loadConfig: () => Promise<void>;
+  saveConfig: (cfg: SpotifyConfig) => Promise<void>;
+  testConnection: (cfg?: SpotifyConfig) => Promise<boolean>;
+
+  // Library
+  library: LibraryState;
+  isLoaded: boolean;
+  loadLibrary: () => Promise<void>;
+  persistLibrary: (next: LibraryState) => Promise<void>;
+
+  // Search
+  searchQuery: string;
+  searchSource: MetadataSource;
+  searchResults: SearchResults;
+  isSearching: boolean;
+  searchError: string | null;
+  setSearchQuery: (q: string) => void;
+  setSearchSource: (source: MetadataSource) => void;
+  runSearch: (q?: string, sourceOverride?: MetadataSource) => Promise<void>;
+
+  // Import
+  importPreview: PlaylistMetadata | null;
+  isImporting: boolean;
+  importError: string | null;
+  cachingProgress: string | null;
+  fetchImportPreview: (urlOrId: string) => Promise<void>;
+  saveImportedPlaylist: (playlist: PlaylistMetadata, cacheCovers?: boolean) => Promise<void>;
+  clearImportPreview: () => void;
+
+  // Library Mutations
+  toggleLikeTrack: (track: TrackMetadata) => Promise<void>;
+  saveTrackToLibrary: (track: TrackMetadata) => Promise<void>;
+  removePlaylist: (playlistId: string) => Promise<void>;
+  linkLocalAudioForTrack: (trackId: string, playlistId?: string | null) => Promise<string | null>;
+  clearLocalAudioForTrack: (trackId: string, playlistId?: string | null) => Promise<void>;
+  createCustomPlaylist: (name: string) => Promise<void>;
+
+  // Home Feed
+  homeFeed: HomeFeed;
+  isLoadingHome: boolean;
+  loadHomeFeed: () => Promise<void>;
+
+  // Cache
+  cacheStats: CacheStats;
+  refreshCacheStats: () => Promise<void>;
+  clearCache: () => Promise<void>;
+
+  // Offline Downloader (yt-dlp + FFmpeg)
+  downloaderStatus: DownloaderStatus | null;
+  downloads: Record<string, DownloadProgress>;
+  isBatchDownloading: boolean;
+  checkDownloaderStatus: () => Promise<void>;
+  initDownloadListener: () => Promise<() => void>;
+  downloadTrack: (track: TrackMetadata, autoSaveToLiked?: boolean) => Promise<string | null>;
+  downloadPlaylistMissing: (playlist: PlaylistMetadata) => Promise<void>;
+
+  // Mazzi Server Sync (Hybrid Mode)
+  serverHealth: ServerHealth | null;
+  serverConnected: boolean;
+  serverError: string | null;
+  isSyncingServer: boolean;
+  serverTracks: Record<string, ServerTrackInfo>;
+  preparingStreamId: string | null;
+  testServerConnection: (url?: string, apiKey?: string) => Promise<boolean>;
+  refreshServerTracks: () => Promise<void>;
+  syncLibraryWithServer: () => Promise<void>;
+  uploadTrackToServer: (track: TrackMetadata, filePath: string) => Promise<ServerUploadResult | null>;
+  prepareTrackForVpsStream: (track: TrackMetadata) => Promise<void>;
+
+  // Player
+  currentTrack: TrackMetadata | null;
+  queue: TrackMetadata[];
+  isPlaying: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  volume: number;
+  playTrack: (track: TrackMetadata, queue?: TrackMetadata[]) => void;
+  setIsPlaying: (playing: boolean) => void;
+  togglePlayPause: () => void;
+  toggleShuffle: () => void;
+  cycleRepeat: () => void;
+  setVolume: (vol: number) => void;
+  playNext: () => void;
+  playPrevious: () => void;
+  toast: string | null;
+  showToast: (msg: string) => void;
+}
+
+const emptySearch: SearchResults = { tracks: [], albums: [], playlists: [] };
+
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const useMazziStore = create<MazziStore>((set, get) => ({
+  activeView: "home",
+  activePlaylistId: null,
+  setActiveView: (view, playlistId = null) =>
+    set({ activeView: view, activePlaylistId: playlistId }),
+
+  config: {
+    clientId: "",
+    clientSecret: "",
+    metadataSource: "deezer",
+    downloadDir: "",
+    serverUrl: "",
+    serverApiKey: "",
+    autoUploadToServer: false,
+    deleteLocalAfterUpload: true,
+  },
+  isConnected: false,
+  connectionError: null,
+
+  loadConfig: async () => {
+    try {
+      const cfg = await invoke<SpotifyConfig>("load_spotify_config");
+      const source = cfg.metadataSource || "deezer";
+      set({
+        config: { ...cfg, metadataSource: source },
+        searchSource: source,
+      });
+      if (cfg.clientId && cfg.clientSecret) {
+        await get().testConnection(cfg);
+      }
+      if (cfg.serverUrl?.trim()) {
+        void get().testServerConnection(cfg.serverUrl, cfg.serverApiKey);
+      }
+    } catch (e) {
+      set({ connectionError: String(e) });
+    }
+  },
+
+  saveConfig: async (cfg) => {
+    await invoke("save_spotify_config", { config: cfg });
+    set({ config: cfg, connectionError: null });
+    get().showToast("Spotify credentials saved securely");
+  },
+
+  testConnection: async (cfg) => {
+    try {
+      const target = cfg ?? get().config;
+      await invoke("test_spotify_connection", { config: target });
+      set({ isConnected: true, connectionError: null });
+      return true;
+    } catch (e) {
+      set({ isConnected: false, connectionError: String(e) });
+      return false;
+    }
+  },
+
+  library: { playlists: [], savedTracks: [] },
+  isLoaded: false,
+
+  loadLibrary: async () => {
+    try {
+      const lib = await invoke<LibraryState>("load_library");
+      set({ library: lib, isLoaded: true });
+    } catch {
+      set({ library: { playlists: [], savedTracks: [] }, isLoaded: true });
+    }
+  },
+
+  persistLibrary: async (next) => {
+    set({ library: next });
+    try {
+      await invoke("save_library", { library: next });
+    } catch (e) {
+      get().showToast(`Failed to save library: ${String(e)}`);
+    }
+  },
+
+  searchQuery: "",
+  searchSource: "deezer",
+  searchResults: emptySearch,
+  isSearching: false,
+  searchError: null,
+  setSearchQuery: (q) => set({ searchQuery: q }),
+  setSearchSource: (source) => {
+    set({ searchSource: source });
+    if (get().searchQuery.trim()) {
+      void get().runSearch(get().searchQuery, source);
+    }
+  },
+
+  runSearch: async (q, sourceOverride) => {
+    const query = (q ?? get().searchQuery).trim();
+    const source = sourceOverride ?? get().searchSource;
+    if (!query) {
+      set({ searchResults: emptySearch, searchError: null });
+      return;
+    }
+    set({ isSearching: true, searchError: null, searchQuery: query });
+    try {
+      const results = await invoke<SearchResults>("spotify_search", {
+        query,
+        source,
+      });
+      set({ searchResults: results, isSearching: false });
+    } catch (e) {
+      set({ searchError: String(e), isSearching: false });
+    }
+  },
+
+  importPreview: null,
+  isImporting: false,
+  importError: null,
+  cachingProgress: null,
+
+  fetchImportPreview: async (urlOrId) => {
+    set({ isImporting: true, importError: null, importPreview: null });
+    try {
+      const pl = await invoke<PlaylistMetadata>("spotify_import_from_url", {
+        input: urlOrId,
+      });
+      set({ importPreview: pl, isImporting: false });
+    } catch (e) {
+      set({ importError: String(e), isImporting: false });
+    }
+  },
+
+  saveImportedPlaylist: async (playlist, cacheCovers = true) => {
+    const cloned: PlaylistMetadata = {
+      ...playlist,
+      tracks: playlist.tracks.map((t) => ({ ...t })),
+    };
+
+    if (cacheCovers) {
+      set({ cachingProgress: "Caching playlist cover..." });
+      if (cloned.coverUrl) {
+        try {
+          cloned.localCoverPath = await invoke<string>("cache_cover", {
+            id: cloned.id,
+            url: cloned.coverUrl,
+          });
+        } catch {
+          // Keep remote cover URL as fallback
+        }
+      }
+
+      const maxCache = Math.min(cloned.tracks.length, 40);
+      for (let i = 0; i < maxCache; i++) {
+        const track = cloned.tracks[i];
+        if (track.coverUrl && !track.localCoverPath) {
+          set({
+            cachingProgress: `Caching covers (${i + 1}/${maxCache})...`,
+          });
+          try {
+            track.localCoverPath = await invoke<string>("cache_cover", {
+              id: `tr_${track.id}`,
+              url: track.coverUrl,
+            });
+          } catch {
+            // Non-fatal
+          }
+        }
+      }
+      set({ cachingProgress: null });
+    }
+
+    const current = get().library;
+    const filtered = current.playlists.filter((p) => p.id !== cloned.id);
+    const next: LibraryState = {
+      ...current,
+      playlists: [cloned, ...filtered],
+    };
+    await get().persistLibrary(next);
+    await get().refreshCacheStats();
+    set({
+      importPreview: null,
+      activeView: "playlist",
+      activePlaylistId: cloned.id,
+    });
+    get().showToast(`Imported "${cloned.name}" (${cloned.tracks.length} tracks)`);
+  },
+
+  clearImportPreview: () => set({ importPreview: null, importError: null }),
+
+  toggleLikeTrack: async (track) => {
+    const current = get().library;
+    const exists = current.savedTracks.find((t) => t.id === track.id);
+    let nextSaved: TrackMetadata[];
+    if (exists) {
+      nextSaved = current.savedTracks.filter((t) => t.id !== track.id);
+    } else {
+      const copy: TrackMetadata = { ...track, isLiked: true };
+      nextSaved = [copy, ...current.savedTracks];
+    }
+
+    const nextPlaylists = current.playlists.map((pl) => ({
+      ...pl,
+      tracks: pl.tracks.map((t) =>
+        t.id === track.id ? { ...t, isLiked: !exists } : t
+      ),
+    }));
+
+    await get().persistLibrary({
+      playlists: nextPlaylists,
+      savedTracks: nextSaved,
+    });
+
+    if (get().currentTrack?.id === track.id) {
+      set({ currentTrack: { ...track, isLiked: !exists } });
+    }
+    get().showToast(exists ? "Removed from Liked Songs" : "Added to Liked Songs");
+  },
+
+  saveTrackToLibrary: async (track) => {
+    const current = get().library;
+    if (current.savedTracks.some((t) => t.id === track.id)) {
+      get().showToast("Already in your Liked Songs");
+      return;
+    }
+    const copy: TrackMetadata = { ...track, isLiked: true };
+    if (copy.coverUrl && !copy.localCoverPath) {
+      try {
+        copy.localCoverPath = await invoke<string>("cache_cover", {
+          id: `tr_${copy.id}`,
+          url: copy.coverUrl,
+        });
+      } catch {
+        // Ignore cover cache errors
+      }
+    }
+    await get().persistLibrary({
+      ...current,
+      savedTracks: [copy, ...current.savedTracks],
+    });
+    await get().refreshCacheStats();
+    get().showToast(`Saved "${track.title}"`);
+  },
+
+  removePlaylist: async (playlistId) => {
+    const current = get().library;
+    const next: LibraryState = {
+      ...current,
+      playlists: current.playlists.filter((p) => p.id !== playlistId),
+    };
+    await get().persistLibrary(next);
+    if (get().activePlaylistId === playlistId) {
+      set({ activeView: "home", activePlaylistId: null });
+    }
+    get().showToast("Playlist removed");
+  },
+
+  linkLocalAudioForTrack: async (trackId) => {
+    const selected = await open({
+      multiple: false,
+      title: "Select local audio file for this track",
+      filters: [
+        {
+          name: "Audio Files",
+          extensions: ["mp3", "m4a", "wav", "flac", "ogg", "aac"],
+        },
+      ],
+    });
+    if (!selected || typeof selected !== "string") return null;
+
+    const current = get().library;
+    const nextPlaylists = current.playlists.map((pl) => ({
+      ...pl,
+      tracks: pl.tracks.map((t) =>
+        t.id === trackId ? { ...t, localAudioPath: selected } : t
+      ),
+    }));
+    const nextSaved = current.savedTracks.map((t) =>
+      t.id === trackId ? { ...t, localAudioPath: selected } : t
+    );
+
+    await get().persistLibrary({
+      playlists: nextPlaylists,
+      savedTracks: nextSaved,
+    });
+
+    const active = get().currentTrack;
+    if (active?.id === trackId) {
+      set({ currentTrack: { ...active, localAudioPath: selected } });
+    }
+    get().showToast("Local audio linked — ready for offline playback");
+    return selected;
+  },
+
+  clearLocalAudioForTrack: async (trackId) => {
+    const current = get().library;
+    const nextPlaylists = current.playlists.map((pl) => ({
+      ...pl,
+      tracks: pl.tracks.map((t) =>
+        t.id === trackId ? { ...t, localAudioPath: null } : t
+      ),
+    }));
+    const nextSaved = current.savedTracks.map((t) =>
+      t.id === trackId ? { ...t, localAudioPath: null } : t
+    );
+
+    await get().persistLibrary({
+      playlists: nextPlaylists,
+      savedTracks: nextSaved,
+    });
+
+    const active = get().currentTrack;
+    if (active?.id === trackId) {
+      set({ currentTrack: { ...active, localAudioPath: null }, isPlaying: false });
+    }
+    get().showToast("Local audio unlinked");
+  },
+
+  createCustomPlaylist: async (name) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const pl: PlaylistMetadata = {
+      id: `custom_${Date.now()}`,
+      name: trimmed,
+      description: "Custom local playlist",
+      owner: "You",
+      coverUrl: null,
+      localCoverPath: null,
+      spotifyUrl: null,
+      sourceType: "custom",
+      tracks: [],
+      importedAt: Date.now(),
+    };
+    const current = get().library;
+    await get().persistLibrary({
+      ...current,
+      playlists: [pl, ...current.playlists],
+    });
+    set({ activeView: "playlist", activePlaylistId: pl.id });
+    get().showToast(`Created "${trimmed}"`);
+  },
+
+  homeFeed: {
+    trendingTracks: [],
+    moroccoTracks: [],
+    topPlaylists: [],
+    topAlbums: [],
+  },
+  isLoadingHome: false,
+  loadHomeFeed: async () => {
+    set({ isLoadingHome: true });
+    try {
+      const feed = await invoke<HomeFeed>("fetch_home_feed");
+      set({ homeFeed: feed, isLoadingHome: false });
+    } catch {
+      set({ isLoadingHome: false });
+    }
+  },
+
+  cacheStats: { coverCount: 0, totalBytes: 0 },
+  refreshCacheStats: async () => {
+    try {
+      const stats = await invoke<CacheStats>("get_cache_stats");
+      set({ cacheStats: stats });
+    } catch {
+      // Ignore
+    }
+  },
+  clearCache: async () => {
+    try {
+      await invoke("clear_cover_cache");
+      const current = get().library;
+      const next: LibraryState = {
+        playlists: current.playlists.map((pl) => ({
+          ...pl,
+          localCoverPath: null,
+          tracks: pl.tracks.map((t) => ({ ...t, localCoverPath: null })),
+        })),
+        savedTracks: current.savedTracks.map((t) => ({
+          ...t,
+          localCoverPath: null,
+        })),
+      };
+      await get().persistLibrary(next);
+      await get().refreshCacheStats();
+      get().showToast("Cover cache cleared");
+    } catch (e) {
+      get().showToast(`Failed to clear cache: ${String(e)}`);
+    }
+  },
+
+  downloaderStatus: null,
+  downloads: {},
+  isBatchDownloading: false,
+
+  checkDownloaderStatus: async () => {
+    try {
+      const status = await invoke<DownloaderStatus>("check_downloader_status");
+      set({ downloaderStatus: status });
+    } catch {
+      // Ignore probe errors
+    }
+  },
+
+  initDownloadListener: async () => {
+    const unlisten: UnlistenFn = await listen<DownloadProgress>(
+      "download-progress",
+      (event) => {
+        const p = event.payload;
+        set((state) => ({
+          downloads: {
+            ...state.downloads,
+            [p.trackId]: p,
+          },
+        }));
+      }
+    );
+    return () => {
+      unlisten();
+    };
+  },
+
+  downloadTrack: async (track, autoSaveToLiked = false) => {
+    const existing = get().downloads[track.id];
+    if (
+      existing &&
+      (existing.status === "searching" ||
+        existing.status === "downloading" ||
+        existing.status === "processing")
+    ) {
+      return null;
+    }
+
+    set((state) => ({
+      downloads: {
+        ...state.downloads,
+        [track.id]: {
+          trackId: track.id,
+          status: "searching",
+          percent: 0,
+          message: "Starting download...",
+          filePath: null,
+        },
+      },
+    }));
+
+    try {
+      const filePath = await invoke<string>("download_track", { track });
+
+      const current = get().library;
+      let nextSaved = current.savedTracks.map((t) =>
+        t.id === track.id ? { ...t, localAudioPath: filePath } : t
+      );
+      if (autoSaveToLiked && !nextSaved.some((t) => t.id === track.id)) {
+        nextSaved = [{ ...track, localAudioPath: filePath, isLiked: true }, ...nextSaved];
+      }
+      const nextPlaylists = current.playlists.map((pl) => ({
+        ...pl,
+        tracks: pl.tracks.map((t) =>
+          t.id === track.id ? { ...t, localAudioPath: filePath } : t
+        ),
+      }));
+
+      await get().persistLibrary({
+        playlists: nextPlaylists,
+        savedTracks: nextSaved,
+      });
+
+      const active = get().currentTrack;
+      if (active?.id === track.id) {
+        set({ currentTrack: { ...active, localAudioPath: filePath } });
+      }
+
+      const cfg = get().config;
+      if (cfg.autoUploadToServer && cfg.serverUrl?.trim()) {
+        get().showToast(`Downloaded "${track.title}" — uploading to server...`);
+        const uploaded = await get().uploadTrackToServer(track, filePath);
+        if (uploaded) {
+          get().showToast(`Downloaded & uploaded "${track.title}" to server`);
+        }
+      } else {
+        get().showToast(`Downloaded "${track.title}" (MP3 320 kbps)`);
+      }
+      return filePath;
+    } catch (e) {
+      const msg = String(e);
+      set((state) => ({
+        downloads: {
+          ...state.downloads,
+          [track.id]: {
+            trackId: track.id,
+            status: "error",
+            percent: 0,
+            message: msg,
+            filePath: null,
+          },
+        },
+      }));
+      get().showToast(`Download failed: ${msg}`);
+      return null;
+    }
+  },
+
+  downloadPlaylistMissing: async (playlist) => {
+    if (get().isBatchDownloading) return;
+    const missing = playlist.tracks.filter((t) => !t.localAudioPath);
+    if (missing.length === 0) {
+      get().showToast("All tracks already have local audio");
+      return;
+    }
+    set({ isBatchDownloading: true });
+    let succeeded = 0;
+    for (const track of missing) {
+      const res = await get().downloadTrack(track, false);
+      if (res) succeeded += 1;
+    }
+    set({ isBatchDownloading: false });
+    get().showToast(`Downloaded ${succeeded}/${missing.length} tracks`);
+  },
+
+  serverHealth: null,
+  serverConnected: false,
+  serverError: null,
+  isSyncingServer: false,
+  serverTracks: {},
+  preparingStreamId: null,
+
+  refreshServerTracks: async () => {
+    const cfg = get().config;
+    if (!cfg.serverUrl?.trim()) return;
+    try {
+      const list = await invoke<ServerTrackInfo[]>("server_list_tracks");
+      const map: Record<string, ServerTrackInfo> = {};
+      for (const item of list) {
+        map[item.id] = item;
+      }
+      set({ serverTracks: map });
+    } catch {
+      // Ignore silent refresh errors
+    }
+  },
+
+  testServerConnection: async (url, apiKey) => {
+    try {
+      const cfg = get().config;
+      const health = await invoke<ServerHealth>("server_test_connection", {
+        serverUrl: (url ?? cfg.serverUrl ?? "").trim(),
+        serverApiKey: (apiKey ?? cfg.serverApiKey ?? "").trim(),
+      });
+      set({ serverHealth: health, serverConnected: true, serverError: null });
+      void get().refreshServerTracks();
+      return true;
+    } catch (e) {
+      set({
+        serverHealth: null,
+        serverConnected: false,
+        serverError: String(e),
+      });
+      return false;
+    }
+  },
+
+  syncLibraryWithServer: async () => {
+    const cfg = get().config;
+    if (!cfg.serverUrl?.trim()) {
+      get().showToast("Set a Server URL in Settings first");
+      return;
+    }
+    set({ isSyncingServer: true, serverError: null });
+    try {
+      const remote = await invoke<LibraryState>("server_pull_library");
+      const local = get().library;
+
+      // Index local file paths so remote sync never wipes local links/covers.
+      const localAudio = new Map<string, string>();
+      const localCovers = new Map<string, string>();
+      const recordLocal = (t: TrackMetadata) => {
+        if (t.localAudioPath) localAudio.set(t.id, t.localAudioPath);
+        if (t.localCoverPath) localCovers.set(t.id, t.localCoverPath);
+      };
+      local.savedTracks.forEach(recordLocal);
+      local.playlists.forEach((p) => p.tracks.forEach(recordLocal));
+
+      const applyLocal = (t: TrackMetadata): TrackMetadata => ({
+        ...t,
+        localAudioPath: localAudio.get(t.id) ?? t.localAudioPath ?? null,
+        localCoverPath: localCovers.get(t.id) ?? t.localCoverPath ?? null,
+      });
+
+      const savedMap = new Map<string, TrackMetadata>();
+      for (const t of remote.savedTracks ?? []) savedMap.set(t.id, applyLocal(t));
+      for (const t of local.savedTracks) savedMap.set(t.id, applyLocal(t));
+
+      const playlistMap = new Map<string, PlaylistMetadata>();
+      for (const p of remote.playlists ?? []) {
+        playlistMap.set(p.id, { ...p, tracks: (p.tracks ?? []).map(applyLocal) });
+      }
+      for (const p of local.playlists) {
+        const existing = playlistMap.get(p.id);
+        if (!existing) {
+          playlistMap.set(p.id, p);
+        } else {
+          // Prefer whichever playlist copy has more tracks or newer import time.
+          const mergedTracks =
+            p.tracks.length >= existing.tracks.length
+              ? p.tracks.map(applyLocal)
+              : existing.tracks.map(applyLocal);
+          playlistMap.set(p.id, {
+            ...(p.importedAt >= existing.importedAt ? p : existing),
+            tracks: mergedTracks,
+          });
+        }
+      }
+
+      const merged: LibraryState = {
+        playlists: Array.from(playlistMap.values()),
+        savedTracks: Array.from(savedMap.values()),
+      };
+
+      await get().persistLibrary(merged);
+      await invoke("server_push_library", { library: merged });
+      set({ isSyncingServer: false, serverConnected: true });
+      get().showToast(
+        `Synced ${merged.playlists.length} playlists & ${merged.savedTracks.length} liked tracks`
+      );
+    } catch (e) {
+      const msg = String(e);
+      set({ isSyncingServer: false, serverError: msg });
+      get().showToast(`Sync failed: ${msg}`);
+    }
+  },
+
+  uploadTrackToServer: async (track, filePath) => {
+    try {
+      const res = await invoke<ServerUploadResult>("server_upload_track", {
+        track,
+        filePath,
+      });
+      set((state) => ({
+        serverTracks: {
+          ...state.serverTracks,
+          [res.id]: {
+            id: res.id,
+            title: res.title,
+            artist: res.artist,
+            album: track.album,
+            fileName: res.fileName,
+            sizeBytes: res.sizeBytes,
+            streamUrl: res.streamUrl,
+          },
+        },
+      }));
+      return res;
+    } catch (e) {
+      get().showToast(`Server upload failed: ${String(e)}`);
+      return null;
+    }
+  },
+
+  prepareTrackForVpsStream: async (track) => {
+    const cfg = get().config;
+    if (!cfg.serverUrl?.trim()) return;
+    if (get().preparingStreamId === track.id) return;
+
+    set({ preparingStreamId: track.id });
+    get().showToast(`Preparing "${track.title}" → uploading to VPS...`);
+
+    try {
+      // 1. Download on PC home IP via yt-dlp + ffmpeg
+      const filePath = await invoke<string>("download_track", { track });
+
+      // 2. Upload to VPS and verify exact sizeBytes match
+      const uploaded = await invoke<ServerUploadResult>("server_upload_track", {
+        track,
+        filePath,
+      });
+
+      // 3. Safely delete local PC copy if toggle is ON (default: true)
+      if (cfg.deleteLocalAfterUpload !== false) {
+        try {
+          await invoke("delete_local_file", { path: filePath });
+        } catch {
+          // Non-fatal: VPS copy is already safely uploaded
+        }
+      }
+
+      // 4. Register in serverTracks so PlayerBar streams directly from VPS
+      set((state) => ({
+        preparingStreamId: null,
+        serverTracks: {
+          ...state.serverTracks,
+          [track.id]: {
+            id: uploaded.id,
+            title: uploaded.title,
+            artist: uploaded.artist,
+            album: track.album,
+            fileName: uploaded.fileName,
+            sizeBytes: uploaded.sizeBytes,
+            streamUrl: uploaded.streamUrl,
+          },
+          [uploaded.id]: {
+            id: uploaded.id,
+            title: uploaded.title,
+            artist: uploaded.artist,
+            album: track.album,
+            fileName: uploaded.fileName,
+            sizeBytes: uploaded.sizeBytes,
+            streamUrl: uploaded.streamUrl,
+          },
+        },
+        isPlaying: state.currentTrack?.id === track.id ? true : state.isPlaying,
+      }));
+
+      get().showToast(
+        cfg.deleteLocalAfterUpload !== false
+          ? `Streaming "${track.title}" from VPS (local copy cleaned)`
+          : `Streaming "${track.title}" from VPS`
+      );
+    } catch (e) {
+      set({ preparingStreamId: null });
+      get().showToast(`Stream prep failed: ${String(e)}`);
+    }
+  },
+
+  currentTrack: null,
+  queue: [],
+  isPlaying: false,
+  shuffle: false,
+  repeat: "off",
+  volume: 0.8,
+
+  playTrack: (track, queue) => {
+    const onVps = Boolean(get().serverTracks[track.id]);
+    const hasLocal = Boolean(track.localAudioPath);
+    const hasServer = Boolean(get().config.serverUrl?.trim());
+
+    set({
+      currentTrack: track,
+      queue: queue ?? get().queue,
+      isPlaying: hasLocal || onVps,
+    });
+
+    if (!hasLocal && !onVps) {
+      if (hasServer) {
+        void get().prepareTrackForVpsStream(track);
+      } else {
+        get().showToast("Metadata only — click Download or link a local file");
+      }
+    }
+  },
+
+  setIsPlaying: (playing) => set({ isPlaying: playing }),
+
+  togglePlayPause: () => {
+    const track = get().currentTrack;
+    if (!track) return;
+    const onVps = Boolean(get().serverTracks[track.id]);
+    if (!track.localAudioPath && !onVps) {
+      if (get().config.serverUrl?.trim()) {
+        void get().prepareTrackForVpsStream(track);
+      } else {
+        get().showToast("Attach a local audio file first to play offline");
+      }
+      return;
+    }
+    set({ isPlaying: !get().isPlaying });
+  },
+
+  toggleShuffle: () => set({ shuffle: !get().shuffle }),
+
+  cycleRepeat: () => {
+    const order: RepeatMode[] = ["off", "all", "one"];
+    const idx = order.indexOf(get().repeat);
+    set({ repeat: order[(idx + 1) % order.length] });
+  },
+
+  setVolume: (vol) => set({ volume: Math.max(0, Math.min(1, vol)) }),
+
+  playNext: () => {
+    const { queue, currentTrack, shuffle, repeat } = get();
+    if (!queue.length || !currentTrack) return;
+    const playable = queue.filter((t) => Boolean(t.localAudioPath));
+    const list = playable.length > 0 ? playable : queue;
+    const idx = list.findIndex((t) => t.id === currentTrack.id);
+
+    if (repeat === "one") {
+      set({ isPlaying: Boolean(currentTrack.localAudioPath) });
+      return;
+    }
+
+    if (shuffle && list.length > 1) {
+      const nextIdx = Math.floor(Math.random() * list.length);
+      const next = list[nextIdx];
+      set({ currentTrack: next, isPlaying: Boolean(next.localAudioPath) });
+      return;
+    }
+
+    if (idx < list.length - 1) {
+      const next = list[idx + 1];
+      set({ currentTrack: next, isPlaying: Boolean(next.localAudioPath) });
+    } else if (repeat === "all") {
+      const next = list[0];
+      set({ currentTrack: next, isPlaying: Boolean(next.localAudioPath) });
+    } else {
+      set({ isPlaying: false });
+    }
+  },
+
+  playPrevious: () => {
+    const { queue, currentTrack } = get();
+    if (!queue.length || !currentTrack) return;
+    const playable = queue.filter((t) => Boolean(t.localAudioPath));
+    const list = playable.length > 0 ? playable : queue;
+    const idx = list.findIndex((t) => t.id === currentTrack.id);
+    if (idx > 0) {
+      const prev = list[idx - 1];
+      set({ currentTrack: prev, isPlaying: Boolean(prev.localAudioPath) });
+    }
+  },
+
+  toast: null,
+  showToast: (msg) => {
+    if (toastTimer) clearTimeout(toastTimer);
+    set({ toast: msg });
+    toastTimer = setTimeout(() => set({ toast: null }), 3200);
+  },
+}));

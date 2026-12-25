@@ -1,0 +1,247 @@
+mod downloader;
+mod metadata;
+mod models;
+mod server;
+mod spotify;
+mod storage;
+
+use models::{
+    CacheStats, DownloaderStatus, HomeFeed, LibraryState, PlaylistMetadata, SearchResults,
+    ServerHealth, ServerTrackInfo, ServerUploadResult, SpotifyConfig, TrackMetadata,
+};
+use spotify::{extract_spotify_id, SpotifyClientState};
+use tauri::{AppHandle, State};
+
+#[tauri::command]
+fn load_spotify_config(app: AppHandle) -> Result<SpotifyConfig, String> {
+    storage::load_config(&app)
+}
+
+#[tauri::command]
+async fn save_spotify_config(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    config: SpotifyConfig,
+) -> Result<(), String> {
+    storage::save_config(&app, &config)?;
+    state.invalidate_token().await;
+    Ok(())
+}
+
+#[tauri::command]
+async fn test_spotify_connection(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    config: Option<SpotifyConfig>,
+) -> Result<bool, String> {
+    let cfg = match config {
+        Some(c) if !c.client_id.trim().is_empty() && !c.client_secret.trim().is_empty() => c,
+        _ => storage::load_config(&app)?,
+    };
+    state.invalidate_token().await;
+    let _token = state.get_token(&cfg).await?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn spotify_search(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    query: String,
+    source: Option<String>,
+) -> Result<SearchResults, String> {
+    let cfg = storage::load_config(&app)?;
+    let chosen = source
+        .unwrap_or_else(|| cfg.metadata_source.clone())
+        .to_lowercase();
+
+    match chosen.as_str() {
+        "deezer" => metadata::deezer_search(&state.http, &query).await,
+        "itunes" => metadata::itunes_search(&state.http, &query).await,
+        "spotify" => state.search(&cfg, &query).await,
+        _ => metadata::deezer_search(&state.http, &query).await,
+    }
+}
+
+#[tauri::command]
+async fn spotify_import_from_url(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    input: String,
+) -> Result<PlaylistMetadata, String> {
+    let trimmed = input.trim();
+
+    // Direct ID shortcuts from Search cards
+    if let Some(rest) = trimmed.strip_prefix("deezer:playlist:") {
+        return metadata::deezer_fetch_playlist(&state.http, rest).await;
+    }
+    if let Some(rest) = trimmed.strip_prefix("deezer:album:") {
+        return metadata::deezer_fetch_album(&state.http, rest).await;
+    }
+    if let Some(rest) = trimmed.strip_prefix("itunes:album:") {
+        return metadata::itunes_fetch_album(&state.http, rest).await;
+    }
+
+    // Auto-detect Deezer / Apple Music URLs
+    if let Some((provider, kind, id)) = metadata::detect_url_provider(trimmed) {
+        return match (provider.as_str(), kind.as_str()) {
+            ("deezer", "playlist") => metadata::deezer_fetch_playlist(&state.http, &id).await,
+            ("deezer", "album") => metadata::deezer_fetch_album(&state.http, &id).await,
+            ("itunes", "album") => metadata::itunes_fetch_album(&state.http, &id).await,
+            _ => Err("Unsupported link type.".to_string()),
+        };
+    }
+
+    // Fallback to Official Spotify Web API
+    let cfg = storage::load_config(&app)?;
+    let (kind, id) = extract_spotify_id(trimmed, "playlist")?;
+    if kind == "album" {
+        state.fetch_album(&cfg, &id).await
+    } else {
+        state.fetch_playlist(&cfg, &id).await
+    }
+}
+
+#[tauri::command]
+fn load_library(app: AppHandle) -> Result<LibraryState, String> {
+    storage::load_library(&app)
+}
+
+#[tauri::command]
+fn save_library(app: AppHandle, library: LibraryState) -> Result<(), String> {
+    storage::save_library(&app, &library)
+}
+
+#[tauri::command]
+async fn cache_cover(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    id: String,
+    url: String,
+) -> Result<String, String> {
+    storage::download_cover(&app, &state.http, &id, &url).await
+}
+
+#[tauri::command]
+fn get_cache_stats(app: AppHandle) -> Result<CacheStats, String> {
+    storage::get_cache_stats(&app)
+}
+
+#[tauri::command]
+async fn fetch_home_feed(
+    state: State<'_, SpotifyClientState>,
+) -> Result<HomeFeed, String> {
+    metadata::fetch_home_feed(&state.http).await
+}
+
+#[tauri::command]
+fn clear_cover_cache(app: AppHandle) -> Result<(), String> {
+    storage::clear_cover_cache(&app)
+}
+
+#[tauri::command]
+async fn check_downloader_status(app: AppHandle) -> Result<DownloaderStatus, String> {
+    let cfg = storage::load_config(&app)?;
+    Ok(downloader::check_status(&app, &cfg).await)
+}
+
+#[tauri::command]
+async fn download_track(app: AppHandle, track: TrackMetadata) -> Result<String, String> {
+    let cfg = storage::load_config(&app)?;
+    downloader::download_track(&app, &cfg, &track).await
+}
+
+#[tauri::command]
+async fn server_test_connection(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    server_url: Option<String>,
+    server_api_key: Option<String>,
+) -> Result<ServerHealth, String> {
+    let cfg = storage::load_config(&app)?;
+    let url = server_url.unwrap_or(cfg.server_url);
+    let key = server_api_key.unwrap_or(cfg.server_api_key);
+    server::test_connection(&state.http, &url, &key).await
+}
+
+#[tauri::command]
+async fn server_push_library(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    library: LibraryState,
+) -> Result<(), String> {
+    let cfg = storage::load_config(&app)?;
+    server::push_library(&state.http, &cfg, &library).await
+}
+
+#[tauri::command]
+async fn server_pull_library(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<LibraryState, String> {
+    let cfg = storage::load_config(&app)?;
+    server::pull_library(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn server_upload_track(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    track: TrackMetadata,
+    file_path: String,
+) -> Result<ServerUploadResult, String> {
+    let cfg = storage::load_config(&app)?;
+    server::upload_track(&state.http, &cfg, &track, &file_path).await
+}
+
+#[tauri::command]
+async fn server_list_tracks(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<Vec<ServerTrackInfo>, String> {
+    let cfg = storage::load_config(&app)?;
+    server::list_tracks(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn delete_local_file(path: String) -> Result<(), String> {
+    let p = std::path::Path::new(&path);
+    if p.exists() {
+        tokio::fs::remove_file(p)
+            .await
+            .map_err(|e| format!("Failed to delete local file: {e}"))?;
+    }
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(SpotifyClientState::default())
+        .invoke_handler(tauri::generate_handler![
+            load_spotify_config,
+            save_spotify_config,
+            test_spotify_connection,
+            spotify_search,
+            spotify_import_from_url,
+            load_library,
+            save_library,
+            cache_cover,
+            get_cache_stats,
+            fetch_home_feed,
+            clear_cover_cache,
+            check_downloader_status,
+            download_track,
+            server_test_connection,
+            server_push_library,
+            server_pull_library,
+            server_upload_track,
+            server_list_tracks,
+            delete_local_file,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Mazzi");
+}
