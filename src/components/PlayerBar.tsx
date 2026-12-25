@@ -21,6 +21,7 @@ import {
   formatDurationSecs,
   formatQualityBadge,
   resolveAudioSrc,
+  resolveImageSrc,
 } from "../utils/format";
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { CoverImage } from "./CoverImage";
@@ -128,6 +129,131 @@ export function PlayerBar() {
     prefetchedForRef.current = null;
     setForceVpsFallback(false);
   }, [currentTrack?.id]);
+
+  // Windows Media Keys, Bluetooth headset controls & system overlay (MediaSession API)
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+
+    if (!currentTrack) {
+      ms.metadata = null;
+      ms.playbackState = "none";
+      return;
+    }
+
+    const coverSrc =
+      resolveImageSrc(currentTrack.localCoverPath, currentTrack.coverUrl) ??
+      currentTrack.coverUrl ??
+      null;
+
+    ms.metadata = new MediaMetadata({
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      album: currentTrack.album || "Mazzi",
+      artwork: coverSrc ? [{ src: coverSrc, sizes: "512x512" }] : [],
+    });
+  }, [
+    currentTrack?.id,
+    currentTrack?.title,
+    currentTrack?.artist,
+    currentTrack?.album,
+    currentTrack?.coverUrl,
+    currentTrack?.localCoverPath,
+  ]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = currentTrack
+      ? isPlaying
+        ? "playing"
+        : "paused"
+      : "none";
+  }, [currentTrack, isPlaying]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+
+    const safeSet = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null
+    ) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        // Unsupported action on this WebView version
+      }
+    };
+
+    safeSet("play", () => {
+      if (audioSrc) {
+        setIsPlaying(true);
+      } else {
+        togglePlayPause();
+      }
+    });
+    safeSet("pause", () => setIsPlaying(false));
+    safeSet("nexttrack", () => playNext());
+    safeSet("previoustrack", () => {
+      const el = audioRef.current;
+      if (el && audioSrc && el.currentTime > 3) {
+        el.currentTime = 0;
+        setCurrentTime(0);
+        if (!isPlaying) setIsPlaying(true);
+        return;
+      }
+      playPrevious();
+    });
+    safeSet("seekto", (details) => {
+      const el = audioRef.current;
+      if (!el || !audioSrc || typeof details.seekTime !== "number") return;
+      el.currentTime = details.seekTime;
+      setCurrentTime(details.seekTime);
+    });
+    safeSet("seekbackward", (details) => {
+      const el = audioRef.current;
+      if (!el || !audioSrc) return;
+      const offset = details.seekOffset ?? 10;
+      const next = Math.max(0, el.currentTime - offset);
+      el.currentTime = next;
+      setCurrentTime(next);
+    });
+    safeSet("seekforward", (details) => {
+      const el = audioRef.current;
+      if (!el || !audioSrc) return;
+      const offset = details.seekOffset ?? 10;
+      const next = Math.min(el.duration || Infinity, el.currentTime + offset);
+      el.currentTime = next;
+      setCurrentTime(next);
+    });
+
+    return () => {
+      safeSet("play", null);
+      safeSet("pause", null);
+      safeSet("nexttrack", null);
+      safeSet("previoustrack", null);
+      safeSet("seekto", null);
+      safeSet("seekbackward", null);
+      safeSet("seekforward", null);
+    };
+  }, [audioSrc, isPlaying, playNext, playPrevious, setIsPlaying, togglePlayPause]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    if (typeof ms.setPositionState !== "function") return;
+    const total = duration || (currentTrack ? currentTrack.durationMs / 1000 : 0);
+    if (!total || !Number.isFinite(total)) return;
+    try {
+      ms.setPositionState({
+        duration: total,
+        playbackRate: 1,
+        position: Math.max(0, Math.min(currentTime, total)),
+      });
+    } catch {
+      // Ignore transient invalid position states during track switch
+    }
+  }, [currentTrack, duration, currentTime]);
 
   useEffect(() => {
     if (!currentTrack || !isPlaying || repeat === "one" || shuffle) return;
