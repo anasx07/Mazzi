@@ -30,6 +30,23 @@ import { CoverImage } from "./CoverImage";
 
 type PanelTab = "now" | "queue" | "lyrics";
 
+const MIN_WIDTH = 312;
+const MAX_WIDTH = 540;
+const WIDTH_STORAGE_KEY = "mazzi:right-sidebar-width";
+
+function readInitialWidth(): number {
+  try {
+    const raw = localStorage.getItem(WIDTH_STORAGE_KEY);
+    const parsed = raw ? parseInt(raw, 10) : NaN;
+    if (Number.isFinite(parsed)) {
+      return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, parsed));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return MIN_WIDTH;
+}
+
 export function QueueDrawer() {
   const {
     queueOpen,
@@ -53,6 +70,8 @@ export function QueueDrawer() {
   } = useMazziStore();
 
   const [tab, setTab] = useState<PanelTab>("now");
+  const [panelWidth, setPanelWidth] = useState<number>(readInitialWidth);
+  const [isResizing, setIsResizing] = useState(false);
   const [liveFriends, setLiveFriends] = useState<UserProfileSummary[]>([]);
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
@@ -142,6 +161,44 @@ export function QueueDrawer() {
     : null;
   const ambientRgb = useDominantColor(activeCover);
 
+  useEffect(() => {
+    if (!isResizing) return;
+    const onMove = (e: MouseEvent) => {
+      const dynamicMax = Math.max(
+        MIN_WIDTH,
+        Math.min(MAX_WIDTH, Math.floor(window.innerWidth * 0.45))
+      );
+      const next = Math.min(
+        dynamicMax,
+        Math.max(MIN_WIDTH, window.innerWidth - e.clientX - 8)
+      );
+      setPanelWidth(next);
+    };
+    const onUp = () => {
+      setIsResizing(false);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [isResizing]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WIDTH_STORAGE_KEY, String(panelWidth));
+    } catch {
+      // ignore
+    }
+  }, [panelWidth]);
+
   if (!queueOpen) return null;
 
   const currentIdx = currentTrack
@@ -163,18 +220,36 @@ export function QueueDrawer() {
 
   return (
     <aside
-      className="w-[312px] shrink-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-all duration-200"
-      style={
-        (tab === "now" || tab === "lyrics") && currentTrack
-          ? {
-              background:
-                tab === "lyrics"
-                  ? `linear-gradient(180deg, rgba(${ambientRgb}, 0.34) 0%, rgba(${ambientRgb}, 0.14) 55%, #141210 100%)`
-                  : `linear-gradient(180deg, rgba(${ambientRgb}, 0.24) 0%, #141210 42%, #141210 100%)`,
-            }
-          : undefined
-      }
+      className={`relative shrink-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden ${
+        isResizing ? "" : "transition-colors duration-200"
+      }`}
+      style={{
+        width: `${panelWidth}px`,
+        background:
+          (tab === "now" || tab === "lyrics") && currentTrack
+            ? tab === "lyrics"
+              ? `linear-gradient(180deg, rgba(${ambientRgb}, 0.34) 0%, rgba(${ambientRgb}, 0.14) 55%, #141210 100%)`
+              : `linear-gradient(180deg, rgba(${ambientRgb}, 0.24) 0%, #141210 42%, #141210 100%)`
+            : undefined,
+      }}
     >
+      {/* Left-Edge Drag Resize Handle */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize right sidebar"
+        title="Drag to resize · Double-click to reset"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          setIsResizing(true);
+        }}
+        onDoubleClick={() => setPanelWidth(MIN_WIDTH)}
+        className={`absolute left-0 top-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
+          isResizing
+            ? "bg-[#F59E0B]/70"
+            : "bg-transparent hover:bg-[#F59E0B]/45"
+        }`}
+      />
       {/* Header with Clean Segmented Tab Switcher */}
       <div className="h-14 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-white/[0.06]">
         <div className="inline-flex items-center p-0.5 rounded-lg bg-white/[0.06]">
