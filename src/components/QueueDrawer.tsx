@@ -495,7 +495,7 @@ export function QueueDrawer() {
                           name: aboutArtist.name,
                         })
                       }
-                      className="relative w-full h-40 block overflow-hidden cursor-pointer group"
+                      className="relative w-full h-56 block overflow-hidden cursor-pointer group"
                     >
                       <img
                         src={aboutArtist.pictureUrl}
