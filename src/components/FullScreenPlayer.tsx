@@ -1,0 +1,351 @@
+import {
+  Heart,
+  Loader2,
+  Mic2,
+  Minimize2,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useMazziStore } from "../store/useMazziStore";
+import { useDominantColor } from "../utils/dominantColor";
+import { formatDurationSecs, resolveImageSrc } from "../utils/format";
+import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
+import { CoverImage } from "./CoverImage";
+
+export function FullScreenPlayer() {
+  const {
+    currentTrack,
+    isPlaying,
+    togglePlayPause,
+    playNext,
+    playPrevious,
+    shuffle,
+    repeat,
+    toggleShuffle,
+    cycleRepeat,
+    library,
+    toggleLikeTrack,
+    openArtist,
+  } = useMazziStore();
+
+  const [open, setOpen] = useState(false);
+  const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const activeLineRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const onToggle = () => setOpen((v) => !v);
+    const onOpen = () => setOpen(true);
+    const onClose = () => setOpen(false);
+    const onTime = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail;
+      if (typeof detail === "number") setCurrentTime(detail);
+    };
+    const onDuration = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail;
+      if (typeof detail === "number") setDuration(detail);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("mazzi:toggle-fullscreen", onToggle);
+    window.addEventListener("mazzi:open-fullscreen", onOpen);
+    window.addEventListener("mazzi:close-fullscreen", onClose);
+    window.addEventListener("mazzi:time-update", onTime);
+    window.addEventListener("mazzi:duration-update", onDuration);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mazzi:toggle-fullscreen", onToggle);
+      window.removeEventListener("mazzi:open-fullscreen", onOpen);
+      window.removeEventListener("mazzi:close-fullscreen", onClose);
+      window.removeEventListener("mazzi:time-update", onTime);
+      window.removeEventListener("mazzi:duration-update", onDuration);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open || !currentTrack) return;
+    let cancelled = false;
+    setLyricsLoading(true);
+    setLyrics(null);
+    void fetchLyrics({
+      id: currentTrack.id,
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      album: currentTrack.album,
+      durationMs: currentTrack.durationMs,
+    }).then((res) => {
+      if (!cancelled) {
+        setLyrics(res);
+        setLyricsLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, currentTrack?.id]);
+
+  const activeLyricIdx =
+    lyrics && lyrics.synced.length > 0
+      ? (() => {
+          let idx = -1;
+          for (let i = 0; i < lyrics.synced.length; i++) {
+            if (lyrics.synced[i].timeSec <= currentTime + 0.2) idx = i;
+            else break;
+          }
+          return idx;
+        })()
+      : -1;
+
+  useEffect(() => {
+    if (open && activeLineRef.current) {
+      activeLineRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [open, activeLyricIdx]);
+
+  const coverUrl = currentTrack
+    ? resolveImageSrc(currentTrack.localCoverPath, currentTrack.coverUrl) ??
+      currentTrack.coverUrl
+    : null;
+  const ambientRgb = useDominantColor(coverUrl);
+
+  if (!open || !currentTrack) return null;
+
+  const isLiked = library.savedTracks.some((t) => t.id === currentTrack.id);
+  const maxSec = duration || currentTrack.durationMs / 1000 || 1;
+  const pct = Math.min(100, Math.max(0, (currentTime / maxSec) * 100));
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex flex-col overflow-hidden text-white select-none"
+      style={{
+        background: `radial-gradient(circle at 22% 35%, rgba(${ambientRgb}, 0.55) 0%, rgba(${ambientRgb}, 0.22) 45%, #09090b 100%)`,
+      }}
+    >
+      {/* Blurred Ambient Artwork Backdrop */}
+      {coverUrl && (
+        <div
+          className="pointer-events-none absolute inset-0 opacity-25 blur-3xl scale-110 bg-cover bg-center"
+          style={{ backgroundImage: `url(${coverUrl})` }}
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-black/45 to-black/80" />
+
+      {/* Top Bar */}
+      <div className="relative z-10 flex items-center justify-between px-8 pt-6 pb-2">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60">
+          <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse" />
+          <span>Now Playing · Full Screen</span>
+        </div>
+        <button
+          onClick={() => setOpen(false)}
+          title="Exit Full Screen (Esc)"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
+        >
+          <Minimize2 size={14} />
+          <span>Exit</span>
+          <X size={14} className="opacity-70" />
+        </button>
+      </div>
+
+      {/* Main Two-Column Cinema Content */}
+      <div className="relative z-10 flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(320px,440px)_1fr] gap-10 px-8 sm:px-14 py-6 items-center max-w-[1500px] w-full mx-auto">
+        {/* Left: Giant Cover + Track Info + Controls */}
+        <div className="flex flex-col items-center lg:items-start gap-6">
+          <CoverImage
+            localPath={currentTrack.localCoverPath}
+            remoteUrl={currentTrack.coverUrl}
+            alt={currentTrack.title}
+            className="w-64 h-64 sm:w-80 sm:h-80 lg:w-[360px] lg:h-[360px] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/15 object-cover"
+            iconSize={72}
+          />
+
+          <div className="w-full max-w-[360px] space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">
+                  {currentTrack.title}
+                </h1>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    void openArtist({
+                      id: currentTrack.artistId,
+                      name: currentTrack.artist,
+                    });
+                  }}
+                  className="text-base sm:text-lg font-semibold text-white/75 hover:text-white hover:underline truncate block max-w-full cursor-pointer mt-0.5"
+                >
+                  {currentTrack.artist}
+                </button>
+                {currentTrack.album && (
+                  <p className="text-xs text-white/45 truncate mt-0.5">
+                    {currentTrack.album}
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={() => void toggleLikeTrack(currentTrack)}
+                title={isLiked ? "Unlike" : "Like"}
+                className="p-2 text-white/70 hover:text-white cursor-pointer"
+              >
+                <Heart
+                  size={22}
+                  className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+                />
+              </button>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="space-y-1.5">
+              <input
+                type="range"
+                min={0}
+                max={maxSec}
+                step={0.5}
+                value={currentTime}
+                style={{ "--progress": `${pct}%` } as React.CSSProperties}
+                onChange={(e) => {
+                  const sec = Number(e.target.value);
+                  setCurrentTime(sec);
+                  window.dispatchEvent(
+                    new CustomEvent("mazzi:seek-to", { detail: sec })
+                  );
+                }}
+                className="mazzi-slider w-full"
+              />
+              <div className="flex justify-between text-[11px] font-mono text-white/55 tabular-nums">
+                <span>{formatDurationSecs(currentTime)}</span>
+                <span>{formatDurationSecs(maxSec)}</span>
+              </div>
+            </div>
+
+            {/* Transport Controls */}
+            <div className="flex items-center justify-between px-2">
+              <button
+                onClick={toggleShuffle}
+                className={`p-2 cursor-pointer transition-colors ${
+                  shuffle ? "text-[#1DB954]" : "text-white/60 hover:text-white"
+                }`}
+              >
+                <Shuffle size={18} />
+              </button>
+              <button
+                onClick={playPrevious}
+                className="p-2 text-white/80 hover:text-white cursor-pointer"
+              >
+                <SkipBack size={24} className="fill-current" />
+              </button>
+              <button
+                onClick={togglePlayPause}
+                className="w-14 h-14 rounded-full bg-white hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-2xl transition-transform cursor-pointer"
+              >
+                {isPlaying ? (
+                  <Pause size={24} className="fill-black" />
+                ) : (
+                  <Play size={24} className="fill-black ml-0.5" />
+                )}
+              </button>
+              <button
+                onClick={playNext}
+                className="p-2 text-white/80 hover:text-white cursor-pointer"
+              >
+                <SkipForward size={24} className="fill-current" />
+              </button>
+              <button
+                onClick={cycleRepeat}
+                className={`p-2 cursor-pointer transition-colors ${
+                  repeat !== "off"
+                    ? "text-[#1DB954]"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                {repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Giant Cinema Synced Lyrics */}
+        <div
+          className="h-full max-h-[76vh] overflow-y-auto px-4 sm:px-8 py-6"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%)",
+          }}
+        >
+          {lyricsLoading ? (
+            <div className="h-full flex flex-col items-center justify-center gap-3 text-white/70">
+              <Loader2 size={28} className="animate-spin text-[#1DB954]" />
+              <span className="text-sm font-medium">
+                Loading synced lyrics...
+              </span>
+            </div>
+          ) : lyrics?.instrumental ? (
+            <div className="h-full flex flex-col items-center justify-center gap-3 text-white/60">
+              <Mic2 size={44} className="opacity-50" />
+              <span className="text-xl font-bold text-white">
+                Instrumental Track
+              </span>
+            </div>
+          ) : lyrics && lyrics.synced.length > 0 ? (
+            <div className="py-16 space-y-5">
+              {lyrics.synced.map((line, i) => {
+                const isActive = i === activeLyricIdx;
+                const isPast = i < activeLyricIdx;
+                return (
+                  <button
+                    key={`${line.timeSec}-${i}`}
+                    ref={isActive ? activeLineRef : null}
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("mazzi:seek-to", {
+                          detail: line.timeSec,
+                        })
+                      )
+                    }
+                    className={`block w-full text-left leading-tight outline-none transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? "text-white text-3xl sm:text-4xl font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_24px_rgba(255,255,255,0.32)]"
+                        : isPast
+                        ? "text-white/25 hover:text-white/70 text-xl sm:text-2xl font-bold"
+                        : "text-white/55 hover:text-white text-xl sm:text-2xl font-bold"
+                    }`}
+                  >
+                    {line.text}
+                  </button>
+                );
+              })}
+            </div>
+          ) : lyrics?.plain ? (
+            <div className="py-6 whitespace-pre-wrap text-xl sm:text-2xl leading-relaxed font-bold text-white/80">
+              {lyrics.plain}
+            </div>
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center gap-3 text-white/50 text-center">
+              <Mic2 size={44} className="opacity-40" />
+              <div className="text-lg font-bold text-white/75">
+                No lyrics found for &ldquo;{currentTrack.title}&rdquo;
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

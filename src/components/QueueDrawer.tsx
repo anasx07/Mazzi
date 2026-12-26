@@ -8,7 +8,6 @@ import {
   Loader2,
   Maximize2,
   Mic2,
-  Minimize2,
   Pause,
   Play,
   Radio,
@@ -53,7 +52,6 @@ export function QueueDrawer() {
   } = useMazziStore();
 
   const [tab, setTab] = useState<PanelTab>("now");
-  const [expanded, setExpanded] = useState(false);
   const [liveFriends, setLiveFriends] = useState<UserProfileSummary[]>([]);
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
@@ -156,9 +154,7 @@ export function QueueDrawer() {
 
   return (
     <aside
-      className={`${
-        expanded && tab === "lyrics" ? "w-[480px]" : "w-[312px]"
-      } shrink-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-all duration-200`}
+      className="w-[312px] shrink-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-all duration-200"
       style={
         (tab === "now" || tab === "lyrics") && currentTrack
           ? {
@@ -213,11 +209,13 @@ export function QueueDrawer() {
         <div className="flex items-center gap-1">
           {tab === "lyrics" && (
             <button
-              onClick={() => setExpanded((v) => !v)}
-              title={expanded ? "Compact lyrics" : "Expand cinema lyrics"}
+              onClick={() =>
+                window.dispatchEvent(new Event("mazzi:open-fullscreen"))
+              }
+              title="Open Full Screen Lyrics"
               className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 outline-none transition-colors cursor-pointer"
             >
-              {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              <Maximize2 size={14} />
             </button>
           )}
           <button
@@ -500,15 +498,9 @@ export function QueueDrawer() {
                     }
                     className={`block w-full text-left leading-snug outline-none transition-all duration-300 cursor-pointer ${
                       isActive
-                        ? expanded
-                          ? "text-white text-2xl font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_18px_rgba(255,255,255,0.28)]"
-                          : "text-white text-[18px] font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_14px_rgba(255,255,255,0.24)]"
+                        ? "text-white text-[18px] font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_14px_rgba(255,255,255,0.24)]"
                         : isPast
-                        ? expanded
-                          ? "text-white/25 hover:text-white/70 text-lg font-semibold"
-                          : "text-white/25 hover:text-white/70 text-[14px] font-semibold"
-                        : expanded
-                        ? "text-white/60 hover:text-white text-lg font-semibold"
+                        ? "text-white/25 hover:text-white/70 text-[14px] font-semibold"
                         : "text-white/60 hover:text-white text-[14px] font-semibold"
                     }`}
                   >
@@ -518,11 +510,7 @@ export function QueueDrawer() {
               })}
             </div>
           ) : lyrics?.plain ? (
-            <div
-              className={`py-4 whitespace-pre-wrap leading-relaxed font-medium text-white/80 ${
-                expanded ? "text-base" : "text-[14px]"
-              }`}
-            >
+            <div className="py-4 whitespace-pre-wrap leading-relaxed font-medium text-white/80 text-[14px]">
               {lyrics.plain}
             </div>
           ) : (

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { DownloadManager } from "./components/DownloadManager";
 import { EngineSetupDialog } from "./components/EngineSetupDialog";
+import { FullScreenPlayer } from "./components/FullScreenPlayer";
 import { PlayerBar } from "./components/PlayerBar";
 import { QueueDrawer } from "./components/QueueDrawer";
 import { Sidebar } from "./components/Sidebar";
@@ -185,6 +186,7 @@ export function App() {
       <UpdateBanner />
       <DownloadManager />
       <EngineSetupDialog />
+      <FullScreenPlayer />
       <TrackContextMenu />
       <TopBar />
       <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
