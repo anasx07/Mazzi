@@ -3,6 +3,7 @@ import {
   Download,
   HardDrive,
   Heart,
+  Infinity as InfinityIcon,
   Link2,
   ListMusic,
   Loader2,
@@ -38,11 +39,14 @@ export function PlayerBar() {
     isPlaying,
     shuffle,
     repeat,
+    autoplayEnabled,
     volume,
     library,
     togglePlayPause,
     toggleShuffle,
     cycleRepeat,
+    toggleAutoplay,
+    recordTasteEvent,
     setVolume,
     playNext,
     playPrevious,
@@ -327,6 +331,9 @@ export function PlayerBar() {
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
         onEnded={() => {
+          if (currentTrack) {
+            recordTasteEvent(currentTrack, "complete");
+          }
           if (repeat === "one") {
             const el = audioRef.current;
             if (el && audioSrc) {
@@ -541,7 +548,12 @@ export function PlayerBar() {
             )}
           </button>
           <button
-            onClick={playNext}
+            onClick={() => {
+              if (currentTrack && currentTime > 0 && currentTime < 15) {
+                recordTasteEvent(currentTrack, "skip");
+              }
+              playNext();
+            }}
             title="Next"
             className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
           >
@@ -558,6 +570,20 @@ export function PlayerBar() {
           >
             {repeat === "one" ? <Repeat1 size={15} /> : <Repeat size={15} />}
             {repeat !== "off" && (
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+            )}
+          </button>
+          <button
+            onClick={toggleAutoplay}
+            title={`Radio Autoplay: ${autoplayEnabled ? "ON" : "OFF"}`}
+            className={`relative cursor-pointer transition-colors ${
+              autoplayEnabled
+                ? "text-[#1DB954]"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            <InfinityIcon size={15} />
+            {autoplayEnabled && (
               <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
             )}
           </button>

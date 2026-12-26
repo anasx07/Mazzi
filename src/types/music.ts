@@ -163,6 +163,26 @@ export interface HomeFeed {
   topAlbums: SpotifyAlbumSummary[];
 }
 
+export interface SeedArtistInfo {
+  id: string;
+  name: string;
+  score: number;
+}
+
+export interface ForYouFeed {
+  seedArtists: SeedArtistInfo[];
+  tracks: TrackMetadata[];
+  generatedAt: number;
+}
+
+export type TasteEventType =
+  | "play"
+  | "complete"
+  | "skip"
+  | "like"
+  | "unlike"
+  | "playlist_add";
+
 export type ActiveView =
   | "home"
   | "search"

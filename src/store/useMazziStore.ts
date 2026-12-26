@@ -8,6 +8,7 @@ import type {
   CacheStats,
   DownloaderStatus,
   DownloadProgress,
+  ForYouFeed,
   HomeFeed,
   LibraryState,
   MetadataSource,
@@ -18,6 +19,7 @@ import type {
   ServerTrackInfo,
   ServerUploadResult,
   SpotifyConfig,
+  TasteEventType,
   TrackMetadata,
 } from "../types/music";
 
@@ -121,6 +123,16 @@ interface MazziStore {
   uploadTrackToServer: (track: TrackMetadata, filePath: string) => Promise<ServerUploadResult | null>;
   prepareTrackForVpsStream: (track: TrackMetadata) => Promise<void>;
 
+  // Taste Engine & Radio (VPS SQLite)
+  recentTracks: TrackMetadata[];
+  forYouFeed: ForYouFeed;
+  autoplayEnabled: boolean;
+  isLoadingRadio: boolean;
+  recordTasteEvent: (track: TrackMetadata, event: TasteEventType) => void;
+  loadTasteFeeds: () => Promise<void>;
+  toggleAutoplay: () => void;
+  triggerAutoplayRadio: (seedTrack: TrackMetadata) => Promise<void>;
+
   // Player
   currentTrack: TrackMetadata | null;
   queue: TrackMetadata[];
@@ -157,6 +169,7 @@ interface PersistedPlayerState {
   volume: number;
   shuffle: boolean;
   repeat: RepeatMode;
+  autoplayEnabled: boolean;
   lastTrack: TrackMetadata | null;
 }
 
@@ -165,6 +178,7 @@ function loadPlayerState(): PersistedPlayerState {
     volume: 0.8,
     shuffle: false,
     repeat: "off",
+    autoplayEnabled: true,
     lastTrack: null,
   };
   try {
@@ -181,11 +195,15 @@ function loadPlayerState(): PersistedPlayerState {
       parsed.repeat === "all" || parsed.repeat === "one" || parsed.repeat === "off"
         ? parsed.repeat
         : defaults.repeat;
+    const autoplayEnabled =
+      typeof parsed.autoplayEnabled === "boolean"
+        ? parsed.autoplayEnabled
+        : defaults.autoplayEnabled;
     const lastTrack =
       parsed.lastTrack && typeof parsed.lastTrack.id === "string"
         ? parsed.lastTrack
         : null;
-    return { volume, shuffle, repeat, lastTrack };
+    return { volume, shuffle, repeat, autoplayEnabled, lastTrack };
   } catch {
     return defaults;
   }
@@ -545,6 +563,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     if (get().currentTrack?.id === track.id) {
       set({ currentTrack: { ...track, isLiked: !exists } });
     }
+    get().recordTasteEvent(track, exists ? "unlike" : "like");
     get().showToast(exists ? "Removed from Liked Songs" : "Added to Liked Songs");
   },
 
@@ -697,6 +716,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       };
     });
     await get().persistLibrary({ ...current, playlists: nextPlaylists });
+    get().recordTasteEvent(track, "playlist_add");
     get().showToast(`Added "${track.title}" to "${target.name}"`);
   },
 
@@ -947,6 +967,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       });
       set({ serverHealth: health, serverConnected: true, serverError: null });
       void get().refreshServerTracks();
+      void get().loadTasteFeeds();
       return true;
     } catch (e) {
       set({
@@ -1138,6 +1159,89 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
   },
 
+  recentTracks: [],
+  forYouFeed: { seedArtists: [], tracks: [], generatedAt: 0 },
+  autoplayEnabled: initialPlayer.autoplayEnabled,
+  isLoadingRadio: false,
+
+  recordTasteEvent: (track, event) => {
+    const { config, serverConnected } = get();
+    if (!config.serverUrl?.trim() || !serverConnected) return;
+    void invoke("server_record_taste_event", { track, event })
+      .then(() => {
+        if (event === "play") {
+          set((state) => {
+            const next = [
+              track,
+              ...state.recentTracks.filter((t) => t.id !== track.id),
+            ].slice(0, 20);
+            return { recentTracks: next };
+          });
+        }
+      })
+      .catch(() => {
+        // Silent background telemetry
+      });
+  },
+
+  loadTasteFeeds: async () => {
+    const { config } = get();
+    if (!config.serverUrl?.trim()) return;
+    try {
+      const [recent, forYou] = await Promise.all([
+        invoke<TrackMetadata[]>("server_fetch_recent", { limit: 20 }).catch(
+          () => []
+        ),
+        invoke<ForYouFeed>("server_fetch_for_you", { limit: 20 }).catch(() => ({
+          seedArtists: [],
+          tracks: [],
+          generatedAt: 0,
+        })),
+      ]);
+      set({ recentTracks: recent, forYouFeed: forYou });
+    } catch {
+      // Non-fatal
+    }
+  },
+
+  toggleAutoplay: () => {
+    const autoplayEnabled = !get().autoplayEnabled;
+    set({ autoplayEnabled });
+    savePlayerState({
+      volume: get().volume,
+      shuffle: get().shuffle,
+      repeat: get().repeat,
+      autoplayEnabled,
+      lastTrack: get().currentTrack,
+    });
+    get().showToast(autoplayEnabled ? "Radio Autoplay ON" : "Radio Autoplay OFF");
+  },
+
+  triggerAutoplayRadio: async (seedTrack) => {
+    const { config, serverConnected, isLoadingRadio, queue } = get();
+    if (!config.serverUrl?.trim() || !serverConnected || isLoadingRadio) return;
+    set({ isLoadingRadio: true });
+    try {
+      const exclude = queue.map((t) => t.id).slice(-40);
+      const radioTracks = await invoke<TrackMetadata[]>("server_fetch_radio", {
+        artistId: seedTrack.artistId ?? null,
+        artistName: seedTrack.artist,
+        exclude,
+        limit: 10,
+      });
+      if (radioTracks.length > 0) {
+        const nextQueue = [...queue, ...radioTracks];
+        set({ isLoadingRadio: false });
+        get().playTrack(radioTracks[0], nextQueue);
+        get().showToast(`Radio · Playing similar to ${seedTrack.artist}`);
+      } else {
+        set({ isLoadingRadio: false, isPlaying: false });
+      }
+    } catch {
+      set({ isLoadingRadio: false, isPlaying: false });
+    }
+  },
+
   currentTrack: initialPlayer.lastTrack,
   queue: initialPlayer.lastTrack ? [initialPlayer.lastTrack] : [],
   queueOpen: false,
@@ -1167,8 +1271,10 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       volume: get().volume,
       shuffle: get().shuffle,
       repeat: get().repeat,
+      autoplayEnabled: get().autoplayEnabled,
       lastTrack: track,
     });
+    get().recordTasteEvent(track, "play");
 
     if (!hasLocal && !onVps) {
       if (hasServer) {
@@ -1203,6 +1309,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       volume: get().volume,
       shuffle,
       repeat: get().repeat,
+      autoplayEnabled: get().autoplayEnabled,
       lastTrack: get().currentTrack,
     });
   },
@@ -1216,6 +1323,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       volume: get().volume,
       shuffle: get().shuffle,
       repeat,
+      autoplayEnabled: get().autoplayEnabled,
       lastTrack: get().currentTrack,
     });
   },
@@ -1227,12 +1335,22 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       volume,
       shuffle: get().shuffle,
       repeat: get().repeat,
+      autoplayEnabled: get().autoplayEnabled,
       lastTrack: get().currentTrack,
     });
   },
 
   playNext: () => {
-    const { queue, currentTrack, shuffle, repeat, serverTracks, config } = get();
+    const {
+      queue,
+      currentTrack,
+      shuffle,
+      repeat,
+      serverTracks,
+      config,
+      autoplayEnabled,
+      serverConnected,
+    } = get();
     if (!queue.length || !currentTrack) return;
     const hasServer = Boolean(config.serverUrl?.trim());
     const playable = hasServer
@@ -1271,6 +1389,8 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       }
     } else if (idx === -1 && list.length > 0) {
       get().playTrack(list[0], queue);
+    } else if (autoplayEnabled && hasServer && serverConnected) {
+      void get().triggerAutoplayRadio(currentTrack);
     } else {
       set({ isPlaying: false });
     }
