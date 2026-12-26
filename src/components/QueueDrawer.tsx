@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
+  CheckCircle2,
   Cloud,
   Download,
   GripVertical,
@@ -9,11 +10,7 @@ import {
   Loader2,
   Maximize2,
   Mic2,
-  Pause,
-  Play,
   Radio,
-  SkipBack,
-  SkipForward,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -55,10 +52,6 @@ export function QueueDrawer() {
     setQueueOpen,
     currentTrack,
     queue,
-    isPlaying,
-    togglePlayPause,
-    playNext,
-    playPrevious,
     playTrack,
     openArtist,
     openUserProfile,
@@ -66,9 +59,9 @@ export function QueueDrawer() {
     reorderUpNext,
     toggleLikeTrack,
     downloadTrack,
+    downloads,
     library,
     serverTracks,
-    preparingStreamId,
     config,
     showToast,
   } = useMazziStore();
@@ -257,8 +250,12 @@ export function QueueDrawer() {
     : false;
   const serverTrack = currentTrack ? serverTracks[currentTrack.id] : undefined;
   const isLocal = Boolean(currentTrack?.localAudioPath);
-  const isLoadingStream = Boolean(
-    currentTrack && preparingStreamId === currentTrack.id
+  const currentDl = currentTrack ? downloads[currentTrack.id] : undefined;
+  const isCurrentDlBusy = Boolean(
+    currentDl &&
+      (currentDl.status === "searching" ||
+        currentDl.status === "downloading" ||
+        currentDl.status === "processing")
   );
 
   return (
@@ -391,7 +388,34 @@ export function QueueDrawer() {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center shrink-0">
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {isLocal ? (
+                    <span
+                      title="Downloaded locally"
+                      className="p-1.5 text-accent inline-flex items-center justify-center"
+                    >
+                      <CheckCircle2 size={17} />
+                    </span>
+                  ) : (
+                    <button
+                      disabled={isCurrentDlBusy}
+                      onClick={() => void downloadTrack(currentTrack, true)}
+                      title={
+                        isCurrentDlBusy
+                          ? currentDl?.status === "downloading"
+                            ? `Downloading ${Math.round(currentDl.percent)}%`
+                            : "Downloading..."
+                          : "Download for offline playback"
+                      }
+                      className="p-1.5 text-zinc-400 hover:text-accent cursor-pointer transition-colors disabled:opacity-75"
+                    >
+                      {isCurrentDlBusy ? (
+                        <Loader2 size={17} className="animate-spin text-accent" />
+                      ) : (
+                        <Download size={17} />
+                      )}
+                    </button>
+                  )}
                   <AddToPlaylistMenu track={currentTrack} iconSize={17} />
                   <button
                     onClick={() => void toggleLikeTrack(currentTrack)}
@@ -459,48 +483,6 @@ export function QueueDrawer() {
                   </span>
                 )}
               </div>
-
-              {/* Compact Transport Card (inspired by Design #2) */}
-              <div className="rounded-xl bg-white/[0.05] ring-1 ring-white/[0.06] p-3.5 flex items-center justify-center gap-5">
-                <button
-                  onClick={playPrevious}
-                  title="Previous"
-                  className="text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                >
-                  <SkipBack size={18} className="fill-current" />
-                </button>
-                <button
-                  onClick={togglePlayPause}
-                  title="Play / Pause"
-                  className="w-11 h-11 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all cursor-pointer"
-                >
-                  {isLoadingStream ? (
-                    <Loader2 size={18} className="animate-spin text-black" />
-                  ) : isPlaying ? (
-                    <Pause size={18} className="fill-black" />
-                  ) : (
-                    <Play size={18} className="fill-black ml-0.5" />
-                  )}
-                </button>
-                <button
-                  onClick={playNext}
-                  title="Next"
-                  className="text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                >
-                  <SkipForward size={18} className="fill-current" />
-                </button>
-              </div>
-
-              {/* Save Offline Button when not local */}
-              {!isLocal && (
-                <button
-                  onClick={() => void downloadTrack(currentTrack, true)}
-                  className="w-full py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <Download size={14} className="text-accent" />
-                  Download
-                </button>
-              )}
 
               {/* About the Artist Card (Spotify-style) */}
               {aboutArtist && (

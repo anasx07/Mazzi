@@ -1,4 +1,5 @@
 import {
+  CheckCircle2,
   Cloud,
   Download,
   HardDrive,
@@ -523,56 +524,53 @@ export function PlayerBar() {
                         </span>
                       );
                     })()}
-                    <button
-                      onClick={() => void downloadTrack(currentTrack, true)}
-                      title="Keep an offline copy on PC"
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 hover:bg-white/15 cursor-pointer"
-                    >
-                      <Download size={10} /> Save
-                    </button>
                   </>
                 ) : isPreparingStream ? (
                   <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">
                     <Loader2 size={10} className="animate-spin" /> Preparing
                     stream...
                   </span>
-                ) : (
-                  <>
-                    {(() => {
-                      const dl = downloads[currentTrack.id];
-                      const busy =
-                        dl &&
-                        (dl.status === "searching" ||
-                          dl.status === "downloading" ||
-                          dl.status === "processing");
-                      return (
-                        <button
-                          disabled={Boolean(busy)}
-                          onClick={() => void downloadTrack(currentTrack, true)}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/15 text-accent hover:bg-accent hover:text-black cursor-pointer transition-colors disabled:opacity-75"
-                        >
-                          {busy ? (
-                            <>
-                              <Loader2 size={10} className="animate-spin" />
-                              {dl.status === "downloading"
-                                ? `${Math.round(dl.percent)}%`
-                                : dl.status === "processing"
-                                ? "Converting..."
-                                : "..."}
-                            </>
-                          ) : (
-                            <>
-                              <Download size={10} /> Download
-                            </>
-                          )}
-                        </button>
-                      );
-                    })()}
-                  </>
-                )}
+                ) : null}
               </div>
             </div>
             <div className="flex items-center gap-0.5 shrink-0">
+              {currentTrack.localAudioPath ? (
+                <span
+                  title="Downloaded locally"
+                  className="p-1.5 text-accent inline-flex items-center justify-center"
+                >
+                  <CheckCircle2 size={17} />
+                </span>
+              ) : (
+                (() => {
+                  const dl = downloads[currentTrack.id];
+                  const busy =
+                    dl &&
+                    (dl.status === "searching" ||
+                      dl.status === "downloading" ||
+                      dl.status === "processing");
+                  return (
+                    <button
+                      disabled={Boolean(busy)}
+                      onClick={() => void downloadTrack(currentTrack, true)}
+                      title={
+                        busy
+                          ? dl.status === "downloading"
+                            ? `Downloading ${Math.round(dl.percent)}%`
+                            : "Downloading..."
+                          : "Download for offline playback"
+                      }
+                      className="p-1.5 text-zinc-400 hover:text-accent cursor-pointer transition-colors disabled:opacity-75"
+                    >
+                      {busy ? (
+                        <Loader2 size={17} className="animate-spin text-accent" />
+                      ) : (
+                        <Download size={17} />
+                      )}
+                    </button>
+                  );
+                })()
+              )}
               <AddToPlaylistMenu track={currentTrack} iconSize={17} />
               <button
                 onClick={() => void toggleLikeTrack(currentTrack)}
