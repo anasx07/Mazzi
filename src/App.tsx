@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
 import { DownloadManager } from "./components/DownloadManager";
 import { EngineSetupDialog } from "./components/EngineSetupDialog";
@@ -34,6 +35,8 @@ export function App() {
     playNext,
     playPrevious,
     setVolume,
+    queueOpen,
+    toggleQueue,
     toast,
   } = useMazziStore();
   const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
@@ -189,12 +192,25 @@ export function App() {
       <FullScreenPlayer />
       <TrackContextMenu />
       <TopBar />
-      <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
+      <div className="relative flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />
         <main className="flex-1 min-w-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">{renderView()}</div>
         </main>
         <QueueDrawer />
+        <button
+          type="button"
+          onClick={toggleQueue}
+          title={queueOpen ? "Hide Now Playing view" : "Show Now Playing view"}
+          aria-label={queueOpen ? "Hide Now Playing view" : "Show Now Playing view"}
+          className={`group/peek fixed right-0 top-1/2 -translate-y-1/2 z-30 h-16 w-4 hover:w-6 rounded-l-lg flex items-center justify-center transition-all duration-150 cursor-pointer ${
+            queueOpen
+              ? "bg-transparent hover:bg-[#1B1815]/95 text-transparent hover:text-white"
+              : "bg-[#1B1815]/85 hover:bg-[#26221D] ring-1 ring-white/10 text-zinc-400 hover:text-[#F59E0B]"
+          }`}
+        >
+          {queueOpen ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </button>
       </div>
       <PlayerBar />
 
