@@ -1,10 +1,46 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 
 use crate::models::{DownloadProgress, DownloaderStatus, SpotifyConfig, TrackMetadata};
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineInstallProgress {
+    pub engine: String, // "yt-dlp" | "ffmpeg"
+    pub status: String, // "downloading" | "extracting" | "done" | "error"
+    pub percent: f32,
+    pub downloaded_bytes: u64,
+    pub total_bytes: u64,
+    pub message: String,
+}
+
+pub fn managed_bin_dir(app: &AppHandle) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("bin")
+}
+
+pub fn managed_ytdlp_path(app: &AppHandle) -> PathBuf {
+    let name = if cfg!(target_os = "windows") {
+        "yt-dlp.exe"
+    } else {
+        "yt-dlp"
+    };
+    managed_bin_dir(app).join(name)
+}
+
+pub fn managed_ffmpeg_path(app: &AppHandle) -> PathBuf {
+    let name = if cfg!(target_os = "windows") {
+        "ffmpeg.exe"
+    } else {
+        "ffmpeg"
+    };
+    managed_bin_dir(app).join(name)
+}
 
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -65,7 +101,22 @@ async fn probe_command(program: &str, args: &[&str]) -> Option<String> {
 }
 
 /// Returns (program, prefix_args, display_label, version)
-async fn detect_yt_dlp() -> Option<(String, Vec<String>, String, String)> {
+async fn detect_yt_dlp(app: &AppHandle) -> Option<(String, Vec<String>, String, String)> {
+    // Priority 1: Managed self-contained binary in app_data_dir/bin/
+    let managed = managed_ytdlp_path(app);
+    if managed.exists() {
+        let managed_str = managed.to_string_lossy().to_string();
+        if let Some(version) = probe_command(&managed_str, &["--version"]).await {
+            return Some((
+                managed_str,
+                vec![],
+                "Managed yt-dlp (built-in)".to_string(),
+                version,
+            ));
+        }
+    }
+
+    // Priority 2: System yt-dlp / Python module fallback
     let candidates: Vec<(&str, Vec<&str>, &str)> = vec![
         ("yt-dlp", vec![], "yt-dlp"),
         ("py", vec!["-m", "yt_dlp"], "py -m yt_dlp"),
@@ -88,20 +139,26 @@ async fn detect_yt_dlp() -> Option<(String, Vec<String>, String, String)> {
     None
 }
 
-async fn detect_ffmpeg() -> Option<String> {
+async fn detect_ffmpeg(app: &AppHandle) -> Option<(String, String)> {
+    // Priority 1: Managed self-contained binary in app_data_dir/bin/
+    let managed = managed_ffmpeg_path(app);
+    if managed.exists() {
+        let managed_str = managed.to_string_lossy().to_string();
+        if let Some(ver) = probe_command(&managed_str, &["-version"]).await {
+            let short = ver.split_whitespace().nth(2).unwrap_or(&ver).to_string();
+            return Some((managed_str, format!("{short} (built-in)")));
+        }
+    }
+
+    // Priority 2: System FFmpeg on PATH
     let ver = probe_command("ffmpeg", &["-version"]).await?;
-    // Shorten "ffmpeg version 7.1.1-essentials_build... Copyright ..." to "7.1.1-essentials_build..."
-    let short = ver
-        .split_whitespace()
-        .nth(2)
-        .unwrap_or(&ver)
-        .to_string();
-    Some(short)
+    let short = ver.split_whitespace().nth(2).unwrap_or(&ver).to_string();
+    Some(("ffmpeg".to_string(), short))
 }
 
 pub async fn check_status(app: &AppHandle, cfg: &SpotifyConfig) -> DownloaderStatus {
-    let yt = detect_yt_dlp().await;
-    let ff = detect_ffmpeg().await;
+    let yt = detect_yt_dlp(app).await;
+    let ff = detect_ffmpeg(app).await;
     let def_dir = default_download_dir(app);
     let active_dir = resolve_download_dir(app, cfg);
 
@@ -110,10 +167,261 @@ pub async fn check_status(app: &AppHandle, cfg: &SpotifyConfig) -> DownloaderSta
         yt_dlp_command: yt.as_ref().map(|(_, _, label, _)| label.clone()),
         yt_dlp_version: yt.as_ref().map(|(_, _, _, ver)| ver.clone()),
         ffmpeg_available: ff.is_some(),
-        ffmpeg_version: ff,
+        ffmpeg_version: ff.map(|(_, ver)| ver),
         default_download_dir: def_dir.to_string_lossy().to_string(),
         active_download_dir: active_dir.to_string_lossy().to_string(),
     }
+}
+
+fn emit_engine_progress(app: &AppHandle, payload: EngineInstallProgress) {
+    let _ = app.emit("engine-install-progress", payload);
+}
+
+async fn download_url_to_file(
+    app: &AppHandle,
+    http: &reqwest::Client,
+    engine: &str,
+    url: &str,
+    dest: &Path,
+) -> Result<(), String> {
+    if let Some(parent) = dest.parent() {
+        tokio::fs::create_dir_all(parent)
+            .await
+            .map_err(|e| format!("Failed to create bin dir: {e}"))?;
+    }
+
+    emit_engine_progress(
+        app,
+        EngineInstallProgress {
+            engine: engine.to_string(),
+            status: "downloading".to_string(),
+            percent: 0.0,
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            message: format!("Connecting to download {engine}..."),
+        },
+    );
+
+    let mut resp = http
+        .get(url)
+        .header("User-Agent", "Mazzi-Desktop")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to download {engine}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Download failed for {engine} (HTTP {})", resp.status()));
+    }
+
+    let total = resp.content_length().unwrap_or(0);
+    let mut file = tokio::fs::File::create(dest)
+        .await
+        .map_err(|e| format!("Failed to create temp file: {e}"))?;
+    let mut downloaded: u64 = 0;
+    let mut last_pct: i32 = -1;
+
+    while let Some(chunk) = resp
+        .chunk()
+        .await
+        .map_err(|e| format!("Download interrupted for {engine}: {e}"))?
+    {
+        file.write_all(&chunk)
+            .await
+            .map_err(|e| format!("Write error for {engine}: {e}"))?;
+        downloaded += chunk.len() as u64;
+        if total > 0 {
+            let pct = ((downloaded as f64 / total as f64) * 100.0).clamp(0.0, 100.0) as f32;
+            let pct_i = pct as i32;
+            if pct_i != last_pct {
+                last_pct = pct_i;
+                emit_engine_progress(
+                    app,
+                    EngineInstallProgress {
+                        engine: engine.to_string(),
+                        status: "downloading".to_string(),
+                        percent: pct,
+                        downloaded_bytes: downloaded,
+                        total_bytes: total,
+                        message: format!("Downloading {engine}..."),
+                    },
+                );
+            }
+        }
+    }
+
+    file.flush()
+        .await
+        .map_err(|e| format!("Failed to flush {engine}: {e}"))?;
+    drop(file);
+    Ok(())
+}
+
+pub async fn install_ytdlp(app: &AppHandle, http: &reqwest::Client) -> Result<(), String> {
+    let url = if cfg!(target_os = "windows") {
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+    } else if cfg!(target_os = "macos") {
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos"
+    } else {
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+    };
+    let final_path = managed_ytdlp_path(app);
+    let tmp_path = managed_bin_dir(app).join(".yt-dlp.tmp");
+
+    if let Err(e) = download_url_to_file(app, http, "yt-dlp", url, &tmp_path).await {
+        let _ = tokio::fs::remove_file(&tmp_path).await;
+        emit_engine_progress(
+            app,
+            EngineInstallProgress {
+                engine: "yt-dlp".to_string(),
+                status: "error".to_string(),
+                percent: 0.0,
+                downloaded_bytes: 0,
+                total_bytes: 0,
+                message: e.clone(),
+            },
+        );
+        return Err(e);
+    }
+
+    tokio::fs::rename(&tmp_path, &final_path).await.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp_path);
+        format!("Failed to finalize yt-dlp binary: {e}")
+    })?;
+
+    emit_engine_progress(
+        app,
+        EngineInstallProgress {
+            engine: "yt-dlp".to_string(),
+            status: "done".to_string(),
+            percent: 100.0,
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            message: "Ready".to_string(),
+        },
+    );
+    Ok(())
+}
+
+pub async fn install_ffmpeg(app: &AppHandle, http: &reqwest::Client) -> Result<(), String> {
+    if !cfg!(target_os = "windows") {
+        return Err("Automatic FFmpeg installer is currently supported on Windows only.".to_string());
+    }
+
+    let url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
+    let bin_dir = managed_bin_dir(app);
+    let zip_path = bin_dir.join(".ffmpeg.tmp.zip");
+    let final_path = managed_ffmpeg_path(app);
+
+    if let Err(e) = download_url_to_file(app, http, "ffmpeg", url, &zip_path).await {
+        let _ = tokio::fs::remove_file(&zip_path).await;
+        emit_engine_progress(
+            app,
+            EngineInstallProgress {
+                engine: "ffmpeg".to_string(),
+                status: "error".to_string(),
+                percent: 0.0,
+                downloaded_bytes: 0,
+                total_bytes: 0,
+                message: e.clone(),
+            },
+        );
+        return Err(e);
+    }
+
+    emit_engine_progress(
+        app,
+        EngineInstallProgress {
+            engine: "ffmpeg".to_string(),
+            status: "extracting".to_string(),
+            percent: 99.0,
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            message: "Extracting ffmpeg.exe...".to_string(),
+        },
+    );
+
+    // Extract ONLY ffmpeg.exe using built-in Windows .NET ZipFile (zero extra crates, fast).
+    let ps_script = format!(
+        "Add-Type -AssemblyName System.IO.Compression.FileSystem; \
+         $zip = [System.IO.Compression.ZipFile]::OpenRead('{}'); \
+         try {{ \
+           $entry = $zip.Entries | Where-Object {{ $_.FullName -like '*/bin/ffmpeg.exe' }} | Select-Object -First 1; \
+           if (-not $entry) {{ throw 'ffmpeg.exe not found in archive' }}; \
+           [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, '{}', $true); \
+         }} finally {{ $zip.Dispose() }}",
+        zip_path.to_string_lossy().replace('\'', "''"),
+        final_path.to_string_lossy().replace('\'', "''"),
+    );
+
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    apply_no_window(&mut cmd);
+
+    let output = cmd
+        .output()
+        .await
+        .map_err(|e| format!("Failed to extract ffmpeg.exe: {e}"))?;
+    let _ = tokio::fs::remove_file(&zip_path).await;
+
+    if !output.status.success() || !final_path.exists() {
+        let err_msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let msg = if err_msg.is_empty() {
+            "Failed to extract ffmpeg.exe".to_string()
+        } else {
+            err_msg
+        };
+        emit_engine_progress(
+            app,
+            EngineInstallProgress {
+                engine: "ffmpeg".to_string(),
+                status: "error".to_string(),
+                percent: 0.0,
+                downloaded_bytes: 0,
+                total_bytes: 0,
+                message: msg.clone(),
+            },
+        );
+        return Err(msg);
+    }
+
+    emit_engine_progress(
+        app,
+        EngineInstallProgress {
+            engine: "ffmpeg".to_string(),
+            status: "done".to_string(),
+            percent: 100.0,
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            message: "Ready".to_string(),
+        },
+    );
+    Ok(())
+}
+
+pub async fn update_ytdlp(app: &AppHandle) -> Result<String, String> {
+    let managed = managed_ytdlp_path(app);
+    if !managed.exists() {
+        return Err("Managed yt-dlp binary not installed yet.".to_string());
+    }
+    let mut cmd = Command::new(managed);
+    cmd.arg("-U").stdout(Stdio::piped()).stderr(Stdio::piped());
+    apply_no_window(&mut cmd);
+
+    let output = cmd
+        .output()
+        .await
+        .map_err(|e| format!("Failed to run yt-dlp -U: {e}"))?;
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    if !output.status.success() {
+        return Err(if !stderr.is_empty() { stderr } else { stdout });
+    }
+    Ok(if !stdout.is_empty() {
+        stdout
+    } else {
+        "yt-dlp is up to date".to_string()
+    })
 }
 
 fn sanitize_filename(input: &str) -> String {
@@ -180,16 +488,22 @@ pub async fn download_track(
 ) -> Result<String, String> {
     let (_preset_id, format, bitrate_kbps, label) = resolve_preset(quality);
 
-    let (program, prefix_args, _label, _ver) = detect_yt_dlp().await.ok_or_else(|| {
-        "yt-dlp was not found. Install it with: py -m pip install yt-dlp".to_string()
+    let (program, prefix_args, _label, _ver) = detect_yt_dlp(app).await.ok_or_else(|| {
+        "yt-dlp is not installed yet. Open Settings -> Downloader to install it automatically."
+            .to_string()
     })?;
 
-    if detect_ffmpeg().await.is_none() {
-        return Err(
-            "FFmpeg was not found on PATH. Install FFmpeg to convert downloaded audio."
-                .to_string(),
-        );
-    }
+    let (ffmpeg_path, _ff_ver) = detect_ffmpeg(app).await.ok_or_else(|| {
+        "FFmpeg is not installed yet. Open Settings -> Downloader to install it automatically."
+            .to_string()
+    })?;
+    let managed_ffmpeg_location = if Path::new(&ffmpeg_path).is_absolute() {
+        Path::new(&ffmpeg_path)
+            .parent()
+            .map(|p| p.to_string_lossy().to_string())
+    } else {
+        None
+    };
 
     let out_dir = resolve_download_dir(app, cfg);
     tokio::fs::create_dir_all(&out_dir)
@@ -264,6 +578,7 @@ pub async fn download_track(
         let format = format.to_string();
         let audio_quality_arg = audio_quality_arg.clone();
         let output_template = output_template.clone();
+        let managed_ffmpeg_location = managed_ffmpeg_location.clone();
         let app = app.clone();
         let track_id = track.id.clone();
         let converting_msg = format!("Converting to {label}...");
@@ -274,6 +589,9 @@ pub async fn download_track(
                 cmd.arg(arg);
             }
             cmd.arg(&query);
+            if let Some(ref ff_dir) = managed_ffmpeg_location {
+                cmd.args(["--ffmpeg-location", ff_dir]);
+            }
             if let Some(ref f) = filter {
                 cmd.args(["--match-filter", f, "--max-downloads", "1"]);
             }

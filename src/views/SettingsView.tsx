@@ -18,6 +18,7 @@ import {
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
+import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
 import { useUpdaterStore } from "../store/useUpdaterStore";
 import type { MetadataSource } from "../types/music";
@@ -83,6 +84,12 @@ export function SettingsView() {
     checkForUpdates,
     downloadAndInstall,
   } = useUpdaterStore();
+  const {
+    startInstall: startEngineInstall,
+    updateYtdlp,
+    isInstalling: engineInstalling,
+    isUpdatingYtdlp,
+  } = useEngineStore();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("all");
   const [clientId, setClientId] = useState(config.clientId);
@@ -612,17 +619,49 @@ export function SettingsView() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => void handleRecheckDeps()}
-              disabled={checkingDeps}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#242424] hover:bg-[#2e2e2e] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
-            >
-              <RefreshCw
-                size={12}
-                className={checkingDeps ? "animate-spin" : ""}
-              />
-              Recheck
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {(!downloaderStatus?.ytDlpAvailable ||
+                !downloaderStatus?.ffmpegAvailable) && (
+                <button
+                  onClick={() => {
+                    const missing: ("yt-dlp" | "ffmpeg")[] = [];
+                    if (!downloaderStatus?.ytDlpAvailable) missing.push("yt-dlp");
+                    if (!downloaderStatus?.ffmpegAvailable) missing.push("ffmpeg");
+                    void startEngineInstall(missing);
+                  }}
+                  disabled={engineInstalling}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-black bg-[#1DB954] hover:bg-[#1ed760] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
+                >
+                  <Download size={12} />
+                  Install Engines
+                </button>
+              )}
+              {downloaderStatus?.ytDlpCommand?.includes("Managed") && (
+                <button
+                  onClick={() => void updateYtdlp()}
+                  disabled={isUpdatingYtdlp}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#242424] hover:bg-[#2e2e2e] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
+                >
+                  {isUpdatingYtdlp ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <RefreshCw size={12} />
+                  )}
+                  Update yt-dlp
+                </button>
+              )}
+              <button
+                onClick={() => void handleRecheckDeps()}
+                disabled={checkingDeps}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#242424] hover:bg-[#2e2e2e] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
+              >
+                <RefreshCw
+                  size={12}
+                  className={checkingDeps ? "animate-spin" : ""}
+                />
+                Recheck
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

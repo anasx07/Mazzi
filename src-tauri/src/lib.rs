@@ -184,6 +184,44 @@ async fn download_track(
 }
 
 #[tauri::command]
+async fn install_missing_engines(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    engines: Option<Vec<String>>,
+) -> Result<DownloaderStatus, String> {
+    let cfg = storage::load_config(&app)?;
+    let current = downloader::check_status(&app, &cfg).await;
+    let want = engines.unwrap_or_else(|| {
+        let mut v = Vec::new();
+        if !current.yt_dlp_available {
+            v.push("yt-dlp".to_string());
+        }
+        if !current.ffmpeg_available {
+            v.push("ffmpeg".to_string());
+        }
+        v
+    });
+
+    for eng in want {
+        match eng.as_str() {
+            "yt-dlp" => {
+                downloader::install_ytdlp(&app, &state.http).await?;
+            }
+            "ffmpeg" => {
+                downloader::install_ffmpeg(&app, &state.http).await?;
+            }
+            _ => {}
+        }
+    }
+    Ok(downloader::check_status(&app, &cfg).await)
+}
+
+#[tauri::command]
+async fn update_ytdlp_engine(app: AppHandle) -> Result<String, String> {
+    downloader::update_ytdlp(&app).await
+}
+
+#[tauri::command]
 async fn server_test_connection(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -363,6 +401,8 @@ pub fn run() {
             clear_cover_cache,
             check_downloader_status,
             download_track,
+            install_missing_engines,
+            update_ytdlp_engine,
             server_test_connection,
             server_push_library,
             server_pull_library,
