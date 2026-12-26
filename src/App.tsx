@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { DownloadManager } from "./components/DownloadManager";
 import { EngineSetupDialog } from "./components/EngineSetupDialog";
 import { FullScreenPlayer } from "./components/FullScreenPlayer";
 import { PlayerBar } from "./components/PlayerBar";
 import { QueueDrawer } from "./components/QueueDrawer";
+import { ShortcutsModal } from "./components/ShortcutsModal";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { TrackContextMenu } from "./components/TrackContextMenu";
@@ -43,6 +44,14 @@ export function App() {
   const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
   const { initListener: initEngineListener, autoInstallIfMissing } =
     useEngineStore();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpenShortcuts = () => setShortcutsOpen(true);
+    window.addEventListener("mazzi:open-shortcuts", onOpenShortcuts);
+    return () =>
+      window.removeEventListener("mazzi:open-shortcuts", onOpenShortcuts);
+  }, []);
 
   useEffect(() => {
     void loadLibrary();
@@ -136,6 +145,9 @@ export function App() {
       } else if (e.shiftKey && e.key.toLowerCase() === "p") {
         e.preventDefault();
         playPrevious();
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -193,6 +205,10 @@ export function App() {
       <DownloadManager />
       <EngineSetupDialog />
       <FullScreenPlayer />
+      <ShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
       <TrackContextMenu />
       <TopBar />
       <div className="relative flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
