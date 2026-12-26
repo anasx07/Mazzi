@@ -139,7 +139,7 @@ export function Sidebar() {
           {navItem("search", "Search", Search)}
           {navItem("import", "Import URL", Link2)}
           {navItem("stats", "My Stats", BarChart3)}
-          {navItem("people", "Friends", Users)}
+          {navItem("people", "Community", Users)}
         </nav>
       </div>
 

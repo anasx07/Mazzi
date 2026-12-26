@@ -487,6 +487,30 @@ pub async fn fetch_my_stats(
         .map_err(|e| format!("Invalid stats JSON from server: {e}"))
 }
 
+pub async fn toggle_playlist_like(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    owner_id: &str,
+    playlist_id: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let url = format!(
+        "{base}/api/playlists/{}/{}/like",
+        urlencoding::encode(owner_id),
+        urlencoding::encode(playlist_id)
+    );
+    let resp = with_auth(http.post(&url), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to toggle playlist like: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to toggle playlist like").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid playlist like JSON from server: {e}"))
+}
+
 pub async fn fetch_community_feed(
     http: &Client,
     cfg: &SpotifyConfig,

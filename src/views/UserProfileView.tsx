@@ -1,27 +1,35 @@
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import {
   ArrowLeft,
+  Camera,
   Check,
   Globe,
   Lock,
+  Pencil,
   Play,
   Plus,
   Radio,
+  Save,
   Share2,
   Upload,
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CoverImage } from "../components/CoverImage";
+import { SaharaSelect } from "../components/SaharaSelect";
 import { UserProfileViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type {
   CommunityPlaylist,
   CommunityTrack,
+  ProfileVisibility,
   TrackMetadata,
   UserProfileDetail,
+  UserProfileSummary,
 } from "../types/music";
 import { formatDurationMs } from "../utils/format";
 
@@ -50,6 +58,14 @@ export function UserProfileView() {
   const [tab, setTab] = useState<"overview" | "followers" | "following" | "artists">("overview");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftBio, setDraftBio] = useState("");
+  const [draftShare, setDraftShare] = useState(true);
+  const [draftFollVis, setDraftFollVis] = useState<ProfileVisibility>("public");
+  const [draftFingVis, setDraftFingVis] = useState<ProfileVisibility>("public");
+  const [draftArtVis, setDraftArtVis] = useState<ProfileVisibility>("public");
 
   const loadProfile = useCallback(async () => {
     if (!activeUserId) return;
@@ -60,6 +76,12 @@ export function UserProfileView() {
         userId: activeUserId,
       });
       setProfile(data);
+      setDraftName(data.displayName);
+      setDraftBio(data.bio || "");
+      setDraftShare(data.shareStatus);
+      setDraftFollVis(data.followersVisibility || "public");
+      setDraftFingVis(data.followingVisibility || "public");
+      setDraftArtVis(data.artistsVisibility || "public");
     } catch (e) {
       setError(String(e));
     } finally {
@@ -69,8 +91,74 @@ export function UserProfileView() {
 
   useEffect(() => {
     setTab("overview");
+    setEditing(false);
     void loadProfile();
   }, [loadProfile]);
+
+  const handleSaveProfile = async () => {
+    if (!profile) return;
+    setSaving(true);
+    try {
+      const updated = await invoke<UserProfileSummary>(
+        "server_update_my_profile",
+        {
+          displayName: draftName.trim(),
+          bio: draftBio.trim(),
+          shareStatus: draftShare,
+          followersVisibility: draftFollVis,
+          followingVisibility: draftFingVis,
+          artistsVisibility: draftArtVis,
+        }
+      );
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              displayName: updated.displayName,
+              bio: updated.bio,
+              shareStatus: updated.shareStatus,
+              followersVisibility: updated.followersVisibility,
+              followingVisibility: updated.followingVisibility,
+              artistsVisibility: updated.artistsVisibility,
+            }
+          : prev
+      );
+      window.dispatchEvent(
+        new CustomEvent("mazzi:profile-updated", { detail: updated })
+      );
+      setEditing(false);
+      showToast("Profile updated");
+    } catch (e) {
+      showToast(`Save failed: ${String(e)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePickAvatar = async () => {
+    if (!profile?.isMe) return;
+    const selected = await open({
+      multiple: false,
+      filters: [
+        { name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] },
+      ],
+    });
+    if (!selected || typeof selected !== "string") return;
+    try {
+      const updated = await invoke<UserProfileSummary>("server_upload_avatar", {
+        filePath: selected,
+      });
+      setProfile((prev) =>
+        prev ? { ...prev, avatarUrl: updated.avatarUrl } : prev
+      );
+      window.dispatchEvent(
+        new CustomEvent("mazzi:profile-updated", { detail: updated })
+      );
+      showToast("Avatar updated");
+    } catch (e) {
+      showToast(`Avatar upload failed: ${String(e)}`);
+    }
+  };
 
   const handleToggleFollow = async () => {
     if (!profile) return;
@@ -167,22 +255,34 @@ export function UserProfileView() {
         onClick={() => setActiveView("people")}
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white w-fit cursor-pointer"
       >
-        <ArrowLeft size={14} /> Back to Friends &amp; Family
+        <ArrowLeft size={14} /> Back to Community
       </button>
 
       {/* Profile Hero */}
-      <div className="rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
-        {avatar ? (
-          <img
-            src={avatar}
-            alt={profile.displayName}
-            className="w-24 h-24 rounded-full object-cover shadow-2xl ring-2 ring-white/10 shrink-0"
-          />
-        ) : (
-          <div className="w-24 h-24 rounded-full bg-accent/20 ring-2 ring-accent/30 text-accent text-4xl font-extrabold flex items-center justify-center shrink-0">
-            {profile.displayName.charAt(0).toUpperCase()}
+      <div className="rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+          <div className="relative group shrink-0">
+            {avatar ? (
+              <img
+                src={avatar}
+                alt={profile.displayName}
+                className="w-24 h-24 rounded-full object-cover shadow-2xl ring-2 ring-white/10"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full bg-accent/20 ring-2 ring-accent/30 text-accent text-4xl font-extrabold flex items-center justify-center">
+                {profile.displayName.charAt(0).toUpperCase()}
+              </div>
+            )}
+            {profile.isMe && (
+              <button
+                onClick={() => void handlePickAvatar()}
+                title="Change avatar (JPG/PNG/WebP, max 2 MB)"
+                className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer"
+              >
+                <Camera size={20} />
+              </button>
+            )}
           </div>
-        )}
 
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
@@ -230,7 +330,22 @@ export function UserProfileView() {
           )}
         </div>
 
-        {!profile.isMe && (
+        {profile.isMe ? (
+          <button
+            onClick={() => setEditing((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors cursor-pointer shrink-0"
+          >
+            {editing ? (
+              <>
+                <X size={14} /> Cancel
+              </>
+            ) : (
+              <>
+                <Pencil size={14} /> Edit Profile
+              </>
+            )}
+          </button>
+        ) : (
           <button
             onClick={() => void handleToggleFollow()}
             className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0 ${
@@ -249,6 +364,94 @@ export function UserProfileView() {
               </>
             )}
           </button>
+        )}
+        </div>
+
+        {/* Inline Profile Editor (only for My Profile when editing) */}
+        {profile.isMe && editing && (
+          <div className="pt-5 border-t border-white/[0.08] space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-400">
+                  Display Name
+                </label>
+                <input
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  maxLength={40}
+                  className="mt-1 w-full bg-[#211D18] rounded-lg px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-accent"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-zinc-400">
+                  Bio / Description
+                </label>
+                <input
+                  value={draftBio}
+                  onChange={(e) => setDraftBio(e.target.value)}
+                  maxLength={180}
+                  placeholder="What are you listening to?"
+                  className="mt-1 w-full bg-[#211D18] rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {(
+                [
+                  { label: "Followers", val: draftFollVis, set: setDraftFollVis },
+                  { label: "Following", val: draftFingVis, set: setDraftFingVis },
+                  { label: "Followed Artists", val: draftArtVis, set: setDraftArtVis },
+                ] as const
+              ).map((item) => (
+                <div key={item.label}>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    {item.label} Privacy
+                  </label>
+                  <SaharaSelect<ProfileVisibility>
+                    value={item.val}
+                    onChange={item.set}
+                    fullWidth
+                    ariaLabel={`${item.label} Privacy`}
+                    className="mt-1"
+                    options={[
+                      { value: "public", label: "Public" },
+                      { value: "friends", label: "Mutual Friends" },
+                      { value: "private", label: "Private" },
+                    ]}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftShare}
+                  onChange={(e) => setDraftShare(e.target.checked)}
+                  className="accent-accent"
+                />
+                <span>Share my live listening status with Mutual Friends</span>
+              </label>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => void handlePickAvatar()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Camera size={13} /> Change Avatar
+                </button>
+                <button
+                  onClick={() => void handleSaveProfile()}
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  <Save size={13} /> {saving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
