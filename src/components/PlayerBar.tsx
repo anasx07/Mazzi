@@ -30,6 +30,7 @@ import { CoverImage } from "./CoverImage";
 
 export function PlayerBar() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const preloadRef = useRef<HTMLAudioElement | null>(null);
   const prefetchedForRef = useRef<string | null>(null);
   const {
     currentTrack,
@@ -285,21 +286,30 @@ export function PlayerBar() {
     const nextTrack = queue[nextIdx];
     prefetchedForRef.current = currentTrack.id;
 
-    if (nextTrack.localAudioPath) return;
-
+    const nextLocalSrc = resolveAudioSrc(
+      nextTrack.localAudioPath ?? tempLocalAudio[nextTrack.id]
+    );
     const nextOnVps = serverTracks[nextTrack.id];
     const baseUrl = config.serverUrl?.trim().replace(/\/+$/, "");
-    if (!baseUrl) return;
+    const nextVpsUrl =
+      nextOnVps && baseUrl
+        ? `${baseUrl}${nextOnVps.streamUrl}${
+            config.serverApiKey?.trim()
+              ? `?token=${encodeURIComponent(config.serverApiKey.trim())}`
+              : ""
+          }`
+        : null;
+    const nextSrc = nextLocalSrc ?? nextVpsUrl;
 
-    if (nextOnVps) {
-      const token = config.serverApiKey?.trim()
-        ? `?token=${encodeURIComponent(config.serverApiKey.trim())}`
-        : "";
-      const url = `${baseUrl}${nextOnVps.streamUrl}${token}`;
-      void fetch(url, {
-        headers: { Range: "bytes=0-524287" },
-      }).catch(() => {});
-    } else if (!preparingStreamId) {
+    if (nextSrc && preloadRef.current) {
+      if (preloadRef.current.getAttribute("src") !== nextSrc) {
+        preloadRef.current.setAttribute("src", nextSrc);
+        preloadRef.current.load();
+      }
+      return;
+    }
+
+    if (!nextSrc && baseUrl && !preparingStreamId) {
       void prepareTrackForVpsStream(nextTrack);
     }
   }, [
@@ -311,6 +321,7 @@ export function PlayerBar() {
     shuffle,
     queue,
     serverTracks,
+    tempLocalAudio,
     config.serverUrl,
     config.serverApiKey,
     preparingStreamId,
@@ -365,6 +376,13 @@ export function PlayerBar() {
         }}
       />
 
+      <audio
+        ref={preloadRef}
+        preload="auto"
+        muted
+        aria-hidden="true"
+        className="hidden"
+      />
       {/* Left: Current Track */}
       <div className="flex items-center gap-3.5 w-[30%] min-w-[210px]">
         {currentTrack ? (
