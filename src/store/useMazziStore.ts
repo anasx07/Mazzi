@@ -92,6 +92,8 @@ interface MazziStore {
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => Promise<void>;
   renamePlaylist: (playlistId: string, name: string) => Promise<void>;
   togglePlaylistVisibility: (playlistId: string) => Promise<void>;
+  autoDownloadIds: string[];
+  togglePlaylistAutoDownload: (playlistId: string) => void;
 
   // Home Feed
   homeFeed: HomeFeed;
@@ -703,6 +705,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
     get().recordTasteEvent(track, exists ? "unlike" : "like");
     get().showToast(exists ? "Removed from Liked Songs" : "Added to Liked Songs");
+    if (!exists && !track.localAudioPath && get().autoDownloadIds.includes("liked")) {
+      void get().downloadTrack(track, false);
+    }
   },
 
   saveTrackToLibrary: async (track) => {
@@ -856,6 +861,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     await get().persistLibrary({ ...current, playlists: nextPlaylists });
     get().recordTasteEvent(track, "playlist_add");
     get().showToast(`Added "${track.title}" to "${target.name}"`);
+    if (!track.localAudioPath && get().autoDownloadIds.includes(playlistId)) {
+      void get().downloadTrack(track, false);
+    }
   },
 
   removeTrackFromPlaylist: async (playlistId, trackId) => {
@@ -896,6 +904,33 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       nextState
         ? "Playlist is now Public (visible to Friends & Family)"
         : "Playlist is now Private (only visible to you)"
+    );
+  },
+
+  autoDownloadIds: (() => {
+    try {
+      const raw = localStorage.getItem("mazzi:auto-download-playlists");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  })(),
+
+  togglePlaylistAutoDownload: (playlistId) => {
+    const cur = get().autoDownloadIds;
+    const isOn = cur.includes(playlistId);
+    const next = isOn ? cur.filter((id) => id !== playlistId) : [...cur, playlistId];
+    set({ autoDownloadIds: next });
+    try {
+      localStorage.setItem("mazzi:auto-download-playlists", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    get().showToast(
+      isOn
+        ? "Auto-download disabled for this playlist"
+        : "Auto-download enabled — new tracks download automatically!"
     );
   },
 
@@ -1092,6 +1127,16 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
   downloadPlaylistMissing: async (playlist) => {
     if (get().isBatchDownloading) return;
+    // Automatically enable auto-download for this playlist on this device
+    if (!get().autoDownloadIds.includes(playlist.id)) {
+      const next = [...get().autoDownloadIds, playlist.id];
+      set({ autoDownloadIds: next });
+      try {
+        localStorage.setItem("mazzi:auto-download-playlists", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+    }
     const missing = playlist.tracks.filter((t) => !t.localAudioPath);
     if (missing.length === 0) {
       get().showToast("All tracks already have local audio");
