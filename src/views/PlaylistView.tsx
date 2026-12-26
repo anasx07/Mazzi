@@ -8,7 +8,6 @@ import {
   Globe,
   HardDrive,
   Heart,
-  Link2,
   Loader2,
   Lock,
   Pencil,
@@ -50,7 +49,6 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     openArtist,
     openTrackContextMenu,
     toggleLikeTrack,
-    linkLocalAudioForTrack,
     clearLocalAudioForTrack,
     removePlaylist,
     removeTrackFromPlaylist,
@@ -383,20 +381,9 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                       <Download size={11} />
                       {dl?.status === "error"
                         ? "Retry"
-                        : onVps
-                        ? "Offline"
                         : "Download"}
                     </>
                   )}
-                </button>
-                <button
-                  onClick={() =>
-                    void linkLocalAudioForTrack(track.id, playlist.id)
-                  }
-                  title="Link existing local audio file"
-                  className="p-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                >
-                  <Link2 size={12} />
                 </button>
               </div>
             );
