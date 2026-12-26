@@ -229,7 +229,37 @@ const initialPlayer = loadPlayerState();
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let batchDownloadCancelled = false;
-const pendingTempDeletes = new Map<string, string>();
+
+const PENDING_TEMP_DELETES_KEY = "mazzi.pendingTempDeletes";
+
+function loadPendingTempDeletes(): Map<string, string> {
+  try {
+    const raw = localStorage.getItem(PENDING_TEMP_DELETES_KEY);
+    if (!raw) return new Map();
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    return new Map(
+      Object.entries(parsed).filter(
+        ([k, v]) => typeof k === "string" && typeof v === "string" && v.trim()
+      )
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+function savePendingTempDeletes(map: Map<string, string>) {
+  try {
+    const obj: Record<string, string> = {};
+    map.forEach((v, k) => {
+      obj[k] = v;
+    });
+    localStorage.setItem(PENDING_TEMP_DELETES_KEY, JSON.stringify(obj));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+const pendingTempDeletes = loadPendingTempDeletes();
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
@@ -409,6 +439,26 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     try {
       const lib = await invoke<LibraryState>("load_library");
       set({ library: lib, isLoaded: true });
+
+      // Flush any orphaned temp streaming files left behind if the app closed mid-song
+      if (pendingTempDeletes.size > 0) {
+        const permanentlyLinked = new Set<string>();
+        lib.savedTracks.forEach((t) => {
+          if (t.localAudioPath) permanentlyLinked.add(t.localAudioPath);
+        });
+        lib.playlists.forEach((pl) =>
+          pl.tracks.forEach((t) => {
+            if (t.localAudioPath) permanentlyLinked.add(t.localAudioPath);
+          })
+        );
+        for (const [id, path] of Array.from(pendingTempDeletes.entries())) {
+          pendingTempDeletes.delete(id);
+          if (!permanentlyLinked.has(path)) {
+            void invoke("delete_local_file", { path }).catch(() => {});
+          }
+        }
+        savePendingTempDeletes(pendingTempDeletes);
+      }
 
       // Silently verify that linked local audio/cover files still exist on disk
       const pathsSet = new Set<string>();
@@ -1310,6 +1360,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
           if (get().config.deleteLocalAfterUpload !== false) {
             if (get().currentTrack?.id === track.id) {
               pendingTempDeletes.set(track.id, filePath);
+              savePendingTempDeletes(pendingTempDeletes);
             } else {
               try {
                 await invoke("delete_local_file", { path: filePath });
@@ -1433,9 +1484,11 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
   playTrack: (track, queue) => {
     // Clean up any previously played temp files that have finished uploading to VPS
+    let changed = false;
     for (const [id, path] of Array.from(pendingTempDeletes.entries())) {
       if (id !== track.id) {
         pendingTempDeletes.delete(id);
+        changed = true;
         void invoke("delete_local_file", { path }).catch(() => {});
         set((state) => {
           const nextTemp = { ...state.tempLocalAudio };
@@ -1443,6 +1496,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
           return { tempLocalAudio: nextTemp };
         });
       }
+    }
+    if (changed) {
+      savePendingTempDeletes(pendingTempDeletes);
     }
 
     const onVps = Boolean(get().serverTracks[track.id]);
