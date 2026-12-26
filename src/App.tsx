@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { DownloadManager } from "./components/DownloadManager";
 import { PlayerBar } from "./components/PlayerBar";
 import { QueueDrawer } from "./components/QueueDrawer";
 import { Sidebar } from "./components/Sidebar";
@@ -129,6 +130,7 @@ export function App() {
   return (
     <div className="h-screen w-screen flex flex-col bg-black text-white overflow-hidden">
       <UpdateBanner />
+      <DownloadManager />
       <TopBar />
       <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />

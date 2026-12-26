@@ -3,6 +3,7 @@ import {
   ChevronRight,
   Cloud,
   CloudOff,
+  Download,
   Link2,
   Search,
   Settings,
@@ -27,7 +28,19 @@ export function TopBar() {
     runSearch,
     serverConnected,
     config,
+    downloads,
+    downloadManagerOpen,
+    toggleDownloadManager,
   } = useMazziStore();
+
+  const dlEntries = Object.values(downloads);
+  const activeDlCount = dlEntries.filter(
+    (d) =>
+      d.status === "searching" ||
+      d.status === "downloading" ||
+      d.status === "processing"
+  ).length;
+  const failedDlCount = dlEntries.filter((d) => d.status === "error").length;
 
   const canBack = navIndex > 0;
   const canForward = navIndex < navHistory.length - 1;
@@ -163,6 +176,27 @@ export function TopBar() {
             </span>
           </button>
         )}
+
+        <button
+          onClick={toggleDownloadManager}
+          title="Download Manager"
+          className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            downloadManagerOpen
+              ? "bg-white text-black"
+              : "bg-black/60 text-zinc-300 hover:text-white hover:bg-white/10"
+          }`}
+        >
+          <Download size={15} />
+          {activeDlCount > 0 ? (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#1DB954] text-black text-[9px] font-bold flex items-center justify-center tabular-nums">
+              {activeDlCount}
+            </span>
+          ) : failedDlCount > 0 ? (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+              {failedDlCount}
+            </span>
+          ) : null}
+        </button>
 
         <button
           onClick={() => setActiveView("import")}

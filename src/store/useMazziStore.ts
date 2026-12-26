@@ -103,11 +103,17 @@ interface MazziStore {
   // Offline Downloader (yt-dlp + FFmpeg)
   downloaderStatus: DownloaderStatus | null;
   downloads: Record<string, DownloadProgress>;
+  downloadTrackMeta: Record<string, TrackMetadata>;
   isBatchDownloading: boolean;
+  downloadManagerOpen: boolean;
+  setDownloadManagerOpen: (open: boolean) => void;
+  toggleDownloadManager: () => void;
   checkDownloaderStatus: () => Promise<void>;
   initDownloadListener: () => Promise<() => void>;
   downloadTrack: (track: TrackMetadata, autoSaveToLiked?: boolean) => Promise<string | null>;
   downloadPlaylistMissing: (playlist: PlaylistMetadata) => Promise<void>;
+  retryFailedDownloads: () => Promise<void>;
+  clearFinishedDownloads: () => void;
   cancelBatchDownload: () => void;
 
   // Mazzi Server Sync (Hybrid Mode)
@@ -797,7 +803,13 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
   downloaderStatus: null,
   downloads: {},
+  downloadTrackMeta: {},
   isBatchDownloading: false,
+  downloadManagerOpen: false,
+
+  setDownloadManagerOpen: (open) => set({ downloadManagerOpen: open }),
+  toggleDownloadManager: () =>
+    set((state) => ({ downloadManagerOpen: !state.downloadManagerOpen })),
 
   checkDownloaderStatus: async () => {
     try {
@@ -838,6 +850,10 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
 
     set((state) => ({
+      downloadTrackMeta: {
+        ...state.downloadTrackMeta,
+        [track.id]: track,
+      },
       downloads: {
         ...state.downloads,
         [track.id]: {
@@ -935,13 +951,25 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       return;
     }
     batchDownloadCancelled = false;
-    set({ isBatchDownloading: true });
+    set({ isBatchDownloading: true, downloadManagerOpen: true });
+
+    let nextIdx = 0;
     let succeeded = 0;
-    for (const track of missing) {
-      if (batchDownloadCancelled) break;
-      const res = await get().downloadTrack(track, false);
-      if (res) succeeded += 1;
-    }
+    const workerCount = Math.min(3, missing.length);
+
+    const worker = async () => {
+      while (true) {
+        if (batchDownloadCancelled) return;
+        const i = nextIdx;
+        nextIdx += 1;
+        if (i >= missing.length) return;
+        const res = await get().downloadTrack(missing[i], false);
+        if (res) succeeded += 1;
+      }
+    };
+
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
     const wasCancelled = batchDownloadCancelled;
     batchDownloadCancelled = false;
     set({ isBatchDownloading: false });
@@ -952,10 +980,56 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     );
   },
 
+  retryFailedDownloads: async () => {
+    if (get().isBatchDownloading) return;
+    const { downloads, downloadTrackMeta } = get();
+    const failedTracks = Object.values(downloads)
+      .filter((d) => d.status === "error")
+      .map((d) => downloadTrackMeta[d.trackId])
+      .filter((t): t is TrackMetadata => Boolean(t));
+    if (failedTracks.length === 0) return;
+
+    batchDownloadCancelled = false;
+    set({ isBatchDownloading: true });
+
+    let nextIdx = 0;
+    let succeeded = 0;
+    const workerCount = Math.min(3, failedTracks.length);
+    const worker = async () => {
+      while (true) {
+        if (batchDownloadCancelled) return;
+        const i = nextIdx;
+        nextIdx += 1;
+        if (i >= failedTracks.length) return;
+        const res = await get().downloadTrack(failedTracks[i], false);
+        if (res) succeeded += 1;
+      }
+    };
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    batchDownloadCancelled = false;
+    set({ isBatchDownloading: false });
+    get().showToast(`Retried: ${succeeded}/${failedTracks.length} succeeded`);
+  },
+
+  clearFinishedDownloads: () =>
+    set((state) => {
+      const nextDownloads: Record<string, DownloadProgress> = {};
+      const nextMeta: Record<string, TrackMetadata> = {};
+      for (const [id, progress] of Object.entries(state.downloads)) {
+        if (progress.status !== "done") {
+          nextDownloads[id] = progress;
+          if (state.downloadTrackMeta[id]) {
+            nextMeta[id] = state.downloadTrackMeta[id];
+          }
+        }
+      }
+      return { downloads: nextDownloads, downloadTrackMeta: nextMeta };
+    }),
+
   cancelBatchDownload: () => {
     if (!get().isBatchDownloading) return;
     batchDownloadCancelled = true;
-    get().showToast("Stopping after current track...");
+    get().showToast("Stopping after active downloads...");
   },
 
   serverHealth: null,
