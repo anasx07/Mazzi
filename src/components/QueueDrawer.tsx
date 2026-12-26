@@ -486,7 +486,7 @@ export function QueueDrawer() {
 
               {/* About the Artist Card (Spotify-style) */}
               {aboutArtist && (
-                <div className="rounded-xl bg-white/[0.04] ring-1 ring-white/[0.06] overflow-hidden">
+                <div className="flex-1 flex flex-col min-h-[280px] rounded-xl bg-white/[0.04] ring-1 ring-white/[0.06] overflow-hidden">
                   {aboutArtist.pictureUrl && (
                     <button
                       onClick={() =>
@@ -495,7 +495,7 @@ export function QueueDrawer() {
                           name: aboutArtist.name,
                         })
                       }
-                      className="relative w-full h-56 block overflow-hidden cursor-pointer group"
+                      className="relative w-full flex-1 min-h-[210px] block overflow-hidden cursor-pointer group"
                     >
                       <img
                         src={aboutArtist.pictureUrl}
