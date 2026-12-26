@@ -115,6 +115,9 @@ export function PeopleView() {
       );
       setMe(updated);
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      window.dispatchEvent(
+        new CustomEvent("mazzi:profile-updated", { detail: updated })
+      );
       showToast("Profile updated");
     } catch (e) {
       showToast(`Save failed: ${String(e)}`);
@@ -137,6 +140,9 @@ export function PeopleView() {
       });
       setMe(updated);
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      window.dispatchEvent(
+        new CustomEvent("mazzi:profile-updated", { detail: updated })
+      );
       showToast("Avatar updated");
     } catch (e) {
       showToast(`Avatar upload failed: ${String(e)}`);
