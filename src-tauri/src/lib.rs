@@ -328,6 +328,17 @@ async fn delete_local_file(path: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn verify_local_paths(paths: Vec<String>) -> Vec<String> {
+    paths
+        .into_iter()
+        .filter(|p| {
+            let trimmed = p.trim();
+            !trimmed.is_empty() && !std::path::Path::new(trimmed).exists()
+        })
+        .collect()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -363,6 +374,7 @@ pub fn run() {
             server_fetch_for_you,
             server_fetch_radio,
             delete_local_file,
+            verify_local_paths,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mazzi");
