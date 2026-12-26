@@ -1,3 +1,4 @@
+mod device;
 mod downloader;
 mod metadata;
 mod models;
@@ -367,6 +368,11 @@ async fn delete_local_file(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn get_device_id() -> String {
+    device::get_identity().id.clone()
+}
+
+#[tauri::command]
 fn verify_local_paths(paths: Vec<String>) -> Vec<String> {
     paths
         .into_iter()
@@ -414,6 +420,7 @@ pub fn run() {
             server_fetch_for_you,
             server_fetch_radio,
             delete_local_file,
+            get_device_id,
             verify_local_paths,
         ])
         .run(tauri::generate_context!())

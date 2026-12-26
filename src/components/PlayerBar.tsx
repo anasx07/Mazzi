@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { useMazziStore } from "../store/useMazziStore";
 import {
   formatDurationSecs,
@@ -27,6 +28,28 @@ import {
 } from "../utils/format";
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { CoverImage } from "./CoverImage";
+
+let cachedDeviceIdPromise: Promise<string> | null = null;
+function getDeviceId(): Promise<string> {
+  if (!cachedDeviceIdPromise) {
+    cachedDeviceIdPromise = invoke<string>("get_device_id").catch(() => "");
+  }
+  return cachedDeviceIdPromise;
+}
+
+function buildStreamUrl(
+  baseUrl: string,
+  streamPath: string,
+  token: string | undefined,
+  deviceId: string
+): string {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, "");
+  const params = new URLSearchParams();
+  if (token?.trim()) params.set("token", token.trim());
+  if (deviceId) params.set("did", deviceId);
+  const qs = params.toString();
+  return `${cleanBase}${streamPath}${qs ? `?${qs}` : ""}`;
+}
 
 export function PlayerBar() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -70,15 +93,23 @@ export function PlayerBar() {
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
   const [forceVpsFallback, setForceVpsFallback] = useState(false);
+  const [deviceId, setDeviceId] = useState("");
+
+  useEffect(() => {
+    void getDeviceId().then((id) => {
+      if (id) setDeviceId(id);
+    });
+  }, []);
 
   const serverTrack = currentTrack ? serverTracks[currentTrack.id] : undefined;
   const vpsStreamUrl =
     serverTrack && config.serverUrl?.trim()
-      ? `${config.serverUrl.trim().replace(/\/+$/, "")}${serverTrack.streamUrl}${
-          config.serverApiKey?.trim()
-            ? `?token=${encodeURIComponent(config.serverApiKey.trim())}`
-            : ""
-        }`
+      ? buildStreamUrl(
+          config.serverUrl,
+          serverTrack.streamUrl,
+          config.serverApiKey,
+          deviceId
+        )
       : null;
   const localAudioSrc = resolveAudioSrc(
     currentTrack?.localAudioPath ??
@@ -322,11 +353,12 @@ export function PlayerBar() {
     const baseUrl = config.serverUrl?.trim().replace(/\/+$/, "");
     const nextVpsUrl =
       nextOnVps && baseUrl
-        ? `${baseUrl}${nextOnVps.streamUrl}${
-            config.serverApiKey?.trim()
-              ? `?token=${encodeURIComponent(config.serverApiKey.trim())}`
-              : ""
-          }`
+        ? buildStreamUrl(
+            baseUrl,
+            nextOnVps.streamUrl,
+            config.serverApiKey,
+            deviceId
+          )
         : null;
     const nextSrc = nextLocalSrc ?? nextVpsUrl;
 

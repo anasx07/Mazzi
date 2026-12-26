@@ -18,6 +18,12 @@ fn normalize_base_url(raw: &str) -> Result<String, String> {
 }
 
 fn with_auth(req: RequestBuilder, api_key: &str) -> RequestBuilder {
+    let dev = crate::device::get_identity();
+    let req = req
+        .header("X-Device-Id", &dev.id)
+        .header("X-Device-Name", &dev.name)
+        .header("X-Device-OS", &dev.os)
+        .header("X-App-Version", &dev.version);
     let trimmed = api_key.trim();
     if trimmed.is_empty() {
         req
