@@ -130,9 +130,16 @@ fn get_cache_stats(app: AppHandle) -> Result<CacheStats, String> {
 
 #[tauri::command]
 async fn fetch_home_feed(
+    app: AppHandle,
     state: State<'_, SpotifyClientState>,
 ) -> Result<HomeFeed, String> {
-    metadata::fetch_home_feed(&state.http).await
+    let server_morocco = match storage::load_config(&app) {
+        Ok(cfg) if !cfg.server_url.trim().is_empty() => {
+            server::fetch_morocco_chart(&state.http, &cfg).await.ok()
+        }
+        _ => None,
+    };
+    metadata::fetch_home_feed(&state.http, server_morocco).await
 }
 
 #[tauri::command]
