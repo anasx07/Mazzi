@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Disc3,
   Heart,
   Home,
@@ -36,7 +37,7 @@ export function Sidebar() {
   };
 
   const navItem = (
-    view: "home" | "search" | "import",
+    view: "home" | "search" | "import" | "stats",
     label: string,
     Icon: typeof Home
   ) => {
@@ -80,6 +81,7 @@ export function Sidebar() {
           {navItem("home", "Home", Home)}
           {navItem("search", "Search", Search)}
           {navItem("import", "Import URL", Link2)}
+          {navItem("stats", "My Stats", BarChart3)}
         </nav>
       </div>
 

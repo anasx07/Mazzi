@@ -187,9 +187,75 @@ export type ActiveView =
   | "home"
   | "search"
   | "import"
+  | "stats"
   | "playlist"
   | "artist"
   | "liked"
   | "settings";
+
+export interface MyStatsResponse {
+  range: "7d" | "30d" | "all";
+  profile: {
+    id: string;
+    name: string;
+    role: string;
+    balanceBadge: string;
+    isAdmin: boolean;
+  };
+  contribution: {
+    tracksUploaded: number;
+    bytesUploaded: number;
+    helpedPlays: number;
+  };
+  quota: {
+    activeDevices: number;
+    maxDevices: number;
+    monthlyBytesUsed: number;
+    monthlyLimitBytes: number;
+    expiresAt?: number;
+    allowUpload: boolean;
+  };
+  listening: {
+    totalPlays: number;
+    totalMs: number;
+    streakDays: number;
+    peakHour: number;
+    peakLabel: string;
+    uniqueTracks: number;
+    uniqueArtists: number;
+  };
+  topTracks: {
+    id: string;
+    title: string;
+    artist: string;
+    artistId?: string;
+    album: string;
+    coverUrl?: string;
+    durationMs: number;
+    playCount: number;
+    totalMs: number;
+  }[];
+  topArtists: {
+    name: string;
+    artistId?: string;
+    coverUrl?: string;
+    playCount: number;
+    totalMs: number;
+  }[];
+  trackPlays: Record<string, number>;
+  dailyActivity: {
+    day: string;
+    plays: number;
+    minutes: number;
+    bytesDown: number;
+    bytesUp: number;
+  }[];
+  leaderboard: {
+    name: string;
+    tracksUploaded: number;
+    helpedPlays: number;
+    isMe: boolean;
+  }[];
+}
 
 export type RepeatMode = "off" | "all" | "one";
