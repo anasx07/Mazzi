@@ -12,6 +12,7 @@ import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import { formatDurationMs } from "../utils/format";
+import { setTrackDragData } from "../utils/trackDrag";
 
 export function SearchView() {
   const {
@@ -159,12 +160,17 @@ export function SearchView() {
                 return (
                   <div
                     key={track.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "copy";
+                      setTrackDragData(e, track);
+                    }}
                     onContextMenu={(e) =>
                       openTrackContextMenu(e, track, {
                         queue: searchResults.tracks,
                       })
                     }
-                    className={`group flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors ${
+                    className={`group flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
                       isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
                     }`}
                   >

@@ -27,6 +27,7 @@ import { SaharaSelect } from "../components/SaharaSelect";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
+import { setTrackDragData } from "../utils/trackDrag";
 import {
   formatDurationMs,
   formatQualityBadge,
@@ -206,12 +207,14 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     return (
       <div
         key={`${track.id}-${idx}`}
-        draggable={canReorder}
+        draggable
         onDragStart={(e) => {
-          if (!canReorder) return;
-          setDragIdx(idx);
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", String(idx));
+          e.dataTransfer.effectAllowed = canReorder ? "copyMove" : "copy";
+          setTrackDragData(e, track);
+          if (canReorder) {
+            setDragIdx(idx);
+            e.dataTransfer.setData("text/plain", String(idx));
+          }
         }}
         onDragOver={(e) => {
           if (!canReorder || dragIdx === null) return;
