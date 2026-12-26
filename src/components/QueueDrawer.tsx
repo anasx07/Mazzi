@@ -34,6 +34,13 @@ const MIN_WIDTH = 312;
 const MAX_WIDTH = 540;
 const WIDTH_STORAGE_KEY = "mazzi:right-sidebar-width";
 
+const artistBannerCache = new Map<string, ArtistProfile>();
+let followedArtistIdsCache: Set<string> | null = null;
+
+function getArtistCacheKey(artistId?: string | null, artistName?: string): string {
+  return (artistId?.trim() || artistName?.trim() || "").toLowerCase();
+}
+
 function readInitialWidth(): number {
   try {
     const raw = localStorage.getItem(WIDTH_STORAGE_KEY);
@@ -73,6 +80,7 @@ export function QueueDrawer() {
   const [isResizing, setIsResizing] = useState(false);
   const [liveFriends, setLiveFriends] = useState<UserProfileSummary[]>([]);
   const [aboutArtist, setAboutArtist] = useState<ArtistProfile | null>(null);
+  const [aboutArtistLoading, setAboutArtistLoading] = useState(false);
   const [aboutFollowing, setAboutFollowing] = useState(false);
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
@@ -165,39 +173,82 @@ export function QueueDrawer() {
   const ambientRgb = useDominantColor(activeCover);
 
   useEffect(() => {
-    if (!queueOpen || tab !== "now" || !currentTrack) {
+    const onFollowChanged = () => {
+      followedArtistIdsCache = null;
+    };
+    window.addEventListener("mazzi:artist-follow-changed", onFollowChanged);
+    return () =>
+      window.removeEventListener("mazzi:artist-follow-changed", onFollowChanged);
+  }, []);
+
+  useEffect(() => {
+    if (!currentTrack) {
       setAboutArtist(null);
+      setAboutArtistLoading(false);
       return;
     }
+    const cacheKey = getArtistCacheKey(
+      currentTrack.artistId,
+      currentTrack.artist
+    );
+    const cached = cacheKey ? artistBannerCache.get(cacheKey) : undefined;
     let cancelled = false;
+
+    const syncFollowStatus = (prof: ArtistProfile) => {
+      if (!config.serverUrl?.trim()) {
+        setAboutFollowing(false);
+        return;
+      }
+      if (followedArtistIdsCache) {
+        setAboutFollowing(followedArtistIdsCache.has(prof.id));
+        return;
+      }
+      void invoke<{ artists: { artistId: string }[] }>(
+        "server_list_followed_artists"
+      )
+        .then((res) => {
+          const ids = new Set((res.artists || []).map((a) => a.artistId));
+          followedArtistIdsCache = ids;
+          if (!cancelled) {
+            setAboutFollowing(ids.has(prof.id));
+          }
+        })
+        .catch(() => {});
+    };
+
+    if (cached) {
+      setAboutArtist(cached);
+      setAboutArtistLoading(false);
+      syncFollowStatus(cached);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setAboutArtist(null);
+    setAboutArtistLoading(true);
     void invoke<ArtistProfile>("fetch_artist_profile", {
       artistId: currentTrack.artistId ?? null,
       artistName: currentTrack.artist,
     })
       .then((prof) => {
+        if (cacheKey) artistBannerCache.set(cacheKey, prof);
+        if (prof.id) artistBannerCache.set(prof.id.toLowerCase(), prof);
         if (cancelled) return;
         setAboutArtist(prof);
-        if (config.serverUrl?.trim()) {
-          void invoke<{ artists: { artistId: string }[] }>(
-            "server_list_followed_artists"
-          )
-            .then((res) => {
-              if (!cancelled) {
-                setAboutFollowing(
-                  (res.artists || []).some((a) => a.artistId === prof.id)
-                );
-              }
-            })
-            .catch(() => {});
-        }
+        setAboutArtistLoading(false);
+        syncFollowStatus(prof);
       })
       .catch(() => {
-        if (!cancelled) setAboutArtist(null);
+        if (!cancelled) {
+          setAboutArtist(null);
+          setAboutArtistLoading(false);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [queueOpen, tab, currentTrack?.id, config.serverUrl]);
+  }, [currentTrack?.id, currentTrack?.artistId, currentTrack?.artist, config.serverUrl]);
 
   useEffect(() => {
     if (!isResizing) return;
@@ -486,8 +537,22 @@ export function QueueDrawer() {
                 )}
               </div>
 
-              {/* About the Artist Card (Spotify-style) */}
-              {aboutArtist && (
+              {/* About the Artist Card (Spotify-style, cached & prefetched) */}
+              {aboutArtistLoading && !aboutArtist ? (
+                <div
+                  aria-label="Loading artist info"
+                  className="flex-1 flex flex-col min-h-[280px] rounded-xl bg-white/[0.04] ring-1 ring-white/[0.06] overflow-hidden"
+                >
+                  <div className="w-full flex-1 min-h-[210px] mazzi-shimmer" />
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="h-3.5 w-28 rounded mazzi-shimmer" />
+                      <div className="h-2.5 w-16 rounded mazzi-shimmer" />
+                    </div>
+                    <div className="h-7 w-16 rounded-full mazzi-shimmer shrink-0" />
+                  </div>
+                </div>
+              ) : aboutArtist && (
                 <div className="flex-1 flex flex-col min-h-[280px] rounded-xl bg-white/[0.04] ring-1 ring-white/[0.06] overflow-hidden">
                   {aboutArtist.pictureUrl && (
                     <button
