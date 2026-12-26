@@ -643,6 +643,190 @@ pub async fn set_follow_user(
         .map_err(|e| format!("Invalid follow response JSON: {e}"))
 }
 
+pub async fn list_collab(http: &Client, cfg: &SpotifyConfig) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(http.get(format!("{base}/api/collab")), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to list collab playlists: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to list collab playlists").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
+pub async fn create_collab(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    name: &str,
+    description: &str,
+    is_public: bool,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(http.post(format!("{base}/api/collab")), &cfg.server_api_key)
+        .json(&serde_json::json!({
+            "name": name,
+            "description": description,
+            "isPublic": is_public,
+        }))
+        .send()
+        .await
+        .map_err(|e| format!("Failed to create collab playlist: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to create collab playlist").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
+pub async fn get_collab(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    id: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/collab/{}", urlencoding::encode(id))),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to load collab playlist: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to load collab playlist").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
+pub async fn update_collab(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    id: &str,
+    is_public: Option<bool>,
+    name: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.patch(format!("{base}/api/collab/{}", urlencoding::encode(id))),
+        &cfg.server_api_key,
+    )
+    .json(&serde_json::json!({
+        "isPublic": is_public,
+        "name": name,
+    }))
+    .send()
+    .await
+    .map_err(|e| format!("Failed to update collab playlist: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to update collab playlist").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
+pub async fn delete_collab(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    id: &str,
+) -> Result<(), String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.delete(format!("{base}/api/collab/{}", urlencoding::encode(id))),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to delete collab playlist: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to delete collab playlist").await);
+    }
+    Ok(())
+}
+
+pub async fn invite_collab_member(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    playlist_id: &str,
+    user_id: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.post(format!(
+            "{base}/api/collab/{}/members",
+            urlencoding::encode(playlist_id)
+        )),
+        &cfg.server_api_key,
+    )
+    .json(&serde_json::json!({ "userId": user_id }))
+    .send()
+    .await
+    .map_err(|e| format!("Failed to invite collaborator: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Invite failed").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
+pub async fn add_collab_track(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    playlist_id: &str,
+    track: &TrackMetadata,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.post(format!(
+            "{base}/api/collab/{}/tracks",
+            urlencoding::encode(playlist_id)
+        )),
+        &cfg.server_api_key,
+    )
+    .json(track)
+    .send()
+    .await
+    .map_err(|e| format!("Failed to add track: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to add track").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
+pub async fn remove_collab_track(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    playlist_id: &str,
+    track_id: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.delete(format!(
+            "{base}/api/collab/{}/tracks/{}",
+            urlencoding::encode(playlist_id),
+            urlencoding::encode(track_id)
+        )),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to remove track: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to remove track").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid collab JSON: {e}"))
+}
+
 pub async fn download_track_from_server(
     app: &tauri::AppHandle,
     http: &Client,

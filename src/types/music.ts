@@ -325,4 +325,36 @@ export interface UserProfileDetail extends UserProfileSummary {
   recentUploads: CommunityTrack[];
 }
 
+export interface CollabMemberInfo {
+  id: string;
+  displayName: string;
+  avatarUrl?: string;
+  isOwner: boolean;
+}
+
+export interface CollabTrackEntry {
+  track: TrackMetadata;
+  addedBy: string;
+  addedByName: string;
+  addedByAvatar?: string;
+  addedAt: number;
+}
+
+export interface CollabPlaylistDTO {
+  id: string;
+  name: string;
+  description: string;
+  ownerId: string;
+  ownerName: string;
+  isPublic: boolean;
+  canEdit: boolean;
+  isOwner: boolean;
+  trackCount: number;
+  coverUrl?: string | null;
+  members: CollabMemberInfo[];
+  tracks?: CollabTrackEntry[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type RepeatMode = "off" | "all" | "one";
