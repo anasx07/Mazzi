@@ -32,7 +32,7 @@ export function ImportView() {
 
   return (
     <div className="px-6 pt-4 pb-10 space-y-6 max-w-5xl">
-      <div className="rounded-2xl bg-[#181818] p-6 space-y-4">
+      <div className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-white">
             Import Playlist or Album
@@ -55,13 +55,13 @@ export function ImportView() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Paste playlist or album URL..."
-              className="w-full bg-[#242424] rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-[#1DB954]"
+              className="w-full bg-[#26221D] rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-[#F59E0B]"
             />
           </div>
           <button
             type="submit"
             disabled={isImporting}
-            className="px-6 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
+            className="px-6 py-2.5 rounded-full bg-[#F59E0B] text-black text-sm font-bold hover:bg-[#FBBF24] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
           >
             {isImporting && <Loader2 size={15} className="animate-spin" />}
             Fetch
@@ -76,7 +76,7 @@ export function ImportView() {
       )}
 
       {importPreview && (
-        <div className="rounded-2xl bg-[#181818] overflow-hidden">
+        <div className="rounded-2xl bg-[#1B1815] overflow-hidden">
           <div className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end bg-gradient-to-b from-white/[0.06] to-transparent">
             <CoverImage
               remoteUrl={importPreview.coverUrl}
@@ -85,7 +85,7 @@ export function ImportView() {
               iconSize={48}
             />
             <div className="flex-1 min-w-0 space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1DB954]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F59E0B]">
                 {importPreview.sourceType}
               </span>
               <h2 className="text-3xl font-extrabold tracking-tight truncate">
@@ -110,7 +110,7 @@ export function ImportView() {
                   onClick={() =>
                     void saveImportedPlaylist(importPreview, cacheCovers)
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F59E0B] text-black text-sm font-bold hover:bg-[#FBBF24] disabled:opacity-60 cursor-pointer"
                 >
                   {cachingProgress ? (
                     <>
@@ -128,7 +128,7 @@ export function ImportView() {
                   onClick={() => setCacheCovers((c) => !c)}
                   className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer transition-colors ${
                     cacheCovers
-                      ? "bg-[#1DB954]/15 text-[#1DB954]"
+                      ? "bg-[#F59E0B]/15 text-[#F59E0B]"
                       : "bg-white/[0.06] text-zinc-400 hover:text-white"
                   }`}
                 >

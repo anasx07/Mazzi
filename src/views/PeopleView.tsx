@@ -45,7 +45,7 @@ function AvatarCircle({
   const initial = (name || "?").trim().charAt(0).toUpperCase();
   return (
     <div
-      className={`${dim} rounded-full bg-[#1DB954]/20 ring-1 ring-[#1DB954]/30 text-[#1DB954] font-extrabold flex items-center justify-center shrink-0`}
+      className={`${dim} rounded-full bg-[#F59E0B]/20 ring-1 ring-[#F59E0B]/30 text-[#F59E0B] font-extrabold flex items-center justify-center shrink-0`}
     >
       {initial}
     </div>
@@ -170,7 +170,7 @@ export function PeopleView() {
     <div className="p-6 max-w-6xl mx-auto flex flex-col gap-6 pb-16">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#1DB954]/15 ring-1 ring-[#1DB954]/30 flex items-center justify-center text-[#1DB954]">
+          <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/15 ring-1 ring-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
             <Users size={22} />
           </div>
           <div>
@@ -185,7 +185,7 @@ export function PeopleView() {
         <button
           onClick={() => void loadAll()}
           disabled={loading}
-          className="w-9 h-9 rounded-full bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
+          className="w-9 h-9 rounded-full bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
         </button>
@@ -205,7 +205,7 @@ export function PeopleView() {
 
       {/* Your Profile Editor */}
       {me && (
-        <section className="rounded-2xl bg-gradient-to-br from-[#1DB954]/15 via-[#181818] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
+        <section className="rounded-2xl bg-gradient-to-br from-[#F59E0B]/15 via-[#1B1815] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
           <div className="relative group shrink-0">
             <AvatarCircle
               name={me.displayName}
@@ -230,7 +230,7 @@ export function PeopleView() {
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 maxLength={40}
-                className="mt-1 w-full bg-[#202020] rounded-lg px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+                className="mt-1 w-full bg-[#202020] rounded-lg px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
               />
             </div>
             <div>
@@ -242,7 +242,7 @@ export function PeopleView() {
                 onChange={(e) => setDraftBio(e.target.value)}
                 maxLength={180}
                 placeholder="What are you listening to?"
-                className="mt-1 w-full bg-[#202020] rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+                className="mt-1 w-full bg-[#202020] rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
               />
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer sm:col-span-2">
@@ -250,7 +250,7 @@ export function PeopleView() {
                 type="checkbox"
                 checked={draftShare}
                 onChange={(e) => setDraftShare(e.target.checked)}
-                className="accent-[#1DB954]"
+                className="accent-[#F59E0B]"
               />
               <span>Share my live listening status with Mutual Friends</span>
             </label>
@@ -270,7 +270,7 @@ export function PeopleView() {
                   <select
                     value={item.val}
                     onChange={(e) => item.set(e.target.value as ProfileVisibility)}
-                    className="mt-1 w-full bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+                    className="mt-1 w-full bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
                   >
                     <option value="public">Public</option>
                     <option value="friends">Mutual Friends</option>
@@ -285,7 +285,7 @@ export function PeopleView() {
             <button
               onClick={() => void handleSaveProfile()}
               disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               <Save size={14} />
               <span>{saving ? "Saving..." : "Save Profile"}</span>
@@ -303,7 +303,7 @@ export function PeopleView() {
           Members ({others.length})
         </h2>
         {others.length === 0 ? (
-          <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-10 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-10 text-center text-sm text-zinc-500">
             No other Friends &amp; Family members yet.
           </div>
         ) : (
@@ -312,7 +312,7 @@ export function PeopleView() {
               <div
                 key={u.id}
                 onClick={() => openUserProfile(u.id)}
-                className="rounded-2xl bg-[#181818] hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+                className="rounded-2xl bg-[#1B1815] hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
               >
                 <div className="flex items-start gap-3">
                   <AvatarCircle
@@ -325,7 +325,7 @@ export function PeopleView() {
                         {u.displayName}
                       </span>
                       {u.isMutual && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#1DB954]/20 text-[#1DB954] text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] text-[10px] font-bold">
                           <Check size={10} /> Mutual
                         </span>
                       )}
@@ -337,7 +337,7 @@ export function PeopleView() {
                 </div>
 
                 {u.liveNow && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#1DB954] bg-[#1DB954]/10 px-2.5 py-1.5 rounded-lg truncate">
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#F59E0B] bg-[#F59E0B]/10 px-2.5 py-1.5 rounded-lg truncate">
                     <Radio size={12} className="shrink-0" />
                     <span className="truncate">
                       Listening to <strong>{u.liveNow.title}</strong>
@@ -358,7 +358,7 @@ export function PeopleView() {
                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       u.isFollowing
                         ? "bg-white/10 hover:bg-white/20 text-white"
-                        : "bg-[#1DB954] hover:bg-[#1ed760] text-black"
+                        : "bg-[#F59E0B] hover:bg-[#FBBF24] text-black"
                     }`}
                   >
                     {u.isFollowing ? (

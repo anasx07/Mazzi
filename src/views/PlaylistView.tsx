@@ -208,7 +208,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           ) : (
             <span
               className={`group-hover:hidden tabular-nums ${
-                isCurrent ? "text-[#1DB954] font-bold" : ""
+                isCurrent ? "text-[#F59E0B] font-bold" : ""
               }`}
             >
               {idx + 1}
@@ -234,7 +234,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           <div className="min-w-0">
             <div
               className={`text-sm font-semibold truncate ${
-                isCurrent ? "text-[#1DB954]" : "text-white"
+                isCurrent ? "text-[#F59E0B]" : "text-white"
               }`}
             >
               {track.title}
@@ -268,7 +268,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         <div className="flex items-center justify-end gap-2 shrink-0">
           {track.localAudioPath ? (
             <div className="inline-flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954] font-medium">
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] font-medium">
                 <HardDrive size={11} /> Local
               </span>
               {(() => {
@@ -336,12 +336,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   }
                   className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full cursor-pointer transition-all disabled:opacity-80 ${
                     busy
-                      ? "bg-[#1DB954]/20 text-[#1DB954]"
+                      ? "bg-[#F59E0B]/20 text-[#F59E0B]"
                       : dl?.status === "error"
                       ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
                       : onVps
                       ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100"
-                      : "bg-[#1DB954]/15 hover:bg-[#1DB954] text-[#1DB954] hover:text-black font-semibold opacity-0 group-hover:opacity-100"
+                      : "bg-[#F59E0B]/15 hover:bg-[#F59E0B] text-[#F59E0B] hover:text-black font-semibold opacity-0 group-hover:opacity-100"
                   }`}
                 >
                   {busy ? (
@@ -387,11 +387,11 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             onClick={() => void toggleLikeTrack(track)}
             className={`p-1.5 transition-opacity cursor-pointer ${
               isLiked
-                ? "text-[#1DB954] opacity-100"
+                ? "text-[#F59E0B] opacity-100"
                 : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
             }`}
           >
-            <Heart size={15} className={isLiked ? "fill-[#1DB954]" : ""} />
+            <Heart size={15} className={isLiked ? "fill-[#F59E0B]" : ""} />
           </button>
 
           {mode === "playlist" && (
@@ -419,8 +419,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       style={{
         background:
           mode === "liked"
-            ? "linear-gradient(180deg, rgba(79, 70, 229, 0.35) 0%, #121212 360px, #121212 100%)"
-            : `linear-gradient(180deg, rgba(${ambientRgb}, 0.32) 0%, #121212 360px, #121212 100%)`,
+            ? "linear-gradient(180deg, rgba(79, 70, 229, 0.35) 0%, #141210 360px, #141210 100%)"
+            : `linear-gradient(180deg, rgba(${ambientRgb}, 0.32) 0%, #141210 360px, #141210 100%)`,
       }}
     >
       {/* Editorial Hero Header */}
@@ -453,12 +453,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   if (e.key === "Enter") void handleSaveRename();
                   if (e.key === "Escape") setRenaming(false);
                 }}
-                className="flex-1 min-w-0 bg-[#242424] rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-[#1DB954]"
+                className="flex-1 min-w-0 bg-[#26221D] rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-[#F59E0B]"
               />
               <button
                 onClick={() => void handleSaveRename()}
                 title="Save name"
-                className="w-9 h-9 rounded-full bg-[#1DB954] text-black flex items-center justify-center hover:bg-[#1ed760] cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full bg-[#F59E0B] text-black flex items-center justify-center hover:bg-[#FBBF24] cursor-pointer shrink-0"
               >
                 <Check size={17} />
               </button>
@@ -503,7 +503,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             {linkedCount > 0 && (
               <>
                 <span>·</span>
-                <span className="text-[#1DB954] font-medium">
+                <span className="text-[#F59E0B] font-medium">
                   {linkedCount} offline
                 </span>
               </>
@@ -526,7 +526,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           onClick={handlePlayAll}
           disabled={playlist.tracks.length === 0}
           title="Play"
-          className="w-14 h-14 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 disabled:opacity-40 transition-all cursor-pointer"
+          className="w-14 h-14 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 disabled:opacity-40 transition-all cursor-pointer"
         >
           <Play size={24} className="fill-black ml-0.5" />
         </button>
@@ -539,9 +539,9 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
             >
               {isBatchDownloading ? (
-                <Loader2 size={14} className="animate-spin text-[#1DB954]" />
+                <Loader2 size={14} className="animate-spin text-[#F59E0B]" />
               ) : (
-                <Download size={14} className="text-[#1DB954]" />
+                <Download size={14} className="text-[#F59E0B]" />
               )}
               {isBatchDownloading
                 ? "Downloading..."
@@ -614,7 +614,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
                 placeholder="Filter in playlist..."
-                className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-[#242424] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
+                className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-[#26221D] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
               />
               {filterQuery && (
                 <button
@@ -632,11 +632,11 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
               aria-label="Sort playlist"
               className="bg-white/[0.06] hover:bg-white/[0.1] rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 outline-none cursor-pointer"
             >
-              <option value="custom" className="bg-[#181818]">Custom order</option>
-              <option value="title" className="bg-[#181818]">Title (A–Z)</option>
-              <option value="artist" className="bg-[#181818]">Artist (A–Z)</option>
-              <option value="duration" className="bg-[#181818]">Duration</option>
-              <option value="source" className="bg-[#181818]">Local / VPS first</option>
+              <option value="custom" className="bg-[#1B1815]">Custom order</option>
+              <option value="title" className="bg-[#1B1815]">Title (A–Z)</option>
+              <option value="artist" className="bg-[#1B1815]">Artist (A–Z)</option>
+              <option value="duration" className="bg-[#1B1815]">Duration</option>
+              <option value="source" className="bg-[#1B1815]">Local / VPS first</option>
             </select>
           </div>
         )}
@@ -655,11 +655,11 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         </div>
 
         {playlist.tracks.length === 0 ? (
-          <div className="rounded-xl bg-[#181818] p-12 mt-4 text-center text-sm text-zinc-400">
+          <div className="rounded-xl bg-[#1B1815] p-12 mt-4 text-center text-sm text-zinc-400">
             No tracks in this playlist yet.
           </div>
         ) : filteredTracks.length === 0 ? (
-          <div className="rounded-xl bg-[#181818] p-12 mt-4 text-center text-sm text-zinc-400">
+          <div className="rounded-xl bg-[#1B1815] p-12 mt-4 text-center text-sm text-zinc-400">
             No songs matching &ldquo;{filterQuery}&rdquo;.
           </div>
         ) : (

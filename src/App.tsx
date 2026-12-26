@@ -191,7 +191,7 @@ export function App() {
       <TopBar />
       <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 min-w-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
+        <main className="flex-1 min-w-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">{renderView()}</div>
         </main>
         <QueueDrawer />
@@ -199,7 +199,7 @@ export function App() {
       <PlayerBar />
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#242424] text-xs font-medium text-white shadow-2xl ring-1 ring-white/10">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#26221D] text-xs font-medium text-white shadow-2xl ring-1 ring-white/10">
           {toast}
         </div>
       )}

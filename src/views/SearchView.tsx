@@ -63,13 +63,13 @@ export function SearchView() {
 
       {isSearching && !hasResults && (
         <div className="flex items-center justify-center py-16 gap-2.5 text-sm text-zinc-400">
-          <Loader2 size={18} className="animate-spin text-[#1DB954]" />
+          <Loader2 size={18} className="animate-spin text-[#F59E0B]" />
           Searching...
         </div>
       )}
 
       {!hasResults && !isSearching && !searchError && (
-        <div className="rounded-2xl bg-[#181818] p-12 text-center space-y-2">
+        <div className="rounded-2xl bg-[#1B1815] p-12 text-center space-y-2">
           <div className="text-base font-bold text-white">
             Find your favorite music
           </div>
@@ -92,7 +92,7 @@ export function SearchView() {
                   queue: searchResults.tracks,
                 })
               }
-              className="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between"
+              className="group relative p-5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between"
             >
               <CoverImage
                 remoteUrl={topTrack.coverUrl}
@@ -130,7 +130,7 @@ export function SearchView() {
                 <button
                   onClick={() => playTrack(topTrack, searchResults.tracks)}
                   title={`Play ${topTrack.title}`}
-                  className="w-12 h-12 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-2xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
+                  className="w-12 h-12 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 text-black flex items-center justify-center shadow-2xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
                 >
                   <Play size={20} className="fill-black ml-0.5" />
                 </button>
@@ -185,7 +185,7 @@ export function SearchView() {
                         <button
                           onClick={() => playTrack(track, searchResults.tracks)}
                           className={`block max-w-full text-left text-sm font-semibold truncate cursor-pointer ${
-                            isCurrent ? "text-[#1DB954]" : "text-white"
+                            isCurrent ? "text-[#F59E0B]" : "text-white"
                           }`}
                         >
                           {track.title}
@@ -211,7 +211,7 @@ export function SearchView() {
                         </span>
                       )}
                       {savedTrack?.localAudioPath ? (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954] font-medium">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] font-medium">
                           Local
                         </span>
                       ) : (
@@ -219,7 +219,7 @@ export function SearchView() {
                           disabled={Boolean(busy)}
                           onClick={() => void downloadTrack(track, true)}
                           title="Download & save to Liked Songs"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-[#1DB954] hover:text-black text-[11px] font-medium text-zinc-300 transition-colors cursor-pointer disabled:opacity-70"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-[#F59E0B] hover:text-black text-[11px] font-medium text-zinc-300 transition-colors cursor-pointer disabled:opacity-70"
                         >
                           {busy ? (
                             <>
@@ -246,7 +246,7 @@ export function SearchView() {
                         <Heart
                           size={15}
                           className={
-                            liked ? "fill-[#1DB954] text-[#1DB954]" : ""
+                            liked ? "fill-[#F59E0B] text-[#F59E0B]" : ""
                           }
                         />
                       </button>
@@ -284,7 +284,7 @@ export function SearchView() {
                 onClick={() =>
                   void openArtist({ id: artist.id, name: artist.name })
                 }
-                className="group text-center p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
+                className="group text-center p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
               >
                 <CoverImage
                   remoteUrl={artist.pictureUrl}
@@ -315,7 +315,7 @@ export function SearchView() {
                 onClick={() =>
                   void handleImportCard(album.spotifyUrl, album.id, "album")
                 }
-                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -324,7 +324,7 @@ export function SearchView() {
                     className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                     iconSize={28}
                   />
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                     <Download size={16} />
                   </span>
                 </div>
@@ -353,7 +353,7 @@ export function SearchView() {
                 onClick={() =>
                   void handleImportCard(pl.spotifyUrl, pl.id, "playlist")
                 }
-                className="group text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -362,7 +362,7 @@ export function SearchView() {
                     className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                     iconSize={28}
                   />
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                     <Download size={16} />
                   </span>
                 </div>
