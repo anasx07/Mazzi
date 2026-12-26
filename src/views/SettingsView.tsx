@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  ChevronDown,
   CloudUpload,
   Download,
   ExternalLink,
@@ -92,6 +93,7 @@ export function SettingsView() {
   } = useEngineStore();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("all");
+  const [showAdvancedSpotify, setShowAdvancedSpotify] = useState(false);
   const [clientId, setClientId] = useState(config.clientId);
   const [clientSecret, setClientSecret] = useState(config.clientSecret);
   const [metadataSource, setMetadataSource] = useState<MetadataSource>(
@@ -292,10 +294,10 @@ export function SettingsView() {
 
   const tabs: { id: SettingsTab; label: string }[] = [
     { id: "all", label: "All" },
-    { id: "general", label: "General" },
     { id: "server", label: "Server Sync" },
     { id: "downloader", label: "Downloader" },
     { id: "updates", label: "Updates & Cache" },
+    { id: "general", label: "Advanced" },
   ];
 
   return (
@@ -332,131 +334,124 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* General: Metadata Source + Spotify API */}
+      {/* Advanced: Optional Spotify Web API (collapsed by default) */}
       {showSection("general") && (
-        <>
-          <section className="rounded-2xl bg-[#181818] p-6 space-y-4">
-            <div>
-              <h2 className="text-base font-bold text-white">
-                Default Metadata Source
-              </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Choose the default catalog for search and track metadata.
-              </p>
+        <section className="rounded-2xl bg-[#181818] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowAdvancedSpotify((v) => !v)}
+            className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white/[0.06] text-zinc-300 flex items-center justify-center shrink-0">
+                <KeyRound size={18} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  Advanced (Spotify URL Import)
+                  {isConnected && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954]">
+                      Connected
+                    </span>
+                  )}
+                </h2>
+                <p className="text-xs text-zinc-400 truncate mt-0.5">
+                  Optional API keys for importing Spotify links (Mazzi uses
+                  Deezer by default — no key needed).
+                </p>
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {(["deezer", "itunes", "spotify"] as MetadataSource[]).map(
-                (src) => {
-                  const active = metadataSource === src;
-                  return (
-                    <button
-                      key={src}
-                      onClick={() => setMetadataSource(src)}
-                      className={`px-4 py-2.5 rounded-xl text-sm font-semibold capitalize transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[#1DB954] text-black"
-                          : "bg-[#242424] text-zinc-300 hover:bg-[#2c2c2c] hover:text-white"
-                      }`}
-                    >
-                      {src}{" "}
-                      <span className="text-[11px] font-medium opacity-75">
-                        {src === "spotify" ? "(API)" : "(Free)"}
-                      </span>
-                    </button>
-                  );
-                }
-              )}
-            </div>
-          </section>
+            <ChevronDown
+              size={18}
+              className={`text-zinc-400 shrink-0 transition-transform ${
+                showAdvancedSpotify || activeTab === "general"
+                  ? "rotate-180"
+                  : ""
+              }`}
+            />
+          </button>
 
-          <section className="rounded-2xl bg-[#181818] p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center shrink-0">
-                  <KeyRound size={20} />
-                </div>
+          {(showAdvancedSpotify || activeTab === "general") && (
+            <div className="px-6 pb-6 pt-2 space-y-4 border-t border-white/[0.06]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-zinc-400">
+                  Client Credentials flow for Spotify playlists &amp; albums.
+                </span>
+                <button
+                  onClick={() =>
+                    void openUrl("https://developer.spotify.com/dashboard")
+                  }
+                  className="text-xs font-medium text-[#1DB954] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  Dashboard <ExternalLink size={12} />
+                </button>
+              </div>
+
+              <div className="space-y-3">
                 <div>
-                  <h2 className="text-base font-bold text-white">
-                    Official Spotify Web API
-                  </h2>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Optional Client Credentials for Spotify playlists and albums.
-                  </p>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                    Client ID
+                  </label>
+                  <input
+                    value={clientId}
+                    onChange={(e) => setClientId(e.target.value)}
+                    placeholder="Enter Spotify Client ID"
+                    className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                    Client Secret
+                  </label>
+                  <input
+                    type="password"
+                    value={clientSecret}
+                    onChange={(e) => setClientSecret(e.target.value)}
+                    placeholder="Enter Spotify Client Secret"
+                    className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                  />
                 </div>
               </div>
-              <button
-                onClick={() =>
-                  void openUrl("https://developer.spotify.com/dashboard")
-                }
-                className="text-xs font-medium text-[#1DB954] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                Dashboard <ExternalLink size={12} />
-              </button>
+
+              {isConnected && (
+                <div className="flex items-center gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 rounded-xl px-3.5 py-2.5">
+                  <CheckCircle2 size={15} /> Connected to Official Spotify Web
+                  API
+                </div>
+              )}
+
+              {connectionError && (
+                <div className="text-xs text-red-300 bg-red-500/10 rounded-xl px-3.5 py-2.5 break-words">
+                  {connectionError}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  onClick={() => void handleSave()}
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <Save size={15} />
+                  )}
+                  Save &amp; Connect
+                </button>
+                <button
+                  onClick={() => void handleTest()}
+                  disabled={testing}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#242424] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+                >
+                  {testing && <Loader2 size={15} className="animate-spin" />}
+                  Test Connection
+                </button>
+              </div>
             </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                  Client ID
-                </label>
-                <input
-                  value={clientId}
-                  onChange={(e) => setClientId(e.target.value)}
-                  placeholder="Enter Spotify Client ID"
-                  className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                  Client Secret
-                </label>
-                <input
-                  type="password"
-                  value={clientSecret}
-                  onChange={(e) => setClientSecret(e.target.value)}
-                  placeholder="Enter Spotify Client Secret"
-                  className="w-full bg-[#242424] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
-                />
-              </div>
-            </div>
-
-            {isConnected && (
-              <div className="flex items-center gap-2 text-xs text-[#1DB954] bg-[#1DB954]/10 rounded-xl px-3.5 py-2.5">
-                <CheckCircle2 size={15} /> Connected to Official Spotify Web API
-              </div>
-            )}
-
-            {connectionError && (
-              <div className="text-xs text-red-300 bg-red-500/10 rounded-xl px-3.5 py-2.5 break-words">
-                {connectionError}
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              <button
-                onClick={() => void handleSave()}
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black text-sm font-bold hover:bg-[#1ed760] hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
-              >
-                {saving ? (
-                  <Loader2 size={15} className="animate-spin" />
-                ) : (
-                  <Save size={15} />
-                )}
-                Save &amp; Connect
-              </button>
-              <button
-                onClick={() => void handleTest()}
-                disabled={testing}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#242424] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
-              >
-                {testing && <Loader2 size={15} className="animate-spin" />}
-                Test Connection
-              </button>
-            </div>
-          </section>
-        </>
+          )}
+        </section>
       )}
 
       {/* Mazzi Server Sync (Hybrid Mode) */}
