@@ -405,7 +405,11 @@ pub async fn update_ytdlp(app: &AppHandle) -> Result<String, String> {
         return Err("Managed yt-dlp binary not installed yet.".to_string());
     }
     let mut cmd = Command::new(managed);
-    cmd.arg("-U").stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.env("PYTHONUTF8", "1")
+        .env("PYTHONIOENCODING", "utf-8")
+        .arg("-U")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     apply_no_window(&mut cmd);
 
     let output = cmd
@@ -605,6 +609,8 @@ pub async fn download_track(
                 ]);
             }
             cmd.args([
+                "--encoding",
+                "utf-8",
                 "--no-playlist",
                 "--extract-audio",
                 "--audio-format",
@@ -621,6 +627,8 @@ pub async fn download_track(
                 "-o",
                 &output_template,
             ])
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
             apply_no_window(&mut cmd);
