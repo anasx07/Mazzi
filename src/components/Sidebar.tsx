@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
+import { getDraggedTrack, hasTrackDragData } from "../utils/trackDrag";
 import { CoverImage } from "./CoverImage";
 import { MazziLogo } from "./MazziLogo";
 
@@ -33,9 +34,12 @@ export function Sidebar() {
     library,
     config,
     createCustomPlaylist,
+    addTrackToPlaylist,
+    toggleLikeTrack,
     currentTrack,
     isPlaying,
   } = useMazziStore();
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [libTab, setLibTab] = useState<"playlists" | "artists">("playlists");
@@ -310,8 +314,31 @@ export function Sidebar() {
                 "liked songs".includes(libFilter.trim().toLowerCase())) && (
                 <button
                   onClick={() => setActiveView("liked")}
-                  className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                    activeView === "liked"
+                  onDragOver={(e) => {
+                    if (!hasTrackDragData(e)) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "copy";
+                    if (dropTargetId !== "liked") setDropTargetId("liked");
+                  }}
+                  onDragLeave={() => {
+                    if (dropTargetId === "liked") setDropTargetId(null);
+                  }}
+                  onDrop={(e) => {
+                    const track = getDraggedTrack(e);
+                    setDropTargetId(null);
+                    if (!track) return;
+                    e.preventDefault();
+                    const alreadyLiked = library.savedTracks.some(
+                      (t) => t.id === track.id
+                    );
+                    if (!alreadyLiked) {
+                      void toggleLikeTrack(track);
+                    }
+                  }}
+                  className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-all cursor-pointer ${
+                    dropTargetId === "liked"
+                      ? "bg-accent/15 ring-2 ring-accent text-white"
+                      : activeView === "liked"
                       ? "bg-white/[0.1] text-white"
                       : "text-zinc-300 hover:bg-white/[0.05]"
                   }`}
@@ -372,8 +399,26 @@ export function Sidebar() {
                       <button
                         key={pl.id}
                         onClick={() => setActiveView("playlist", pl.id)}
-                        className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                          active
+                        onDragOver={(e) => {
+                          if (!hasTrackDragData(e)) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "copy";
+                          if (dropTargetId !== pl.id) setDropTargetId(pl.id);
+                        }}
+                        onDragLeave={() => {
+                          if (dropTargetId === pl.id) setDropTargetId(null);
+                        }}
+                        onDrop={(e) => {
+                          const track = getDraggedTrack(e);
+                          setDropTargetId(null);
+                          if (!track) return;
+                          e.preventDefault();
+                          void addTrackToPlaylist(pl.id, track);
+                        }}
+                        className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-all cursor-pointer ${
+                          dropTargetId === pl.id
+                            ? "bg-accent/15 ring-2 ring-accent text-white"
+                            : active
                             ? "bg-white/[0.1] text-white"
                             : "text-zinc-300 hover:bg-white/[0.05]"
                         }`}

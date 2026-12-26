@@ -16,6 +16,7 @@ import { TrackRowsSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs, formatTotalDuration } from "../utils/format";
+import { setTrackDragData } from "../utils/trackDrag";
 
 export function RadioView() {
   const {
@@ -262,12 +263,17 @@ export function RadioView() {
               return (
                 <div
                   key={`${track.id}-${idx}`}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "copy";
+                    setTrackDragData(e, track);
+                  }}
                   onContextMenu={(e) =>
                     openTrackContextMenu(e, track, {
                       queue: activeRadio.tracks,
                     })
                   }
-                  className={`group grid grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_auto_48px] items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                  className={`group grid grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_auto_48px] items-center gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
                     isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
                   }`}
                 >

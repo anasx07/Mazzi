@@ -17,6 +17,7 @@ import { ArtistViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs } from "../utils/format";
+import { setTrackDragData } from "../utils/trackDrag";
 
 function formatFans(fans: number): string {
   if (fans >= 1_000_000) return `${(fans / 1_000_000).toFixed(1)}M`;
@@ -240,12 +241,17 @@ export function ArtistView() {
                 return (
                   <div
                     key={track.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "copy";
+                      setTrackDragData(e, track);
+                    }}
                     onContextMenu={(e) =>
                       openTrackContextMenu(e, track, {
                         queue: artistProfile.topTracks,
                       })
                     }
-                    className={`group flex items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
+                    className={`group flex items-center gap-4 px-4 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
                       isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
                     }`}
                   >

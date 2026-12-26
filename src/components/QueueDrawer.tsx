@@ -18,6 +18,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import type { ArtistProfile, UserProfileSummary } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
 import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
+import { setTrackDragData } from "../utils/trackDrag";
 import {
   formatDurationMs,
   formatQualityBadge,
@@ -791,7 +792,8 @@ export function QueueDrawer() {
                       draggable
                       onDragStart={(e) => {
                         setQueueDragIdx(idx);
-                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.effectAllowed = "copyMove";
+                        setTrackDragData(e, track);
                         e.dataTransfer.setData("text/plain", String(idx));
                       }}
                       onDragOver={(e) => {
