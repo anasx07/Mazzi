@@ -48,40 +48,18 @@ export function Sidebar() {
       setSidebarArtists([]);
       return;
     }
-    const [statsRes, followRes] = await Promise.all([
-      invoke<{
-        topArtists?: {
-          name: string;
-          artistId?: string;
-          coverUrl?: string;
-          playCount: number;
-        }[];
-      }>("server_fetch_my_stats", { range: "all" }).catch(() => null),
-      invoke<{
-        artists?: { artistId: string; name: string; pictureUrl?: string }[];
-      }>("server_list_followed_artists").catch(() => null),
-    ]);
+    const followRes = await invoke<{
+      artists?: { artistId: string; name: string; pictureUrl?: string }[];
+    }>("server_list_followed_artists").catch(() => null);
 
     const seen = new Set<string>();
-    const merged: SidebarArtistItem[] = [];
-
-    for (const a of statsRes?.topArtists || []) {
-      const key = a.name.trim().toLowerCase();
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      merged.push({
-        artistId: a.artistId,
-        name: a.name,
-        pictureUrl: a.coverUrl,
-        subtitle: `${a.playCount} ${a.playCount === 1 ? "play" : "plays"}`,
-      });
-    }
+    const followed: SidebarArtistItem[] = [];
 
     for (const f of followRes?.artists || []) {
       const key = f.name.trim().toLowerCase();
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      merged.push({
+      followed.push({
         artistId: f.artistId,
         name: f.name,
         pictureUrl: f.pictureUrl,
@@ -89,7 +67,7 @@ export function Sidebar() {
       });
     }
 
-    setSidebarArtists(merged);
+    setSidebarArtists(followed);
   }, [config.serverUrl]);
 
   useEffect(() => {
@@ -277,11 +255,10 @@ export function Sidebar() {
                 return (
                   <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-1.5 text-center">
                     <div className="text-xs font-bold text-white">
-                      {q ? "No matching artists" : "No artists yet"}
+                      {q ? "No matching artists" : "No followed artists yet"}
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Your most listened artists and followed artists will
-                      appear here automatically.
+                      Follow artists from their page to keep them pinned here.
                     </p>
                   </div>
                 );
