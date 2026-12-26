@@ -16,6 +16,7 @@ import { ImportView } from "./views/ImportView";
 import { PlaylistView } from "./views/PlaylistView";
 import { SearchView } from "./views/SearchView";
 import { SettingsView } from "./views/SettingsView";
+import { StatsView } from "./views/StatsView";
 
 export function App() {
   const {
@@ -157,6 +158,8 @@ export function App() {
         return <SearchView />;
       case "import":
         return <ImportView />;
+      case "stats":
+        return <StatsView />;
       case "playlist":
         return <PlaylistView mode="playlist" />;
       case "artist":

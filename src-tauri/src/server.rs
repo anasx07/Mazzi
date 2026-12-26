@@ -448,7 +448,7 @@ pub async fn fetch_morocco_chart(
     .await
     .map_err(|e| format!("Failed to fetch Morocco chart from server: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("Server returned HTTP {}", resp.status()));
+        return Err(extract_server_error(resp, "Failed to fetch Morocco chart").await);
     }
     #[derive(serde::Deserialize)]
     struct Resp {
@@ -460,6 +460,31 @@ pub async fn fetch_morocco_chart(
         .await
         .map_err(|e| format!("Invalid Morocco chart JSON: {e}"))?;
     Ok(parsed.tracks.into_iter().map(Into::into).collect())
+}
+
+pub async fn fetch_my_stats(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    range: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let clean_range = match range {
+        "7d" | "30d" | "all" => range,
+        _ => "30d",
+    };
+    let resp = with_auth(
+        http.get(format!("{base}/api/me/stats?range={clean_range}")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch stats: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch stats").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid stats JSON from server: {e}"))
 }
 
 pub async fn download_track_from_server(
