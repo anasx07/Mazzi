@@ -288,6 +288,8 @@ export interface CommunityPlaylist {
   coverUrl: string | null;
   sourceType: string;
   trackCount: number;
+  likesCount?: number;
+  isLiked?: boolean;
   tracks: TrackMetadata[];
   importedAt: number;
 }

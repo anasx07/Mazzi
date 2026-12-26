@@ -1,23 +1,36 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
 import {
-  Camera,
   Check,
+  Heart,
+  Play,
+  Plus,
   Radio,
   RefreshCw,
-  Save,
+  Search,
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CollabSection } from "../components/CollabSection";
+import { CoverImage } from "../components/CoverImage";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { PeopleViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
-import type { ProfileVisibility, UserProfileSummary } from "../types/music";
+import type {
+  CommunityFeedResponse,
+  CommunityPlaylist,
+  UserProfileSummary,
+} from "../types/music";
 
-function resolveAvatar(serverUrl: string | undefined, avatarUrl?: string): string | null {
+type CommunityTab = "friends" | "community";
+type PlaylistSort = "likes" | "recent" | "tracks" | "title";
+
+function resolveAvatar(
+  serverUrl: string | undefined,
+  avatarUrl?: string
+): string | null {
   if (!avatarUrl || !serverUrl?.trim()) return null;
   if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
     return avatarUrl;
@@ -28,67 +41,61 @@ function resolveAvatar(serverUrl: string | undefined, avatarUrl?: string): strin
 function AvatarCircle({
   name,
   src,
-  size = "md",
 }: {
   name: string;
   src: string | null;
-  size?: "md" | "lg";
 }) {
-  const dim = size === "lg" ? "w-16 h-16 text-xl" : "w-12 h-12 text-base";
   if (src) {
     return (
       <img
         src={src}
         alt={name}
-        className={`${dim} rounded-full object-cover ring-1 ring-white/10 shrink-0`}
+        className="w-11 h-11 rounded-full object-cover ring-1 ring-white/10 shrink-0"
       />
     );
   }
-  const initial = (name || "?").trim().charAt(0).toUpperCase();
   return (
-    <div
-      className={`${dim} rounded-full bg-accent/20 ring-1 ring-accent/30 text-accent font-extrabold flex items-center justify-center shrink-0`}
-    >
-      {initial}
+    <div className="w-11 h-11 rounded-full bg-accent/20 ring-1 ring-accent/30 text-accent text-base font-extrabold flex items-center justify-center shrink-0">
+      {name.charAt(0).toUpperCase()}
     </div>
   );
 }
 
 export function PeopleView() {
-  const { config, openUserProfile, setActiveView, showToast } = useMazziStore();
-  const [me, setMe] = useState<UserProfileSummary | null>(null);
+  const {
+    config,
+    library,
+    setActiveView,
+    openUserProfile,
+    playTrack,
+    saveImportedPlaylist,
+    showToast,
+  } = useMazziStore();
+
+  const [tab, setTab] = useState<CommunityTab>("friends");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [playlistSort, setPlaylistSort] = useState<PlaylistSort>("likes");
   const [users, setUsers] = useState<UserProfileSummary[]>([]);
+  const [playlists, setPlaylists] = useState<CommunityPlaylist[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [draftName, setDraftName] = useState("");
-  const [draftBio, setDraftBio] = useState("");
-  const [draftShare, setDraftShare] = useState(true);
-  const [draftFollVis, setDraftFollVis] = useState<ProfileVisibility>("public");
-  const [draftFingVis, setDraftFingVis] = useState<ProfileVisibility>("public");
-  const [draftArtVis, setDraftArtVis] = useState<ProfileVisibility>("public");
-  const [saving, setSaving] = useState(false);
-
   const loadAll = useCallback(async () => {
     if (!config.serverUrl?.trim()) {
-      setError("Connect to Mazzi Server in Settings to browse Friends & Family.");
+      setError("Connect to a Mazzi Server in Settings first.");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const [myProf, listResp] = await Promise.all([
-        invoke<UserProfileSummary>("server_get_my_profile"),
+      const [listResp, feedResp] = await Promise.all([
         invoke<{ users: UserProfileSummary[] }>("server_list_users"),
+        invoke<CommunityFeedResponse>("server_fetch_community_feed").catch(
+          () => null
+        ),
       ]);
-      setMe(myProf);
-      setDraftName(myProf.displayName);
-      setDraftBio(myProf.bio);
-      setDraftShare(myProf.shareStatus);
-      setDraftFollVis(myProf.followersVisibility || "public");
-      setDraftFingVis(myProf.followingVisibility || "public");
-      setDraftArtVis(myProf.artistsVisibility || "public");
       setUsers(listResp.users || []);
+      setPlaylists(feedResp?.publicPlaylists || []);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -99,56 +106,6 @@ export function PeopleView() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
-
-  const handleSaveProfile = async () => {
-    setSaving(true);
-    try {
-      const updated = await invoke<UserProfileSummary>(
-        "server_update_my_profile",
-        {
-          displayName: draftName.trim(),
-          bio: draftBio.trim(),
-          shareStatus: draftShare,
-          followersVisibility: draftFollVis,
-          followingVisibility: draftFingVis,
-          artistsVisibility: draftArtVis,
-        }
-      );
-      setMe(updated);
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
-      window.dispatchEvent(
-        new CustomEvent("mazzi:profile-updated", { detail: updated })
-      );
-      showToast("Profile updated");
-    } catch (e) {
-      showToast(`Save failed: ${String(e)}`);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handlePickAvatar = async () => {
-    const selected = await open({
-      multiple: false,
-      filters: [
-        { name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] },
-      ],
-    });
-    if (!selected || typeof selected !== "string") return;
-    try {
-      const updated = await invoke<UserProfileSummary>("server_upload_avatar", {
-        filePath: selected,
-      });
-      setMe(updated);
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
-      window.dispatchEvent(
-        new CustomEvent("mazzi:profile-updated", { detail: updated })
-      );
-      showToast("Avatar updated");
-    } catch (e) {
-      showToast(`Avatar upload failed: ${String(e)}`);
-    }
-  };
 
   const handleToggleFollow = async (u: UserProfileSummary) => {
     try {
@@ -172,31 +129,365 @@ export function PeopleView() {
     }
   };
 
-  const others = users.filter((u) => !u.isMe);
+  const handleToggleLikePlaylist = async (pl: CommunityPlaylist) => {
+    // Optimistic update
+    const nextLiked = !pl.isLiked;
+    const nextCount = Math.max(0, (pl.likesCount ?? 0) + (nextLiked ? 1 : -1));
+    setPlaylists((prev) =>
+      prev.map((x) =>
+        x.ownerId === pl.ownerId && x.id === pl.id
+          ? { ...x, isLiked: nextLiked, likesCount: nextCount }
+          : x
+      )
+    );
+    try {
+      const res = await invoke<{
+        ownerId: string;
+        playlistId: string;
+        liked: boolean;
+        likesCount: number;
+      }>("server_toggle_playlist_like", {
+        ownerId: pl.ownerId,
+        playlistId: pl.id,
+      });
+      setPlaylists((prev) =>
+        prev.map((x) =>
+          x.ownerId === res.ownerId && x.id === res.playlistId
+            ? { ...x, isLiked: res.liked, likesCount: res.likesCount }
+            : x
+        )
+      );
+    } catch (e) {
+      // Revert on failure
+      setPlaylists((prev) =>
+        prev.map((x) =>
+          x.ownerId === pl.ownerId && x.id === pl.id
+            ? { ...x, isLiked: pl.isLiked, likesCount: pl.likesCount }
+            : x
+        )
+      );
+      showToast(String(e));
+    }
+  };
+
+  const handleSavePlaylist = async (pl: CommunityPlaylist) => {
+    const alreadySaved = library.playlists.some((p) => p.id === pl.id);
+    if (alreadySaved) {
+      showToast(`"${pl.name}" is already in your Library`);
+      return;
+    }
+    await saveImportedPlaylist(
+      {
+        id: pl.id,
+        name: pl.name,
+        description: pl.description,
+        owner: pl.ownerName,
+        coverUrl: pl.coverUrl,
+        localCoverPath: null,
+        sourceType: "playlist",
+        spotifyUrl: null,
+        tracks: pl.tracks || [],
+        importedAt: Date.now(),
+      },
+      false
+    );
+    showToast(`Saved "${pl.name}" from ${pl.ownerName}`);
+  };
+
+  const q = searchQuery.trim().toLowerCase();
+  const others = useMemo(() => users.filter((u) => !u.isMe), [users]);
+  const friends = useMemo(
+    () => others.filter((u) => u.isMutual || u.isFollowing),
+    [others]
+  );
+  const friendIds = useMemo(
+    () => new Set(friends.map((u) => u.id)),
+    [friends]
+  );
+  const liveFriends = useMemo(
+    () => friends.filter((u) => Boolean(u.liveNow)),
+    [friends]
+  );
+
+  const visibleMembers = useMemo(() => {
+    const pool = tab === "friends" ? friends : others;
+    if (!q) return pool;
+    return pool.filter(
+      (u) =>
+        u.displayName.toLowerCase().includes(q) ||
+        (u.bio || "").toLowerCase().includes(q)
+    );
+  }, [tab, friends, others, q]);
+
+  const visiblePlaylists = useMemo(() => {
+    const pool =
+      tab === "friends"
+        ? playlists.filter((p) => friendIds.has(p.ownerId))
+        : playlists;
+    const filtered = q
+      ? pool.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.ownerName.toLowerCase().includes(q)
+        )
+      : pool;
+    const sorted = [...filtered];
+    sorted.sort((a, b) => {
+      if (playlistSort === "likes") {
+        const diff = (b.likesCount ?? 0) - (a.likesCount ?? 0);
+        if (diff !== 0) return diff;
+        return (b.trackCount ?? 0) - (a.trackCount ?? 0);
+      }
+      if (playlistSort === "recent") {
+        return (b.importedAt ?? 0) - (a.importedAt ?? 0);
+      }
+      if (playlistSort === "tracks") {
+        return (b.trackCount ?? 0) - (a.trackCount ?? 0);
+      }
+      return a.name.localeCompare(b.name);
+    });
+    return sorted;
+  }, [tab, playlists, friendIds, q, playlistSort]);
+
+  const renderMemberCard = (u: UserProfileSummary) => (
+    <div
+      key={u.id}
+      onClick={() => openUserProfile(u.id)}
+      className="rounded-2xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+    >
+      <div className="flex items-start gap-3">
+        <AvatarCircle
+          name={u.displayName}
+          src={resolveAvatar(config.serverUrl, u.avatarUrl)}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-sm font-bold text-white truncate">
+              {u.displayName}
+            </span>
+            {u.isMutual && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-accent/20 text-accent text-[9px] font-bold uppercase">
+                <Check size={9} /> Mutual
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-zinc-400 truncate mt-0.5">
+            {u.bio || "Mazzi listener"}
+          </p>
+        </div>
+      </div>
+
+      {u.liveNow && (
+        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-accent/10 text-[11px] text-accent truncate">
+          <Radio size={12} className="shrink-0" />
+          <span className="truncate">
+            {u.liveNow.title} · {u.liveNow.artist}
+          </span>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <span className="text-[11px] text-zinc-500">
+          {u.publicPlaylistsCount} playlists · ↑ {u.tracksUploaded} songs
+        </span>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            void handleToggleFollow(u);
+          }}
+          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+            u.isFollowing
+              ? "bg-white/10 hover:bg-white/20 text-white"
+              : "bg-accent hover:bg-accent-hover text-black"
+          }`}
+        >
+          {u.isFollowing ? (
+            <>
+              <UserCheck size={13} /> Following
+            </>
+          ) : (
+            <>
+              <UserPlus size={13} /> Follow
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderPlaylistCard = (pl: CommunityPlaylist) => {
+    const saved = library.playlists.some((p) => p.id === pl.id);
+    return (
+      <div
+        key={`${pl.ownerId}::${pl.id}`}
+        className="group rounded-2xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] p-3.5 flex flex-col gap-3 transition-colors"
+      >
+        <div className="relative">
+          <CoverImage
+            remoteUrl={pl.coverUrl}
+            alt={pl.name}
+            className="w-full aspect-square rounded-xl shadow-lg"
+            iconSize={28}
+          />
+          {pl.tracks?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => playTrack(pl.tracks[0], pl.tracks)}
+              title={`Play ${pl.name}`}
+              className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
+            >
+              <Play size={16} className="fill-black ml-0.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="text-sm font-bold text-white truncate">{pl.name}</div>
+          <button
+            onClick={() => openUserProfile(pl.ownerId)}
+            className="text-[11px] text-zinc-400 hover:text-white hover:underline truncate block cursor-pointer"
+          >
+            by {pl.isMine ? "You" : pl.ownerName} · {pl.trackCount}{" "}
+            {pl.trackCount === 1 ? "song" : "songs"}
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.05]">
+          <button
+            type="button"
+            onClick={() => void handleToggleLikePlaylist(pl)}
+            title={pl.isLiked ? "Unlike playlist" : "Like playlist"}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              pl.isLiked
+                ? "bg-rose-500/15 text-rose-400"
+                : "bg-white/[0.06] text-zinc-400 hover:text-white hover:bg-white/[0.1]"
+            }`}
+          >
+            <Heart
+              size={12}
+              className={pl.isLiked ? "fill-rose-400 text-rose-400" : ""}
+            />
+            <span className="tabular-nums">{pl.likesCount ?? 0}</span>
+          </button>
+
+          {!pl.isMine && (
+            <button
+              type="button"
+              onClick={() => void handleSavePlaylist(pl)}
+              disabled={saved}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${
+                saved
+                  ? "bg-accent/15 text-accent"
+                  : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
+              }`}
+            >
+              {saved ? (
+                <>
+                  <Check size={11} /> Saved
+                </>
+              ) : (
+                <>
+                  <Plus size={11} /> Save
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="p-6 max-w-6xl mx-auto flex flex-col gap-6 pb-16">
-      <div className="flex items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-accent/15 ring-1 ring-accent/30 flex items-center justify-center text-accent">
             <Users size={22} />
           </div>
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-white">
-              Friends &amp; Family
+              Community
             </h1>
             <p className="text-xs text-zinc-400">
-              Customize your profile, follow friends &amp; explore their public playlists
+              Explore friends, discover public playlists &amp; share music together
             </p>
           </div>
         </div>
+
         <button
           onClick={() => void loadAll()}
           disabled={loading}
+          title="Refresh community"
           className="w-9 h-9 rounded-full bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
         </button>
+      </div>
+
+      {/* Tabs + Search + Playlist Sort */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center p-1 rounded-xl bg-[#1B1815] ring-1 ring-white/[0.06]">
+          <button
+            type="button"
+            onClick={() => setTab("friends")}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              tab === "friends"
+                ? "bg-accent text-black shadow-sm"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Friends ({friends.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("community")}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              tab === "community"
+                ? "bg-accent text-black shadow-sm"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Community ({others.length})
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-56">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search people or playlists..."
+              className="w-full bg-[#211D18] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          <SaharaSelect<PlaylistSort>
+            value={playlistSort}
+            onChange={setPlaylistSort}
+            variant="pill"
+            align="right"
+            ariaLabel="Sort playlists"
+            options={[
+              { value: "likes", label: "Most Liked" },
+              { value: "recent", label: "Recently Added" },
+              { value: "tracks", label: "Most Songs" },
+              { value: "title", label: "Title (A–Z)" },
+            ]}
+          />
+        </div>
       </div>
 
       {error && (
@@ -211,189 +502,81 @@ export function PeopleView() {
         </div>
       )}
 
-      {loading && !me && <PeopleViewSkeleton />}
+      {loading && users.length === 0 && <PeopleViewSkeleton />}
 
-      {/* Your Profile Editor */}
-      {me && (
-        <section className="rounded-2xl bg-gradient-to-br from-accent/15 via-[#1B1815] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
-          <div className="relative group shrink-0">
-            <AvatarCircle
-              name={me.displayName}
-              src={resolveAvatar(config.serverUrl, me.avatarUrl)}
-              size="lg"
-            />
-            <button
-              onClick={() => void handlePickAvatar()}
-              title="Change avatar (JPG/PNG/WebP, max 2 MB)"
-              className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer"
-            >
-              <Camera size={18} />
-            </button>
-          </div>
-
-          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-400">
-                Display Name
-              </label>
-              <input
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                maxLength={40}
-                className="mt-1 w-full bg-[#211D18] rounded-lg px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-accent"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-400">
-                Bio / Description
-              </label>
-              <input
-                value={draftBio}
-                onChange={(e) => setDraftBio(e.target.value)}
-                maxLength={180}
-                placeholder="What are you listening to?"
-                className="mt-1 w-full bg-[#211D18] rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
-              />
-            </div>
-            <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={draftShare}
-                onChange={(e) => setDraftShare(e.target.checked)}
-                className="accent-accent"
-              />
-              <span>Share my live listening status with Mutual Friends</span>
-            </label>
-
-            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-              {(
-                [
-                  { label: "Followers", val: draftFollVis, set: setDraftFollVis },
-                  { label: "Following", val: draftFingVis, set: setDraftFingVis },
-                  { label: "Followed Artists", val: draftArtVis, set: setDraftArtVis },
-                ] as const
-              ).map((item) => (
-                <div key={item.label}>
-                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                    {item.label} Privacy
-                  </label>
-                  <SaharaSelect<ProfileVisibility>
-                    value={item.val}
-                    onChange={item.set}
-                    fullWidth
-                    ariaLabel={`${item.label} Privacy`}
-                    className="mt-1"
-                    options={[
-                      { value: "public", label: "Public" },
-                      { value: "friends", label: "Mutual Friends" },
-                      { value: "private", label: "Private" },
-                    ]}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
-            <button
-              onClick={() => void handleSaveProfile()}
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold cursor-pointer disabled:opacity-50"
-            >
-              <Save size={14} />
-              <span>{saving ? "Saving..." : "Save Profile"}</span>
-            </button>
-            <div className="text-[11px] text-zinc-400">
-              {me.followersCount} followers · {me.followingCount} following
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Community Directory */}
       {(!loading || users.length > 0) && (
-      <section className="space-y-3">
-        <h2 className="text-base font-extrabold text-white">
-          Members ({others.length})
-        </h2>
-        {others.length === 0 ? (
-          <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-10 text-center text-sm text-zinc-500">
-            No other Friends &amp; Family members yet.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {others.map((u) => (
-              <div
-                key={u.id}
-                onClick={() => openUserProfile(u.id)}
-                className="rounded-2xl bg-[#1B1815] hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
-              >
-                <div className="flex items-start gap-3">
-                  <AvatarCircle
-                    name={u.displayName}
-                    src={resolveAvatar(config.serverUrl, u.avatarUrl)}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-white truncate">
-                        {u.displayName}
-                      </span>
-                      {u.isMutual && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-accent/20 text-accent text-[10px] font-bold">
-                          <Check size={10} /> Mutual
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-zinc-400 line-clamp-2 mt-0.5">
-                      {u.bio || "Mazzi listener"}
-                    </p>
-                  </div>
-                </div>
-
-                {u.liveNow && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-accent bg-accent/10 px-2.5 py-1.5 rounded-lg truncate">
-                    <Radio size={12} className="shrink-0" />
-                    <span className="truncate">
-                      Listening to <strong>{u.liveNow.title}</strong>
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between pt-2 border-t border-white/[0.05]">
-                  <span className="text-[11px] text-zinc-400">
-                    {u.publicPlaylistsCount} playlists · ↑ {u.tracksUploaded} songs
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleToggleFollow(u);
-                    }}
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      u.isFollowing
-                        ? "bg-white/10 hover:bg-white/20 text-white"
-                        : "bg-accent hover:bg-accent-hover text-black"
-                    }`}
-                  >
-                    {u.isFollowing ? (
-                      <>
-                        <UserCheck size={13} /> Following
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus size={13} /> Follow
-                      </>
-                    )}
-                  </button>
-                </div>
+        <>
+          {/* Live Friends Strip (Friends tab) */}
+          {tab === "friends" && liveFriends.length > 0 && (
+            <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-4 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-accent">
+                <Radio size={13} />
+                <span>Now Listening ({liveFriends.length})</span>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
+              <div className="flex flex-wrap gap-2">
+                {liveFriends.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => openUserProfile(f.id)}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/10 hover:bg-accent/20 text-xs text-white transition-colors cursor-pointer"
+                  >
+                    <span className="font-bold">{f.displayName}</span>
+                    <span className="text-zinc-400">·</span>
+                    <span className="text-zinc-300 truncate max-w-[180px]">
+                      {f.liveNow?.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
-      <CollabSection users={users} />
+          {/* People Section */}
+          <section className="space-y-3">
+            <h2 className="text-base font-extrabold text-white">
+              {tab === "friends"
+                ? `Friends (${visibleMembers.length})`
+                : `Members (${visibleMembers.length})`}
+            </h2>
+            {visibleMembers.length === 0 ? (
+              <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
+                {tab === "friends"
+                  ? "No friends yet — switch to the Community tab to follow people!"
+                  : "No matching members found."}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleMembers.map(renderMemberCard)}
+              </div>
+            )}
+          </section>
+
+          {/* Playlists Section (Sorted by Most Liked by default) */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-white">
+                {tab === "friends"
+                  ? `Friends Playlists (${visiblePlaylists.length})`
+                  : `Community Playlists (${visiblePlaylists.length})`}
+              </h2>
+            </div>
+            {visiblePlaylists.length === 0 ? (
+              <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
+                {tab === "friends"
+                  ? "Your friends haven't shared any public playlists yet."
+                  : "No public playlists found."}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                {visiblePlaylists.map(renderPlaylistCard)}
+              </div>
+            )}
+          </section>
+
+          {/* Collaborative Playlists (Friends tab) */}
+          {tab === "friends" && <CollabSection users={users} />}
+        </>
+      )}
     </div>
   );
 }

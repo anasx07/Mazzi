@@ -627,6 +627,17 @@ async fn deezer_get_track_artists(
 }
 
 #[tauri::command]
+async fn server_toggle_playlist_like(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    owner_id: String,
+    playlist_id: String,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::toggle_playlist_like(&state.http, &cfg, &owner_id, &playlist_id).await
+}
+
+#[tauri::command]
 fn verify_local_paths(paths: Vec<String>) -> Vec<String> {
     paths
         .into_iter()
@@ -697,6 +708,7 @@ pub fn run() {
             get_device_id,
             verify_local_paths,
             deezer_get_track_artists,
+            server_toggle_playlist_like,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mazzi");
