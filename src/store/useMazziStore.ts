@@ -409,6 +409,63 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     try {
       const lib = await invoke<LibraryState>("load_library");
       set({ library: lib, isLoaded: true });
+
+      // Silently verify that linked local audio/cover files still exist on disk
+      const pathsSet = new Set<string>();
+      const collect = (t: TrackMetadata) => {
+        if (t.localAudioPath?.trim()) pathsSet.add(t.localAudioPath);
+        if (t.localCoverPath?.trim()) pathsSet.add(t.localCoverPath);
+      };
+      lib.savedTracks.forEach(collect);
+      lib.playlists.forEach((pl) => {
+        if (pl.localCoverPath?.trim()) pathsSet.add(pl.localCoverPath);
+        pl.tracks.forEach(collect);
+      });
+
+      const paths = Array.from(pathsSet);
+      if (paths.length > 0) {
+        try {
+          const missing = await invoke<string[]>("verify_local_paths", { paths });
+          if (missing.length > 0) {
+            const missingSet = new Set(missing);
+            const cleanTrack = (t: TrackMetadata): TrackMetadata => ({
+              ...t,
+              localAudioPath:
+                t.localAudioPath && missingSet.has(t.localAudioPath)
+                  ? null
+                  : t.localAudioPath,
+              localCoverPath:
+                t.localCoverPath && missingSet.has(t.localCoverPath)
+                  ? null
+                  : t.localCoverPath,
+            });
+            const cleaned: LibraryState = {
+              savedTracks: lib.savedTracks.map(cleanTrack),
+              playlists: lib.playlists.map((pl) => ({
+                ...pl,
+                localCoverPath:
+                  pl.localCoverPath && missingSet.has(pl.localCoverPath)
+                    ? null
+                    : pl.localCoverPath,
+                tracks: pl.tracks.map(cleanTrack),
+              })),
+            };
+            await get().persistLibrary(cleaned, true);
+            const cur = get().currentTrack;
+            if (cur) {
+              const nextCur = cleanTrack(cur);
+              if (
+                nextCur.localAudioPath !== cur.localAudioPath ||
+                nextCur.localCoverPath !== cur.localCoverPath
+              ) {
+                set({ currentTrack: nextCur });
+              }
+            }
+          }
+        } catch {
+          // Non-fatal startup check
+        }
+      }
     } catch {
       set({ library: { playlists: [], savedTracks: [] }, isLoaded: true });
     }
