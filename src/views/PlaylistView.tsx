@@ -55,6 +55,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     removeTrackFromPlaylist,
     renamePlaylist,
     togglePlaylistVisibility,
+    autoDownloadIds,
+    togglePlaylistAutoDownload,
     downloads,
     isBatchDownloading,
     downloadTrack,
@@ -558,6 +560,28 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             )}
           </div>
         )}
+
+        <button
+          onClick={() => togglePlaylistAutoDownload(playlist.id)}
+          title={
+            autoDownloadIds.includes(playlist.id)
+              ? "Auto-Download ON — new songs added to this playlist download automatically"
+              : "Enable Auto-Download for new songs added to this playlist"
+          }
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            autoDownloadIds.includes(playlist.id)
+              ? "bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] ring-1 ring-[#F59E0B]/35"
+              : "bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 ring-1 ring-white/10"
+          }`}
+        >
+          <Check
+            size={13}
+            className={
+              autoDownloadIds.includes(playlist.id) ? "opacity-100" : "opacity-35"
+            }
+          />
+          Auto-Download
+        </button>
 
         {mode === "playlist" && (
           <button
