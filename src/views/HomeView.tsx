@@ -93,6 +93,7 @@ export function HomeView() {
     setActiveView,
     playTrack,
     openArtist,
+    openTrackContextMenu,
     toggleLikeTrack,
     fetchImportPreview,
     serverTracks,
@@ -153,6 +154,7 @@ export function HomeView() {
     return (
       <div
         key={track.id}
+        onContextMenu={(e) => openTrackContextMenu(e, track, { queue: list })}
         className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
       >
         <div className="relative">
@@ -444,6 +446,9 @@ export function HomeView() {
                   return (
                     <div
                       key={track.id}
+                      onContextMenu={(e) =>
+                        openTrackContextMenu(e, track, { queue: chartFullList })
+                      }
                       className={`group flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
                         isCurrent
                           ? "bg-[#1DB954]/15 ring-1 ring-[#1DB954]/30"

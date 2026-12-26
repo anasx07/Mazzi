@@ -159,6 +159,21 @@ interface MazziStore {
   setVolume: (vol: number) => void;
   playNext: () => void;
   playPrevious: () => void;
+  playNextInQueue: (track: TrackMetadata) => void;
+  addToQueue: (track: TrackMetadata) => void;
+  contextMenu: {
+    x: number;
+    y: number;
+    track: TrackMetadata;
+    queue?: TrackMetadata[];
+    playlistId?: string | null;
+  } | null;
+  openTrackContextMenu: (
+    e: React.MouseEvent,
+    track: TrackMetadata,
+    opts?: { queue?: TrackMetadata[]; playlistId?: string | null }
+  ) => void;
+  closeContextMenu: () => void;
   toast: string | null;
   showToast: (msg: string) => void;
 }
@@ -1671,6 +1686,50 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   toast: null,
+  contextMenu: null,
+
+  playNextInQueue: (track) => {
+    const { queue, currentTrack } = get();
+    if (!currentTrack) {
+      get().playTrack(track, [track]);
+      return;
+    }
+    const idx = queue.findIndex((t) => t.id === currentTrack.id);
+    const filtered = queue.filter(
+      (t, i) => !(t.id === track.id && i !== idx)
+    );
+    const newIdx = filtered.findIndex((t) => t.id === currentTrack.id);
+    const nextQueue = [...filtered];
+    nextQueue.splice(newIdx + 1, 0, track);
+    set({ queue: nextQueue });
+    get().showToast(`"${track.title}" will play next`);
+  },
+
+  addToQueue: (track) => {
+    const { queue, currentTrack } = get();
+    if (!currentTrack) {
+      get().playTrack(track, [track]);
+      return;
+    }
+    set({ queue: [...queue, track] });
+    get().showToast(`Added "${track.title}" to queue`);
+  },
+
+  openTrackContextMenu: (e, track, opts) => {
+    e.preventDefault();
+    e.stopPropagation();
+    set({
+      contextMenu: {
+        x: e.clientX,
+        y: e.clientY,
+        track,
+        queue: opts?.queue,
+        playlistId: opts?.playlistId ?? null,
+      },
+    });
+  },
+
+  closeContextMenu: () => set({ contextMenu: null }),
   showToast: (msg) => {
     if (toastTimer) clearTimeout(toastTimer);
     set({ toast: msg });

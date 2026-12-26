@@ -21,6 +21,7 @@ export function SearchView() {
     toggleLikeTrack,
     playTrack,
     openArtist,
+    openTrackContextMenu,
     fetchImportPreview,
     setActiveView,
     downloads,
@@ -85,7 +86,14 @@ export function SearchView() {
           {/* Top Result Card */}
           <section className="space-y-3">
             <h2 className="text-xl font-bold tracking-tight">Top result</h2>
-            <div className="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between">
+            <div
+              onContextMenu={(e) =>
+                openTrackContextMenu(e, topTrack, {
+                  queue: searchResults.tracks,
+                })
+              }
+              className="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between"
+            >
               <CoverImage
                 remoteUrl={topTrack.coverUrl}
                 alt={topTrack.title}
@@ -153,6 +161,11 @@ export function SearchView() {
                 return (
                   <div
                     key={track.id}
+                    onContextMenu={(e) =>
+                      openTrackContextMenu(e, track, {
+                        queue: searchResults.tracks,
+                      })
+                    }
                     className={`group flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors ${
                       isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
                     }`}

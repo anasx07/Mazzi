@@ -54,6 +54,7 @@ export function PlayerBar() {
     setIsPlaying,
     toggleLikeTrack,
     openArtist,
+    openTrackContextMenu,
     linkLocalAudioForTrack,
     downloads,
     downloadTrack,
@@ -401,7 +402,14 @@ export function PlayerBar() {
         className="hidden"
       />
       {/* Left: Current Track */}
-      <div className="flex items-center gap-3.5 w-[30%] min-w-[210px]">
+      <div
+        onContextMenu={(e) => {
+          if (currentTrack) {
+            openTrackContextMenu(e, currentTrack, { queue });
+          }
+        }}
+        className="flex items-center gap-3.5 w-[30%] min-w-[210px]"
+      >
         {currentTrack ? (
           <>
             <CoverImage

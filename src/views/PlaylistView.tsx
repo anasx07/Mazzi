@@ -45,6 +45,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     isPlaying,
     playTrack,
     openArtist,
+    openTrackContextMenu,
     toggleLikeTrack,
     linkLocalAudioForTrack,
     clearLocalAudioForTrack,
@@ -180,6 +181,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     return (
       <div
         key={`${track.id}-${idx}`}
+        onContextMenu={(e) =>
+          openTrackContextMenu(e, track, {
+            queue: playlist.tracks,
+            playlistId: mode === "playlist" ? playlist.id : null,
+          })
+        }
         className={`group grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
           isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
         }`}
