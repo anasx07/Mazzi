@@ -32,6 +32,24 @@ fn with_auth(req: RequestBuilder, api_key: &str) -> RequestBuilder {
     }
 }
 
+async fn extract_server_error(resp: reqwest::Response, context: &str) -> String {
+    let status = resp.status();
+    let body = resp.text().await.unwrap_or_default();
+    if let Ok(json) = serde_json::from_str::<serde_json::Value>(&body) {
+        if let Some(msg) = json.get("error").and_then(|v| v.as_str()) {
+            let trimmed = msg.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_string();
+            }
+        }
+    }
+    let clean = body.trim();
+    if !clean.is_empty() && clean.len() < 180 {
+        return format!("{context} ({status}): {clean}");
+    }
+    format!("{context} (HTTP {status})")
+}
+
 pub async fn test_connection(
     http: &Client,
     server_url: &str,
@@ -45,7 +63,7 @@ pub async fn test_connection(
         .map_err(|e| format!("Failed to reach server at {base}: {e}"))?;
 
     if !resp.status().is_success() {
-        return Err(format!("Server returned HTTP {}", resp.status()));
+        return Err(extract_server_error(resp, "Server health check failed").await);
     }
 
     let health: ServerHealth = resp
@@ -59,14 +77,11 @@ pub async fn test_connection(
             .send()
             .await
             .map_err(|e| format!("Auth check failed: {e}"))?;
-        if auth_resp.status().as_u16() == 401 {
-            return Err("Invalid or missing Server API Key (401 Unauthorized)".to_string());
-        }
         if !auth_resp.status().is_success() {
-            return Err(format!(
-                "Server auth check failed with HTTP {}",
-                auth_resp.status()
-            ));
+            if auth_resp.status().as_u16() == 401 {
+                return Err("Invalid or missing Server API Key (401 Unauthorized)".to_string());
+            }
+            return Err(extract_server_error(auth_resp, "Server auth check failed").await);
         }
     }
 
@@ -86,9 +101,7 @@ pub async fn push_library(
         .map_err(|e| format!("Failed to push library: {e}"))?;
 
     if !resp.status().is_success() {
-        let status = resp.status();
-        let body = resp.text().await.unwrap_or_default();
-        return Err(format!("Server rejected library ({status}): {body}"));
+        return Err(extract_server_error(resp, "Server rejected library").await);
     }
     Ok(())
 }
@@ -101,9 +114,7 @@ pub async fn pull_library(http: &Client, cfg: &SpotifyConfig) -> Result<LibraryS
         .map_err(|e| format!("Failed to pull library: {e}"))?;
 
     if !resp.status().is_success() {
-        let status = resp.status();
-        let body = resp.text().await.unwrap_or_default();
-        return Err(format!("Failed to fetch library ({status}): {body}"));
+        return Err(extract_server_error(resp, "Failed to fetch library").await);
     }
     resp.json::<LibraryState>()
         .await
@@ -175,9 +186,7 @@ pub async fn upload_track(
     .map_err(|e| format!("Upload failed: {e}"))?;
 
     if !resp.status().is_success() {
-        let status = resp.status();
-        let body = resp.text().await.unwrap_or_default();
-        return Err(format!("Server rejected upload ({status}): {body}"));
+        return Err(extract_server_error(resp, "Server rejected upload").await);
     }
 
     let uploaded = resp
@@ -206,8 +215,7 @@ pub async fn list_tracks(
         .map_err(|e| format!("Failed to list server tracks: {e}"))?;
 
     if !resp.status().is_success() {
-        let status = resp.status();
-        return Err(format!("Server returned HTTP {status} listing tracks"));
+        return Err(extract_server_error(resp, "Failed to list server tracks").await);
     }
 
     #[derive(serde::Deserialize)]
@@ -546,7 +554,7 @@ pub async fn download_track_from_server(
         .await
         .map_err(|e| format!("Failed to fetch stream from VPS: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("VPS returned HTTP {}", resp.status()));
+        return Err(extract_server_error(resp, "VPS download failed").await);
     }
 
     let total = resp.content_length().unwrap_or(0);
