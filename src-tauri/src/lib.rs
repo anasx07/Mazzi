@@ -246,6 +246,26 @@ async fn server_list_tracks(
 }
 
 #[tauri::command]
+async fn server_download_track(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    track: TrackMetadata,
+    stream_url: String,
+    ext: Option<String>,
+) -> Result<String, String> {
+    let cfg = storage::load_config(&app)?;
+    server::download_track_from_server(
+        &app,
+        &state.http,
+        &cfg,
+        &track,
+        &stream_url,
+        ext.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
 async fn server_record_taste_event(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -337,6 +357,7 @@ pub fn run() {
             server_pull_library,
             server_upload_track,
             server_list_tracks,
+            server_download_track,
             server_record_taste_event,
             server_fetch_recent,
             server_fetch_for_you,
