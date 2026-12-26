@@ -1,16 +1,20 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ChevronLeft,
   ChevronRight,
   Cloud,
   CloudOff,
+  Copy,
   Download,
   Link2,
   Loader2,
+  Minus,
   Search,
   Settings,
+  Square,
   X,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
 
@@ -18,6 +22,24 @@ export function TopBar() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userEditedRef = useRef(false);
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let unlisten: (() => void) | undefined;
+    void win.isMaximized().then(setIsMaximized).catch(() => {});
+    void win
+      .onResized(() => {
+        void win.isMaximized().then(setIsMaximized).catch(() => {});
+      })
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {});
+    return () => {
+      unlisten?.();
+    };
+  }, []);
   const {
     activeView,
     navHistory,
@@ -117,7 +139,14 @@ export function TopBar() {
   };
 
   return (
-    <header className="h-14 shrink-0 px-3 flex items-center justify-between gap-4 bg-black">
+    <header
+      data-tauri-drag-region
+      onDoubleClick={(e) => {
+        if ((e.target as HTMLElement).closest("button, input, form")) return;
+        void getCurrentWindow().toggleMaximize();
+      }}
+      className="h-12 shrink-0 pl-3 pr-1 flex items-center justify-between gap-4 bg-black select-none"
+    >
       {/* Left: Navigation History */}
       <div className="flex items-center gap-2 shrink-0">
         <button
@@ -269,6 +298,34 @@ export function TopBar() {
         >
           <Settings size={15} />
         </button>
+
+        {/* Custom Dark Window Controls (frameless Tauri window) */}
+        <div className="flex items-center ml-2 pl-2 border-l border-white/[0.08]">
+          <button
+            onClick={() => void getCurrentWindow().minimize()}
+            title="Minimize"
+            aria-label="Minimize window"
+            className="w-9 h-8 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <Minus size={15} />
+          </button>
+          <button
+            onClick={() => void getCurrentWindow().toggleMaximize()}
+            title={isMaximized ? "Restore" : "Maximize"}
+            aria-label={isMaximized ? "Restore window" : "Maximize window"}
+            className="w-9 h-8 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            {isMaximized ? <Copy size={12} /> : <Square size={12} />}
+          </button>
+          <button
+            onClick={() => void getCurrentWindow().close()}
+            title="Close"
+            aria-label="Close window"
+            className="w-9 h-8 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-red-500/85 transition-colors cursor-pointer"
+          >
+            <X size={15} />
+          </button>
+        </div>
       </div>
     </header>
   );
