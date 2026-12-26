@@ -460,25 +460,85 @@ pub async fn deezer_fetch_artist(
     };
 
     let artist_url = format!("https://api.deezer.com/artist/{resolved_id}");
-    let top_url = format!("https://api.deezer.com/artist/{resolved_id}/top?limit=15");
-    let albums_url = format!("https://api.deezer.com/artist/{resolved_id}/albums?limit=24");
-    let related_url = format!("https://api.deezer.com/artist/{resolved_id}/related?limit=12");
-
-    let (artist_res, top_res, albums_res, related_res) = tokio::join!(
-        get_json(http, &artist_url),
-        get_json(http, &top_url),
-        get_json(http, &albums_url),
-        get_json(http, &related_url)
-    );
-
-    let artist_json = artist_res?;
-    if let Some(err) = artist_json.get("error") {
+    let artist_json_initial = get_json(http, &artist_url).await?;
+    if let Some(err) = artist_json_initial.get("error") {
         let msg = err
             .get("message")
             .and_then(|v| v.as_str())
             .unwrap_or("Deezer artist not found");
         return Err(format!("Deezer error: {msg}"));
     }
+
+    // Some Deezer feat/collab credits point to a ghost/stub artist profile (nb_album == 0).
+    // If so, check if there is a canonical artist with the exact same name (case-insensitive)
+    // that actually has releases or far more fans (e.g. "Tif" 1K/0 albums -> "TIF" 98K/28 albums).
+    let mut resolved_id = resolved_id;
+    let mut artist_json = artist_json_initial;
+    let initial_nb_album = artist_json
+        .get("nb_album")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let initial_nb_fan = artist_json
+        .get("nb_fan")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let initial_name = artist_json
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    if initial_nb_album == 0 && !initial_name.is_empty() {
+        let encoded = urlencoding::encode(&initial_name);
+        let search_url = format!("https://api.deezer.com/search/artist?q={encoded}&limit=5");
+        if let Ok(search_json) = get_json(http, &search_url).await {
+            let best_canonical = search_json
+                .get("data")
+                .and_then(|d| d.as_array())
+                .and_then(|arr| {
+                    arr.iter()
+                        .filter_map(|item| {
+                            let cid = item.get("id")?.as_u64()?.to_string();
+                            if cid == resolved_id {
+                                return None;
+                            }
+                            let cname = item.get("name")?.as_str()?.trim();
+                            if !cname.eq_ignore_ascii_case(&initial_name) {
+                                return None;
+                            }
+                            let calbum = item.get("nb_album").and_then(|v| v.as_u64()).unwrap_or(0);
+                            let cfan = item.get("nb_fan").and_then(|v| v.as_u64()).unwrap_or(0);
+                            if calbum > 0 || cfan > initial_nb_fan.saturating_mul(2) {
+                                Some((cid, calbum, cfan))
+                            } else {
+                                None
+                            }
+                        })
+                        .max_by_key(|(_, calbum, cfan)| (*calbum > 0, *cfan))
+                });
+
+            if let Some((canonical_id, _, _)) = best_canonical {
+                let canonical_url = format!("https://api.deezer.com/artist/{canonical_id}");
+                if let Ok(canonical_json) = get_json(http, &canonical_url).await {
+                    if canonical_json.get("error").is_none() {
+                        resolved_id = canonical_id;
+                        artist_json = canonical_json;
+                    }
+                }
+            }
+        }
+    }
+
+    let top_url = format!("https://api.deezer.com/artist/{resolved_id}/top?limit=15");
+    let albums_url = format!("https://api.deezer.com/artist/{resolved_id}/albums?limit=24");
+    let related_url = format!("https://api.deezer.com/artist/{resolved_id}/related?limit=12");
+
+    let (top_res, albums_res, related_res) = tokio::join!(
+        get_json(http, &top_url),
+        get_json(http, &albums_url),
+        get_json(http, &related_url)
+    );
 
     let name = artist_json
         .get("name")
