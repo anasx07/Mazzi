@@ -420,3 +420,30 @@ pub async fn fetch_radio_tracks(
         .map_err(|e| format!("Invalid radio JSON: {e}"))?;
     Ok(parsed.tracks.into_iter().map(Into::into).collect())
 }
+
+pub async fn fetch_morocco_chart(
+    http: &Client,
+    cfg: &SpotifyConfig,
+) -> Result<Vec<TrackMetadata>, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/charts/morocco")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch Morocco chart from server: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Server returned HTTP {}", resp.status()));
+    }
+    #[derive(serde::Deserialize)]
+    struct Resp {
+        #[serde(default)]
+        tracks: Vec<TasteTrackWire>,
+    }
+    let parsed: Resp = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid Morocco chart JSON: {e}"))?;
+    Ok(parsed.tracks.into_iter().map(Into::into).collect())
+}
