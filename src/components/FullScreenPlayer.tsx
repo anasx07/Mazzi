@@ -353,12 +353,13 @@ export function FullScreenPlayer() {
                         })
                       )
                     }
-                    className={`block w-full text-left leading-tight outline-none transition-all duration-300 cursor-pointer ${
+                    dir="auto"
+                    className={`block w-full text-left leading-tight outline-none font-extrabold text-2xl sm:text-3xl transform-gpu origin-left transition-[transform,color,opacity,filter] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
                       isActive
-                        ? "text-white text-3xl sm:text-4xl font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_24px_rgba(255,255,255,0.32)]"
+                        ? "text-white scale-[1.12] opacity-100 drop-shadow-[0_0_24px_rgba(255,255,255,0.32)]"
                         : isPast
-                        ? "text-white/25 hover:text-white/70 text-xl sm:text-2xl font-bold"
-                        : "text-white/55 hover:text-white text-xl sm:text-2xl font-bold"
+                        ? "text-white scale-[0.88] opacity-25 hover:opacity-70"
+                        : "text-white scale-[0.88] opacity-55 hover:opacity-90"
                     }`}
                   >
                     {line.text}
