@@ -192,6 +192,7 @@ export type ActiveView =
   | "people"
   | "profile"
   | "radio"
+  | "collection"
   | "playlist"
   | "artist"
   | "liked"

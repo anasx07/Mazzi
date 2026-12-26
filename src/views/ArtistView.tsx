@@ -127,7 +127,7 @@ export function ArtistView() {
   };
 
   const handleImportAlbum = async (albumId: string) => {
-    setActiveView("import");
+    setActiveView("collection");
     await fetchImportPreview(`deezer:album:${albumId}`);
   };
 
