@@ -23,6 +23,20 @@ import type {
   TrackMetadata,
 } from "../types/music";
 
+const PREFETCH_STORAGE_KEY = "mazzi:prefetch-count";
+
+function readInitialPrefetchCount(): 0 | 1 | 2 | 3 {
+  try {
+    const raw = localStorage.getItem(PREFETCH_STORAGE_KEY);
+    if (raw === "0" || raw === "1" || raw === "2" || raw === "3") {
+      return Number(raw) as 0 | 1 | 2 | 3;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 2; // default: 2 upcoming tracks
+}
+
 function shuffleFisherYates<T>(items: T[]): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -176,6 +190,8 @@ interface MazziStore {
   currentTrack: TrackMetadata | null;
   queue: TrackMetadata[];
   originalQueue: TrackMetadata[];
+  prefetchCount: 0 | 1 | 2 | 3;
+  setPrefetchCount: (count: 0 | 1 | 2 | 3) => void;
   queueOpen: boolean;
   isPlaying: boolean;
   shuffle: boolean;
@@ -1722,6 +1738,20 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   shuffle: initialPlayer.shuffle,
   repeat: initialPlayer.repeat,
   volume: initialPlayer.volume,
+  prefetchCount: readInitialPrefetchCount(),
+  setPrefetchCount: (count) => {
+    set({ prefetchCount: count });
+    try {
+      localStorage.setItem(PREFETCH_STORAGE_KEY, String(count));
+    } catch {
+      // ignore storage errors
+    }
+    get().showToast(
+      count === 0
+        ? "Pre-fetch disabled (data saver)"
+        : `Pre-fetch set to next ${count} ${count === 1 ? "track" : "tracks"}`
+    );
+  },
 
   setQueueOpen: (open) => set({ queueOpen: open }),
   toggleQueue: () => set((state) => ({ queueOpen: !state.queueOpen })),
