@@ -59,10 +59,10 @@ export function EngineSetupDialog() {
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                 allDone
-                  ? "bg-[#F59E0B]/20 text-[#F59E0B]"
+                  ? "bg-accent/20 text-accent"
                   : hasError
                   ? "bg-red-500/20 text-red-400"
-                  : "bg-[#F59E0B]/15 text-[#F59E0B]"
+                  : "bg-accent/15 text-accent"
               }`}
             >
               {allDone ? (
@@ -137,13 +137,13 @@ export function EngineSetupDialog() {
                   </div>
                   <div className="shrink-0">
                     {p.status === "done" ? (
-                      <CheckCircle2 size={16} className="text-[#F59E0B]" />
+                      <CheckCircle2 size={16} className="text-accent" />
                     ) : p.status === "error" ? (
                       <AlertCircle size={16} className="text-red-400" />
                     ) : busy ? (
                       <Loader2
                         size={15}
-                        className="animate-spin text-[#F59E0B]"
+                        className="animate-spin text-accent"
                       />
                     ) : (
                       <span className="text-[10px] text-zinc-500">Queued</span>
@@ -156,7 +156,7 @@ export function EngineSetupDialog() {
                   <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
                     <div
                       className={`h-full transition-all duration-150 ${
-                        p.status === "error" ? "bg-red-400" : "bg-[#F59E0B]"
+                        p.status === "error" ? "bg-red-400" : "bg-accent"
                       }`}
                       style={{
                         width: `${Math.max(
@@ -197,7 +197,7 @@ export function EngineSetupDialog() {
           {!isInstalling && hasError && (
             <button
               onClick={handleRetry}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold transition-colors cursor-pointer"
             >
               <RotateCcw size={13} /> Retry Failed
             </button>
@@ -205,7 +205,7 @@ export function EngineSetupDialog() {
           {!isInstalling && allDone && (
             <button
               onClick={dismiss}
-              className="px-5 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold transition-colors cursor-pointer"
+              className="px-5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold transition-colors cursor-pointer"
             >
               Done
             </button>

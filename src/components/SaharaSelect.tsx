@@ -61,7 +61,7 @@ export function SaharaSelect<T extends string = string>({
   const triggerClasses =
     variant === "pill"
       ? "inline-flex items-center justify-between gap-2 bg-white/[0.06] hover:bg-white/[0.11] rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-200 hover:text-white outline-none transition-colors cursor-pointer"
-      : "inline-flex items-center justify-between gap-2 bg-[#211D18] hover:bg-[#2A251E] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none ring-1 ring-white/10 focus:ring-[#F59E0B] transition-colors cursor-pointer";
+      : "inline-flex items-center justify-between gap-2 bg-[#211D18] hover:bg-[#2A251E] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none ring-1 ring-white/10 focus:ring-accent transition-colors cursor-pointer";
 
   return (
     <div
@@ -76,7 +76,7 @@ export function SaharaSelect<T extends string = string>({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={`${triggerClasses} ${fullWidth ? "w-full" : ""} ${
-          open && variant === "field" ? "ring-[#F59E0B]" : ""
+          open && variant === "field" ? "ring-accent" : ""
         } disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         <span
@@ -89,7 +89,7 @@ export function SaharaSelect<T extends string = string>({
         <ChevronDown
           size={13}
           className={`shrink-0 text-zinc-400 transition-transform duration-150 ${
-            open ? "rotate-180 text-[#F59E0B]" : ""
+            open ? "rotate-180 text-accent" : ""
           }`}
         />
       </button>
@@ -119,7 +119,7 @@ export function SaharaSelect<T extends string = string>({
                 }}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left disabled:opacity-40 disabled:cursor-not-allowed ${
                   selected
-                    ? "bg-[#F59E0B]/15 text-[#F59E0B]"
+                    ? "bg-accent/15 text-accent"
                     : "text-zinc-200 hover:bg-white/[0.08] hover:text-white"
                 }`}
               >

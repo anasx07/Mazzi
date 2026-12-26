@@ -162,7 +162,7 @@ export function FullScreenPlayer() {
         className="relative z-10 h-16 shrink-0 flex items-center justify-between px-8"
       >
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/65 pointer-events-none">
-          <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
           <span>Now Playing · Full Screen</span>
         </div>
 
@@ -220,7 +220,7 @@ export function FullScreenPlayer() {
                   </p>
                 )}
                 {isLoadingStream && (
-                  <p className="inline-flex items-center gap-1.5 text-xs text-[#F59E0B] font-semibold mt-1.5">
+                  <p className="inline-flex items-center gap-1.5 text-xs text-accent font-semibold mt-1.5">
                     <Loader2 size={12} className="animate-spin" />
                     Preparing stream...
                   </p>
@@ -233,7 +233,7 @@ export function FullScreenPlayer() {
               >
                 <Heart
                   size={22}
-                  className={isLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
+                  className={isLiked ? "fill-accent text-accent" : ""}
                 />
               </button>
             </div>
@@ -267,7 +267,7 @@ export function FullScreenPlayer() {
               <button
                 onClick={toggleShuffle}
                 className={`p-2 cursor-pointer transition-colors ${
-                  shuffle ? "text-[#F59E0B]" : "text-white/60 hover:text-white"
+                  shuffle ? "text-accent" : "text-white/60 hover:text-white"
                 }`}
               >
                 <Shuffle size={18} />
@@ -300,7 +300,7 @@ export function FullScreenPlayer() {
                 onClick={cycleRepeat}
                 className={`p-2 cursor-pointer transition-colors ${
                   repeat !== "off"
-                    ? "text-[#F59E0B]"
+                    ? "text-accent"
                     : "text-white/60 hover:text-white"
                 }`}
               >
@@ -323,7 +323,7 @@ export function FullScreenPlayer() {
         >
           {lyricsLoading ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 text-white/70">
-              <Loader2 size={28} className="animate-spin text-[#F59E0B]" />
+              <Loader2 size={28} className="animate-spin text-accent" />
               <span className="text-sm font-medium">
                 Loading synced lyrics...
               </span>

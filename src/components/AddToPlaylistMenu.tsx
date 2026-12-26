@@ -163,12 +163,12 @@ export function AddToPlaylistMenu({
                     }
                   }}
                   placeholder="Playlist name..."
-                  className="flex-1 min-w-0 bg-[#1B1815] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+                  className="flex-1 min-w-0 bg-[#1B1815] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
                 />
                 <button
                   type="button"
                   onClick={() => void handleCreate()}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#F59E0B] text-black text-xs font-bold hover:bg-[#FBBF24] cursor-pointer shrink-0"
+                  className="px-2.5 py-1.5 rounded-lg bg-accent text-black text-xs font-bold hover:bg-accent-hover cursor-pointer shrink-0"
                 >
                   Save
                 </button>
@@ -177,7 +177,7 @@ export function AddToPlaylistMenu({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-[#F59E0B] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-accent hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 <Plus size={14} />
                 <span>New playlist</span>
@@ -210,7 +210,7 @@ export function AddToPlaylistMenu({
                         </div>
                       </div>
                       {alreadyIn && (
-                        <Check size={14} className="text-[#F59E0B] shrink-0" />
+                        <Check size={14} className="text-accent shrink-0" />
                       )}
                     </button>
                   );

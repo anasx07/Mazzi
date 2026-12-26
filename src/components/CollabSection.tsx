@@ -47,7 +47,7 @@ function MiniAvatar({
   return (
     <div
       title={name}
-      className="w-6 h-6 rounded-full bg-[#F59E0B]/25 ring-2 ring-[#1B1815] text-[10px] font-bold text-[#F59E0B] flex items-center justify-center shrink-0"
+      className="w-6 h-6 rounded-full bg-accent/25 ring-2 ring-[#1B1815] text-[10px] font-bold text-accent flex items-center justify-center shrink-0"
     >
       {(name || "?").charAt(0).toUpperCase()}
     </div>
@@ -201,7 +201,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-extrabold text-white flex items-center gap-2">
-            <ListMusic size={18} className="text-[#F59E0B]" />
+            <ListMusic size={18} className="text-accent" />
             <span>Collaborative Playlists</span>
           </h2>
           <p className="text-xs text-zinc-400">
@@ -215,7 +215,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
             onChange={(e) => setNewName(e.target.value)}
             placeholder="New collab playlist..."
             maxLength={64}
-            className="bg-[#211D18] rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+            className="bg-[#211D18] rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
           />
           <button
             type="button"
@@ -233,7 +233,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
           <button
             type="submit"
             disabled={creating || !newName.trim()}
-            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             <Plus size={14} /> Create
           </button>
@@ -286,7 +286,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
               {active.canEdit && currentTrack && (
                 <button
                   onClick={() => void handleAddCurrentTrack()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold cursor-pointer"
                 >
                   <Plus size={14} /> Add Playing Track
                 </button>
@@ -366,7 +366,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                     <span className="w-5 text-center text-xs text-zinc-500 group-hover:hidden">
                       {idx + 1}
                     </span>
-                    <span className="w-5 hidden group-hover:flex justify-center text-[#F59E0B]">
+                    <span className="w-5 hidden group-hover:flex justify-center text-accent">
                       <Play size={13} fill="currentColor" />
                     </span>
                     <CoverImage

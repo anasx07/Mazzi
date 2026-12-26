@@ -244,8 +244,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         className={`relative group grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
           isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
         } ${isDragging ? "opacity-40" : ""} ${
-          isDropBefore ? "border-t-2 border-[#F59E0B]" : ""
-        } ${isDropAfter ? "border-b-2 border-[#F59E0B]" : ""}`}
+          isDropBefore ? "border-t-2 border-accent" : ""
+        } ${isDropAfter ? "border-b-2 border-accent" : ""}`}
       >
         {canReorder && (
           <GripVertical
@@ -267,7 +267,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           ) : (
             <span
               className={`group-hover:hidden tabular-nums ${
-                isCurrent ? "text-[#F59E0B] font-bold" : ""
+                isCurrent ? "text-accent font-bold" : ""
               }`}
             >
               {idx + 1}
@@ -293,7 +293,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           <div className="min-w-0">
             <div
               className={`text-sm font-semibold truncate ${
-                isCurrent ? "text-[#F59E0B]" : "text-white"
+                isCurrent ? "text-accent" : "text-white"
               }`}
             >
               {track.title}
@@ -327,7 +327,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         <div className="flex items-center justify-end gap-2 shrink-0">
           {track.localAudioPath ? (
             <div className="inline-flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] font-medium">
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-medium">
                 <HardDrive size={11} /> Local
               </span>
               {(() => {
@@ -398,12 +398,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   }
                   className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full cursor-pointer transition-all disabled:opacity-80 ${
                     busy
-                      ? "bg-[#F59E0B]/20 text-[#F59E0B]"
+                      ? "bg-accent/20 text-accent"
                       : dl?.status === "error"
                       ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
                       : onVps
                       ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100"
-                      : "bg-[#F59E0B]/15 hover:bg-[#F59E0B] text-[#F59E0B] hover:text-black font-semibold opacity-0 group-hover:opacity-100"
+                      : "bg-accent/15 hover:bg-accent text-accent hover:text-black font-semibold opacity-0 group-hover:opacity-100"
                   }`}
                 >
                   {busy ? (
@@ -438,11 +438,11 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             onClick={() => void toggleLikeTrack(track)}
             className={`p-1.5 transition-opacity cursor-pointer ${
               isLiked
-                ? "text-[#F59E0B] opacity-100"
+                ? "text-accent opacity-100"
                 : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
             }`}
           >
-            <Heart size={15} className={isLiked ? "fill-[#F59E0B]" : ""} />
+            <Heart size={15} className={isLiked ? "fill-accent" : ""} />
           </button>
 
           {mode === "playlist" && (
@@ -477,7 +477,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       {/* Editorial Hero Header */}
       <div className="px-6 pt-4 pb-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
         {mode === "liked" ? (
-          <div className="w-48 h-48 rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#EA580C] to-[#BE123C] flex items-center justify-center shadow-2xl shadow-black/60 shrink-0">
+          <div className="w-48 h-48 rounded-lg bg-gradient-to-br from-accent via-[#EA580C] to-[#BE123C] flex items-center justify-center shadow-2xl shadow-black/60 shrink-0">
             <Heart size={72} className="text-white fill-white" />
           </div>
         ) : (
@@ -504,12 +504,12 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   if (e.key === "Enter") void handleSaveRename();
                   if (e.key === "Escape") setRenaming(false);
                 }}
-                className="flex-1 min-w-0 bg-[#26221D] rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-[#F59E0B]"
+                className="flex-1 min-w-0 bg-[#26221D] rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-accent"
               />
               <button
                 onClick={() => void handleSaveRename()}
                 title="Save name"
-                className="w-9 h-9 rounded-full bg-[#F59E0B] text-black flex items-center justify-center hover:bg-[#FBBF24] cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center hover:bg-accent-hover cursor-pointer shrink-0"
               >
                 <Check size={17} />
               </button>
@@ -554,7 +554,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             {linkedCount > 0 && (
               <>
                 <span>·</span>
-                <span className="text-[#F59E0B] font-medium">
+                <span className="text-accent font-medium">
                   {linkedCount} offline
                 </span>
               </>
@@ -577,7 +577,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           onClick={handlePlayAll}
           disabled={playlist.tracks.length === 0}
           title="Play"
-          className="w-14 h-14 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 disabled:opacity-40 transition-all cursor-pointer"
+          className="w-14 h-14 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 disabled:opacity-40 transition-all cursor-pointer"
         >
           <Play size={24} className="fill-black ml-0.5" />
         </button>
@@ -590,9 +590,9 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
             >
               {isBatchDownloading ? (
-                <Loader2 size={14} className="animate-spin text-[#F59E0B]" />
+                <Loader2 size={14} className="animate-spin text-accent" />
               ) : (
-                <Download size={14} className="text-[#F59E0B]" />
+                <Download size={14} className="text-accent" />
               )}
               {isBatchDownloading
                 ? "Downloading..."
@@ -619,7 +619,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           }
           className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
             autoDownloadIds.includes(playlist.id)
-              ? "bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] ring-1 ring-[#F59E0B]/35"
+              ? "bg-accent/15 hover:bg-accent/25 text-accent ring-1 ring-accent/35"
               : "bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 ring-1 ring-white/10"
           }`}
         >

@@ -127,9 +127,9 @@ export function Sidebar() {
         }`}
       >
         {active && (
-          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#F59E0B]" />
+          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent" />
         )}
-        <Icon size={20} className={active ? "text-[#F59E0B]" : ""} />
+        <Icon size={20} className={active ? "text-accent" : ""} />
         <span>{label}</span>
       </button>
     );
@@ -179,7 +179,7 @@ export function Sidebar() {
               title="Search in Your Library"
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                 showFilter
-                  ? "text-[#F59E0B] bg-[#F59E0B]/15"
+                  ? "text-accent bg-accent/15"
                   : "text-zinc-400 hover:text-white hover:bg-white/10"
               }`}
             >
@@ -229,7 +229,7 @@ export function Sidebar() {
               value={libFilter}
               onChange={(e) => setLibFilter(e.target.value)}
               placeholder={`Filter ${libTab}...`}
-              className="w-full bg-[#211D18] rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+              className="w-full bg-[#211D18] rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
             />
             {libFilter && (
               <button
@@ -253,11 +253,11 @@ export function Sidebar() {
                 if (e.key === "Escape") setCreating(false);
               }}
               placeholder="Playlist name..."
-              className="flex-1 bg-[#211D18] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+              className="flex-1 bg-[#211D18] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-accent"
             />
             <button
               onClick={() => void handleCreate()}
-              className="px-3 py-1.5 rounded-lg bg-[#F59E0B] text-black text-xs font-bold hover:bg-[#FBBF24] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-accent text-black text-xs font-bold hover:bg-accent-hover cursor-pointer"
             >
               Add
             </button>
@@ -313,7 +313,7 @@ export function Sidebar() {
                     <div className="min-w-0 flex-1">
                       <div
                         className={`text-sm font-semibold truncate ${
-                          active ? "text-[#F59E0B]" : "text-white"
+                          active ? "text-accent" : "text-white"
                         }`}
                       >
                         {a.name}
@@ -339,13 +339,13 @@ export function Sidebar() {
                       : "text-zinc-300 hover:bg-white/[0.05]"
                   }`}
                 >
-                  <div className="w-11 h-11 rounded-md bg-gradient-to-br from-[#F59E0B] via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0 shadow-md">
+                  <div className="w-11 h-11 rounded-md bg-gradient-to-br from-accent via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0 shadow-md">
                     <Heart size={18} className="text-white fill-white" />
                   </div>
                   <div className="min-w-0">
                     <div
                       className={`text-sm font-semibold truncate ${
-                        activeView === "liked" ? "text-[#F59E0B]" : "text-white"
+                        activeView === "liked" ? "text-accent" : "text-white"
                       }`}
                     >
                       Liked Songs
@@ -412,7 +412,7 @@ export function Sidebar() {
                           <div
                             className={`text-sm font-semibold truncate ${
                               active || isPlayingHere
-                                ? "text-[#F59E0B]"
+                                ? "text-accent"
                                 : "text-white"
                             }`}
                           >
@@ -425,7 +425,7 @@ export function Sidebar() {
                         {isPlayingHere && (
                           <Volume2
                             size={15}
-                            className="text-[#F59E0B] shrink-0 mr-1"
+                            className="text-accent shrink-0 mr-1"
                           />
                         )}
                       </button>
