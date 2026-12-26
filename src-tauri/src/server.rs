@@ -507,6 +507,142 @@ pub async fn fetch_community_feed(
         .map_err(|e| format!("Invalid community feed JSON from server: {e}"))
 }
 
+pub async fn get_my_profile(http: &Client, cfg: &SpotifyConfig) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(http.get(format!("{base}/api/me/profile")), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch profile: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch profile").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid profile JSON: {e}"))
+}
+
+pub async fn update_my_profile(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    display_name: Option<String>,
+    bio: Option<String>,
+    share_status: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let payload = serde_json::json!({
+        "displayName": display_name,
+        "bio": bio,
+        "shareStatus": share_status,
+    });
+    let resp = with_auth(http.put(format!("{base}/api/me/profile")), &cfg.server_api_key)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to update profile: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to update profile").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid profile JSON: {e}"))
+}
+
+pub async fn upload_avatar(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    file_path: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let path = Path::new(file_path);
+    let bytes = tokio::fs::read(path)
+        .await
+        .map_err(|e| format!("Failed to read avatar file: {e}"))?;
+    if bytes.len() > 2 * 1024 * 1024 {
+        return Err("Avatar image must be under 2 MB".to_string());
+    }
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("avatar.png")
+        .to_string();
+    let part = multipart::Part::bytes(bytes)
+        .file_name(file_name)
+        .mime_str("application/octet-stream")
+        .map_err(|e| format!("Multipart error: {e}"))?;
+    let form = multipart::Form::new().part("file", part);
+    let resp = with_auth(http.post(format!("{base}/api/me/avatar")), &cfg.server_api_key)
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to upload avatar: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Avatar upload failed").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid profile JSON: {e}"))
+}
+
+pub async fn list_users(http: &Client, cfg: &SpotifyConfig) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(http.get(format!("{base}/api/users")), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to list users: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to list users").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid users JSON: {e}"))
+}
+
+pub async fn get_user_profile(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    user_id: &str,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/users/{}", urlencoding::encode(user_id))),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch user profile: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch user profile").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid user profile JSON: {e}"))
+}
+
+pub async fn set_follow_user(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    user_id: &str,
+    follow: bool,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let url = format!("{base}/api/users/{}/follow", urlencoding::encode(user_id));
+    let req = if follow {
+        http.post(&url)
+    } else {
+        http.delete(&url)
+    };
+    let resp = with_auth(req, &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Follow request failed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Follow request failed").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid follow response JSON: {e}"))
+}
+
 pub async fn download_track_from_server(
     app: &tauri::AppHandle,
     http: &Client,

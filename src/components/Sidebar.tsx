@@ -7,6 +7,7 @@ import {
   Link2,
   Plus,
   Search,
+  Users,
   Volume2,
 } from "lucide-react";
 import { useState } from "react";
@@ -37,7 +38,7 @@ export function Sidebar() {
   };
 
   const navItem = (
-    view: "home" | "search" | "import" | "stats",
+    view: "home" | "search" | "import" | "stats" | "people",
     label: string,
     Icon: typeof Home
   ) => {
@@ -82,6 +83,7 @@ export function Sidebar() {
           {navItem("search", "Search", Search)}
           {navItem("import", "Import URL", Link2)}
           {navItem("stats", "My Stats", BarChart3)}
+          {navItem("people", "Friends", Users)}
         </nav>
       </div>
 

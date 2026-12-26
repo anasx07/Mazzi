@@ -29,6 +29,8 @@ interface MazziStore {
   activePlaylistId: string | null;
   activeArtistId: string | null;
   activeArtistName: string | null;
+  activeUserId: string | null;
+  openUserProfile: (userId: string) => void;
   navHistory: {
     view: ActiveView;
     playlistId: string | null;
@@ -282,6 +284,11 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   activePlaylistId: null,
   activeArtistId: null,
   activeArtistName: null,
+  activeUserId: null,
+  openUserProfile: (userId) => {
+    set({ activeUserId: userId });
+    get().setActiveView("profile");
+  },
   navHistory: [{ view: "home", playlistId: null, artistId: null, artistName: null }],
   navIndex: 0,
   setActiveView: (view, playlistId = null) =>

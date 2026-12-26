@@ -13,10 +13,12 @@ import { useUpdaterStore } from "./store/useUpdaterStore";
 import { ArtistView } from "./views/ArtistView";
 import { HomeView } from "./views/HomeView";
 import { ImportView } from "./views/ImportView";
+import { PeopleView } from "./views/PeopleView";
 import { PlaylistView } from "./views/PlaylistView";
 import { SearchView } from "./views/SearchView";
 import { SettingsView } from "./views/SettingsView";
 import { StatsView } from "./views/StatsView";
+import { UserProfileView } from "./views/UserProfileView";
 
 export function App() {
   const {
@@ -160,6 +162,10 @@ export function App() {
         return <ImportView />;
       case "stats":
         return <StatsView />;
+      case "people":
+        return <PeopleView />;
+      case "profile":
+        return <UserProfileView />;
       case "playlist":
         return <PlaylistView mode="playlist" />;
       case "artist":

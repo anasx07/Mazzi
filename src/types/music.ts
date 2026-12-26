@@ -189,6 +189,8 @@ export type ActiveView =
   | "search"
   | "import"
   | "stats"
+  | "people"
+  | "profile"
   | "playlist"
   | "artist"
   | "liked"
@@ -292,6 +294,35 @@ export interface CommunityFeedResponse {
   mostPlayed: CommunityTrack[];
   recentlyAdded: CommunityTrack[];
   publicPlaylists: CommunityPlaylist[];
+}
+
+export interface UserProfileSummary {
+  id: string;
+  displayName: string;
+  bio: string;
+  avatarUrl?: string;
+  role: string;
+  shareStatus: boolean;
+  isMe: boolean;
+  followersCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+  followsMe: boolean;
+  isMutual: boolean;
+  tracksUploaded: number;
+  helpedPlays: number;
+  publicPlaylistsCount: number;
+  liveNow?: {
+    deviceName: string;
+    deviceOs: string;
+    title: string;
+    artist: string;
+  };
+}
+
+export interface UserProfileDetail extends UserProfileSummary {
+  publicPlaylists: CommunityPlaylist[];
+  recentUploads: CommunityTrack[];
 }
 
 export type RepeatMode = "off" | "all" | "one";
