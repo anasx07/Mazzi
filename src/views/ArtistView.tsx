@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
+import { ArtistViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs } from "../utils/format";
@@ -26,7 +27,6 @@ function formatFans(fans: number): string {
 export function ArtistView() {
   const {
     artistProfile,
-    activeArtistName,
     isLoadingArtist,
     artistError,
     openArtist,
@@ -98,14 +98,7 @@ export function ArtistView() {
   const ambientRgb = useDominantColor(artistProfile?.pictureUrl ?? null);
 
   if (isLoadingArtist && !artistProfile) {
-    return (
-      <div className="min-h-full p-8 flex flex-col items-center justify-center gap-3 text-zinc-400">
-        <Loader2 size={28} className="animate-spin text-[#F59E0B]" />
-        <div className="text-sm font-medium">
-          Loading {activeArtistName || "artist"}...
-        </div>
-      </div>
-    );
+    return <ArtistViewSkeleton />;
   }
 
   if (artistError && !artistProfile) {

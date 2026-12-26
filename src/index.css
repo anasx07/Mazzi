@@ -53,6 +53,26 @@
   scrollbar-width: none;
 }
 
+@keyframes mazzi-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.mazzi-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(245, 158, 11, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: mazzi-shimmer 1.6s ease-in-out infinite;
+}
+
 /* Spotify-style filled progress & volume slider */
 input[type="range"].mazzi-slider {
   --progress: 0%;
