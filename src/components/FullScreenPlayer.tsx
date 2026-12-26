@@ -24,6 +24,7 @@ export function FullScreenPlayer() {
   const {
     currentTrack,
     isPlaying,
+    preparingStreamId,
     togglePlayPause,
     playNext,
     playPrevious,
@@ -131,6 +132,7 @@ export function FullScreenPlayer() {
   if (!open || !currentTrack) return null;
 
   const isLiked = library.savedTracks.some((t) => t.id === currentTrack.id);
+  const isLoadingStream = preparingStreamId === currentTrack.id;
   const maxSec = duration || currentTrack.durationMs / 1000 || 1;
   const pct = Math.min(100, Math.max(0, (currentTime / maxSec) * 100));
 
@@ -219,6 +221,12 @@ export function FullScreenPlayer() {
                     {currentTrack.album}
                   </p>
                 )}
+                {isLoadingStream && (
+                  <p className="inline-flex items-center gap-1.5 text-xs text-[#1DB954] font-semibold mt-1.5">
+                    <Loader2 size={12} className="animate-spin" />
+                    Preparing stream...
+                  </p>
+                )}
               </div>
               <button
                 onClick={() => void toggleLikeTrack(currentTrack)}
@@ -276,7 +284,9 @@ export function FullScreenPlayer() {
                 onClick={togglePlayPause}
                 className="w-14 h-14 rounded-full bg-white hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-2xl transition-transform cursor-pointer"
               >
-                {isPlaying ? (
+                {isLoadingStream ? (
+                  <Loader2 size={24} className="animate-spin text-black" />
+                ) : isPlaying ? (
                   <Pause size={24} className="fill-black" />
                 ) : (
                   <Play size={24} className="fill-black ml-0.5" />

@@ -636,7 +636,9 @@ export function PlayerBar() {
             title="Play / Pause (Space)"
             className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-md"
           >
-            {isPlaying ? (
+            {isPreparingStream ? (
+              <Loader2 size={17} className="animate-spin text-black" />
+            ) : isPlaying ? (
               <Pause size={17} className="fill-black" />
             ) : (
               <Play size={17} className="fill-black ml-0.5" />
