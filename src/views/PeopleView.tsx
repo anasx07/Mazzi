@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { CollabSection } from "../components/CollabSection";
 import { useMazziStore } from "../store/useMazziStore";
-import type { UserProfileSummary } from "../types/music";
+import type { ProfileVisibility, UserProfileSummary } from "../types/music";
 
 function resolveAvatar(serverUrl: string | undefined, avatarUrl?: string): string | null {
   if (!avatarUrl || !serverUrl?.trim()) return null;
@@ -62,6 +62,9 @@ export function PeopleView() {
   const [draftName, setDraftName] = useState("");
   const [draftBio, setDraftBio] = useState("");
   const [draftShare, setDraftShare] = useState(true);
+  const [draftFollVis, setDraftFollVis] = useState<ProfileVisibility>("public");
+  const [draftFingVis, setDraftFingVis] = useState<ProfileVisibility>("public");
+  const [draftArtVis, setDraftArtVis] = useState<ProfileVisibility>("public");
   const [saving, setSaving] = useState(false);
 
   const loadAll = useCallback(async () => {
@@ -80,6 +83,9 @@ export function PeopleView() {
       setDraftName(myProf.displayName);
       setDraftBio(myProf.bio);
       setDraftShare(myProf.shareStatus);
+      setDraftFollVis(myProf.followersVisibility || "public");
+      setDraftFingVis(myProf.followingVisibility || "public");
+      setDraftArtVis(myProf.artistsVisibility || "public");
       setUsers(listResp.users || []);
     } catch (e) {
       setError(String(e));
@@ -101,6 +107,9 @@ export function PeopleView() {
           displayName: draftName.trim(),
           bio: draftBio.trim(),
           shareStatus: draftShare,
+          followersVisibility: draftFollVis,
+          followingVisibility: draftFingVis,
+          artistsVisibility: draftArtVis,
         }
       );
       setMe(updated);
@@ -245,6 +254,31 @@ export function PeopleView() {
               />
               <span>Share my live listening status with Mutual Friends</span>
             </label>
+
+            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              {(
+                [
+                  { label: "Followers", val: draftFollVis, set: setDraftFollVis },
+                  { label: "Following", val: draftFingVis, set: setDraftFingVis },
+                  { label: "Followed Artists", val: draftArtVis, set: setDraftArtVis },
+                ] as const
+              ).map((item) => (
+                <div key={item.label}>
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    {item.label} Privacy
+                  </label>
+                  <select
+                    value={item.val}
+                    onChange={(e) => item.set(e.target.value as ProfileVisibility)}
+                    className="mt-1 w-full bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+                  >
+                    <option value="public">Public</option>
+                    <option value="friends">Mutual Friends</option>
+                    <option value="private">Private</option>
+                  </select>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col items-stretch sm:items-end gap-2 shrink-0">

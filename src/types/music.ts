@@ -296,6 +296,8 @@ export interface CommunityFeedResponse {
   publicPlaylists: CommunityPlaylist[];
 }
 
+export type ProfileVisibility = "public" | "friends" | "private";
+
 export interface UserProfileSummary {
   id: string;
   displayName: string;
@@ -303,6 +305,9 @@ export interface UserProfileSummary {
   avatarUrl?: string;
   role: string;
   shareStatus: boolean;
+  followersVisibility?: ProfileVisibility;
+  followingVisibility?: ProfileVisibility;
+  artistsVisibility?: ProfileVisibility;
   isMe: boolean;
   followersCount: number;
   followingCount: number;
@@ -321,6 +326,17 @@ export interface UserProfileSummary {
 }
 
 export interface UserProfileDetail extends UserProfileSummary {
+  canViewFollowers?: boolean;
+  canViewFollowing?: boolean;
+  canViewArtists?: boolean;
+  followers?: { id: string; displayName: string; avatarUrl?: string }[];
+  following?: { id: string; displayName: string; avatarUrl?: string }[];
+  followedArtists?: {
+    artistId: string;
+    name: string;
+    pictureUrl?: string;
+    followedAt: number;
+  }[];
   publicPlaylists: CommunityPlaylist[];
   recentUploads: CommunityTrack[];
 }

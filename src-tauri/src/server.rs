@@ -527,12 +527,18 @@ pub async fn update_my_profile(
     display_name: Option<String>,
     bio: Option<String>,
     share_status: Option<bool>,
+    followers_visibility: Option<String>,
+    following_visibility: Option<String>,
+    artists_visibility: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let base = normalize_base_url(&cfg.server_url)?;
     let payload = serde_json::json!({
         "displayName": display_name,
         "bio": bio,
         "shareStatus": share_status,
+        "followersVisibility": followers_visibility,
+        "followingVisibility": following_visibility,
+        "artistsVisibility": artists_visibility,
     });
     let resp = with_auth(http.put(format!("{base}/api/me/profile")), &cfg.server_api_key)
         .json(&payload)
