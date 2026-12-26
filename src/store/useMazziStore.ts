@@ -116,6 +116,7 @@ interface MazziStore {
   serverError: string | null;
   isSyncingServer: boolean;
   serverTracks: Record<string, ServerTrackInfo>;
+  tempLocalAudio: Record<string, string>;
   preparingStreamId: string | null;
   testServerConnection: (url?: string, apiKey?: string) => Promise<boolean>;
   refreshServerTracks: () => Promise<void>;
@@ -222,6 +223,7 @@ const initialPlayer = loadPlayerState();
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let batchDownloadCancelled = false;
+const pendingTempDeletes = new Map<string, string>();
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
@@ -941,6 +943,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   serverError: null,
   isSyncingServer: false,
   serverTracks: {},
+  tempLocalAudio: {},
   preparingStreamId: null,
 
   refreshServerTracks: async () => {
@@ -1095,7 +1098,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     if (get().preparingStreamId === track.id) return;
 
     set({ preparingStreamId: track.id });
-    get().showToast(`Preparing "${track.title}" → uploading to VPS...`);
+    get().showToast(`Preparing "${track.title}"...`);
 
     try {
       // 1. Download on PC home IP via yt-dlp + ffmpeg
@@ -1108,51 +1111,71 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         max: 320,
       };
 
-      // 2. Upload to VPS and verify exact sizeBytes match
-      const uploaded = await invoke<ServerUploadResult>("server_upload_track", {
-        track,
-        filePath,
-        audioQuality: activeQuality,
-        bitrateKbps: bitrateMap[activeQuality] ?? 160,
-      });
-
-      // 3. Safely delete local PC copy if toggle is ON (default: true)
-      if (cfg.deleteLocalAfterUpload !== false) {
-        try {
-          await invoke("delete_local_file", { path: filePath });
-        } catch {
-          // Non-fatal: VPS copy is already safely uploaded
-        }
-      }
-
-      // 4. Register in serverTracks so PlayerBar streams directly from VPS
-      const info: ServerTrackInfo = {
-        id: uploaded.id,
-        title: uploaded.title,
-        artist: uploaded.artist,
-        album: track.album,
-        ext: uploaded.ext,
-        audioQuality: uploaded.audioQuality || activeQuality,
-        bitrateKbps: uploaded.bitrateKbps || bitrateMap[activeQuality] || 160,
-        fileName: uploaded.fileName,
-        sizeBytes: uploaded.sizeBytes,
-        streamUrl: uploaded.streamUrl,
-      };
+      // 2. PLAY LOCAL IMMEDIATELY — don't block playback on the VPS upload!
       set((state) => ({
         preparingStreamId: null,
-        serverTracks: {
-          ...state.serverTracks,
-          [track.id]: info,
-          [uploaded.id]: info,
+        tempLocalAudio: {
+          ...state.tempLocalAudio,
+          [track.id]: filePath,
         },
         isPlaying: state.currentTrack?.id === track.id ? true : state.isPlaying,
       }));
+      if (get().currentTrack?.id === track.id) {
+        get().showToast(`Playing "${track.title}" — uploading to VPS in background`);
+      }
 
-      get().showToast(
-        cfg.deleteLocalAfterUpload !== false
-          ? `Streaming "${track.title}" from VPS (local copy cleaned)`
-          : `Streaming "${track.title}" from VPS`
-      );
+      // 3. Upload to VPS in the background and defer local deletion until playback moves on
+      void (async () => {
+        try {
+          const uploaded = await invoke<ServerUploadResult>("server_upload_track", {
+            track,
+            filePath,
+            audioQuality: activeQuality,
+            bitrateKbps: bitrateMap[activeQuality] ?? 160,
+          });
+
+          const info: ServerTrackInfo = {
+            id: uploaded.id,
+            title: uploaded.title,
+            artist: uploaded.artist,
+            album: track.album,
+            ext: uploaded.ext,
+            audioQuality: uploaded.audioQuality || activeQuality,
+            bitrateKbps: uploaded.bitrateKbps || bitrateMap[activeQuality] || 160,
+            fileName: uploaded.fileName,
+            sizeBytes: uploaded.sizeBytes,
+            streamUrl: uploaded.streamUrl,
+          };
+
+          set((state) => ({
+            serverTracks: {
+              ...state.serverTracks,
+              [track.id]: info,
+              [uploaded.id]: info,
+            },
+          }));
+
+          // 4. Clean up temp local copy ONLY when it's no longer the active playing track
+          if (get().config.deleteLocalAfterUpload !== false) {
+            if (get().currentTrack?.id === track.id) {
+              pendingTempDeletes.set(track.id, filePath);
+            } else {
+              try {
+                await invoke("delete_local_file", { path: filePath });
+              } catch {
+                // Non-fatal: VPS copy is already safely uploaded
+              }
+              set((state) => {
+                const nextTemp = { ...state.tempLocalAudio };
+                delete nextTemp[track.id];
+                return { tempLocalAudio: nextTemp };
+              });
+            }
+          }
+        } catch {
+          // Non-fatal background upload failure — local playback continues seamlessly
+        }
+      })();
     } catch (e) {
       set({ preparingStreamId: null });
       get().showToast(`Stream prep failed: ${String(e)}`);
@@ -1258,8 +1281,23 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     })),
 
   playTrack: (track, queue) => {
+    // Clean up any previously played temp files that have finished uploading to VPS
+    for (const [id, path] of Array.from(pendingTempDeletes.entries())) {
+      if (id !== track.id) {
+        pendingTempDeletes.delete(id);
+        void invoke("delete_local_file", { path }).catch(() => {});
+        set((state) => {
+          const nextTemp = { ...state.tempLocalAudio };
+          delete nextTemp[id];
+          return { tempLocalAudio: nextTemp };
+        });
+      }
+    }
+
     const onVps = Boolean(get().serverTracks[track.id]);
-    const hasLocal = Boolean(track.localAudioPath);
+    const hasLocal = Boolean(
+      track.localAudioPath || get().tempLocalAudio[track.id]
+    );
     const hasServer = Boolean(get().config.serverUrl?.trim());
 
     set({
@@ -1291,7 +1329,10 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     const track = get().currentTrack;
     if (!track) return;
     const onVps = Boolean(get().serverTracks[track.id]);
-    if (!track.localAudioPath && !onVps) {
+    const hasLocal = Boolean(
+      track.localAudioPath || get().tempLocalAudio[track.id]
+    );
+    if (!hasLocal && !onVps) {
       if (get().config.serverUrl?.trim()) {
         void get().prepareTrackForVpsStream(track);
       } else {

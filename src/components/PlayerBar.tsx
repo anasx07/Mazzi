@@ -58,6 +58,7 @@ export function PlayerBar() {
     downloadTrack,
     config,
     serverTracks,
+    tempLocalAudio,
     preparingStreamId,
     prepareTrackForVpsStream,
     showToast,
@@ -77,7 +78,10 @@ export function PlayerBar() {
             : ""
         }`
       : null;
-  const localAudioSrc = resolveAudioSrc(currentTrack?.localAudioPath);
+  const localAudioSrc = resolveAudioSrc(
+    currentTrack?.localAudioPath ??
+      (currentTrack ? tempLocalAudio[currentTrack.id] : null)
+  );
   const audioSrc =
     !forceVpsFallback && localAudioSrc ? localAudioSrc : vpsStreamUrl;
   const usingLocalAudio = Boolean(!forceVpsFallback && localAudioSrc);
