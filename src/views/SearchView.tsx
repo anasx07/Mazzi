@@ -328,7 +328,7 @@ export function SearchView() {
                     iconSize={28}
                   />
                   <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                    <Download size={16} />
+                    <Play size={16} className="fill-black ml-0.5" />
                   </span>
                 </div>
                 <div className="min-w-0">
@@ -366,7 +366,7 @@ export function SearchView() {
                     iconSize={28}
                   />
                   <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                    <Download size={16} />
+                    <Play size={16} className="fill-black ml-0.5" />
                   </span>
                 </div>
                 <div className="min-w-0">
