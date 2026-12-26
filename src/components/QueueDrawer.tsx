@@ -495,15 +495,15 @@ export function QueueDrawer() {
                           name: aboutArtist.name,
                         })
                       }
-                      className="relative w-full h-32 block overflow-hidden cursor-pointer group"
+                      className="relative w-full h-40 block overflow-hidden cursor-pointer group"
                     >
                       <img
                         src={aboutArtist.pictureUrl}
                         alt={aboutArtist.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      <span className="absolute top-2.5 left-3 text-[11px] font-bold text-white/90 drop-shadow">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/65" />
+                      <span className="absolute top-2.5 left-3 text-[11px] font-bold text-white drop-shadow">
                         About the artist
                       </span>
                     </button>
