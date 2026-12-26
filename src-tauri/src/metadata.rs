@@ -385,7 +385,7 @@ pub async fn deezer_fetch_artist(
         })
         .unwrap_or_default();
 
-    let albums = albums_res
+    let mut albums: Vec<SpotifyAlbumSummary> = albums_res
         .ok()
         .and_then(|j| j.get("data").and_then(|d| d.as_array()).cloned())
         .map(|arr| {
@@ -416,6 +416,31 @@ pub async fn deezer_fetch_artist(
                 .collect()
         })
         .unwrap_or_default();
+
+    // Deduplicate clean/explicit duplicate editions sharing the same title + release year
+    let mut deduped_albums: Vec<SpotifyAlbumSummary> = Vec::with_capacity(albums.len());
+    let mut seen_album_idx: std::collections::HashMap<(String, String), usize> =
+        std::collections::HashMap::new();
+    for album in albums.drain(..) {
+        let key_title = album.name.trim().to_lowercase();
+        let key_year: String = album
+            .release_date
+            .as_deref()
+            .unwrap_or("")
+            .chars()
+            .take(4)
+            .collect();
+        let key = (key_title, key_year);
+        if let Some(&existing_idx) = seen_album_idx.get(&key) {
+            if album.total_tracks > deduped_albums[existing_idx].total_tracks {
+                deduped_albums[existing_idx] = album;
+            }
+        } else {
+            seen_album_idx.insert(key, deduped_albums.len());
+            deduped_albums.push(album);
+        }
+    }
+    let albums = deduped_albums;
 
     let related_artists = related_res
         .ok()
