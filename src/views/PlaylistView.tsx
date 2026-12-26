@@ -76,7 +76,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     { value: "title", label: "Title (A–Z)" },
     { value: "artist", label: "Artist (A–Z)" },
     { value: "duration", label: "Duration" },
-    { value: "source", label: "Local / VPS first" },
+    { value: "source", label: "Offline / Mazzi Server" },
   ];
 
   useEffect(() => {
@@ -363,7 +363,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                         ? `${Math.round(dl.percent)}%`
                         : dl?.status === "processing"
                         ? "Saving..."
-                        : "VPS..."}
+                        : "Uploading..."}
                     </>
                   ) : (
                     <>
@@ -513,7 +513,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
               <>
                 <span>·</span>
                 <span className="text-sky-400 font-medium">
-                  {vpsCount} on VPS
+                  {vpsCount} on Mazzi Server
                 </span>
               </>
             )}
