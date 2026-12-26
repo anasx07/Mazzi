@@ -104,11 +104,24 @@ export function PlayerBar() {
         el.play().catch(() => setIsPlaying(false));
       }
     };
+    const onSeekTo = (e: Event) => {
+      const el = audioRef.current;
+      const sec = (e as CustomEvent<number>).detail;
+      if (!el || typeof sec !== "number" || !Number.isFinite(sec)) return;
+      if (el.getAttribute("src")) {
+        el.currentTime = Math.max(0, sec);
+        setCurrentTime(Math.max(0, sec));
+        el.play().catch(() => {});
+        setIsPlaying(true);
+      }
+    };
     window.addEventListener("mazzi:toggle-mute", onToggleMute);
     window.addEventListener("mazzi:restart-track", onRestartTrack);
+    window.addEventListener("mazzi:seek-to", onSeekTo);
     return () => {
       window.removeEventListener("mazzi:toggle-mute", onToggleMute);
       window.removeEventListener("mazzi:restart-track", onRestartTrack);
+      window.removeEventListener("mazzi:seek-to", onSeekTo);
     };
   }, [setIsPlaying]);
 
@@ -343,7 +356,11 @@ export function PlayerBar() {
     <footer className="h-[84px] shrink-0 bg-black px-4 flex items-center justify-between gap-4">
       <audio
         ref={audioRef}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          setCurrentTime(t);
+          window.dispatchEvent(new CustomEvent("mazzi:time-update", { detail: t }));
+        }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
         onEnded={() => {
           if (currentTrack) {

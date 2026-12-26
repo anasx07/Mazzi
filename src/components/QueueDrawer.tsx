@@ -4,15 +4,18 @@ import {
   HardDrive,
   Heart,
   ListMusic,
+  Loader2,
+  Mic2,
   Pause,
   Play,
   SkipBack,
   SkipForward,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
+import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
 import {
   formatDurationMs,
   formatQualityBadge,
@@ -21,7 +24,7 @@ import {
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { CoverImage } from "./CoverImage";
 
-type PanelTab = "now" | "queue";
+type PanelTab = "now" | "queue" | "lyrics";
 
 export function QueueDrawer() {
   const {
@@ -43,6 +46,62 @@ export function QueueDrawer() {
   } = useMazziStore();
 
   const [tab, setTab] = useState<PanelTab>("now");
+  const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [playbackSec, setPlaybackSec] = useState(0);
+  const activeLineRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const onTime = (e: Event) => {
+      const sec = (e as CustomEvent<number>).detail;
+      if (typeof sec === "number") setPlaybackSec(sec);
+    };
+    window.addEventListener("mazzi:time-update", onTime);
+    return () => window.removeEventListener("mazzi:time-update", onTime);
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "lyrics" || !currentTrack) return;
+    let cancelled = false;
+    setLyricsLoading(true);
+    setLyrics(null);
+    void fetchLyrics({
+      id: currentTrack.id,
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      album: currentTrack.album,
+      durationMs: currentTrack.durationMs,
+    }).then((res) => {
+      if (!cancelled) {
+        setLyrics(res);
+        setLyricsLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, currentTrack?.id]);
+
+  const activeLyricIdx =
+    lyrics && lyrics.synced.length > 0
+      ? (() => {
+          let idx = -1;
+          for (let i = 0; i < lyrics.synced.length; i++) {
+            if (lyrics.synced[i].timeSec <= playbackSec + 0.2) idx = i;
+            else break;
+          }
+          return idx;
+        })()
+      : -1;
+
+  useEffect(() => {
+    if (tab === "lyrics" && activeLineRef.current) {
+      activeLineRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [tab, activeLyricIdx]);
 
   const activeCover = currentTrack
     ? resolveImageSrc(currentTrack.localCoverPath, currentTrack.coverUrl) ??
@@ -70,7 +129,7 @@ export function QueueDrawer() {
     <aside
       className="w-[312px] shrink-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-colors"
       style={
-        tab === "now" && currentTrack
+        (tab === "now" || tab === "lyrics") && currentTrack
           ? {
               background: `linear-gradient(180deg, rgba(${ambientRgb}, 0.22) 0%, #121212 42%, #121212 100%)`,
             }
@@ -78,21 +137,21 @@ export function QueueDrawer() {
       }
     >
       {/* Header with Tab Switcher */}
-      <div className="h-16 shrink-0 px-3.5 flex items-center justify-between gap-2 border-b border-white/[0.06]">
+      <div className="h-16 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-white/[0.06]">
         <div className="inline-flex items-center p-0.5 rounded-lg bg-black/40">
           <button
             onClick={() => setTab("now")}
-            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               tab === "now"
                 ? "bg-white/[0.12] text-white"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            Now Playing
+            Playing
           </button>
           <button
             onClick={() => setTab("queue")}
-            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1 ${
               tab === "queue"
                 ? "bg-white/[0.12] text-white"
                 : "text-zinc-400 hover:text-white"
@@ -104,6 +163,16 @@ export function QueueDrawer() {
                 {upNext.length}
               </span>
             )}
+          </button>
+          <button
+            onClick={() => setTab("lyrics")}
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              tab === "lyrics"
+                ? "bg-white/[0.12] text-white"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Lyrics
           </button>
         </div>
 
@@ -305,6 +374,69 @@ export function QueueDrawer() {
               <p className="text-[11px]">
                 Pick a song from Home, Search, or your Library.
               </p>
+            </div>
+          )}
+        </div>
+      ) : tab === "lyrics" ? (
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
+          {!currentTrack ? (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-2 text-zinc-500">
+              <Mic2 size={32} className="opacity-40" />
+              <div className="text-xs font-medium text-zinc-400">
+                Play a track to see lyrics
+              </div>
+            </div>
+          ) : lyricsLoading ? (
+            <div className="h-full flex flex-col items-center justify-center gap-2.5 text-zinc-400">
+              <Loader2 size={22} className="animate-spin text-[#1DB954]" />
+              <span className="text-xs">Finding synced lyrics...</span>
+            </div>
+          ) : lyrics?.instrumental ? (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-2 text-zinc-400">
+              <Mic2 size={32} className="opacity-40" />
+              <span className="text-sm font-semibold text-white">
+                Instrumental track
+              </span>
+            </div>
+          ) : lyrics && lyrics.synced.length > 0 ? (
+            <div className="py-16 space-y-3">
+              {lyrics.synced.map((line, i) => {
+                const isActive = i === activeLyricIdx;
+                const isPast = i < activeLyricIdx;
+                return (
+                  <button
+                    key={`${line.timeSec}-${i}`}
+                    ref={isActive ? activeLineRef : null}
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("mazzi:seek-to", {
+                          detail: line.timeSec,
+                        })
+                      )
+                    }
+                    className={`block w-full text-left leading-snug transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? "text-white text-lg font-extrabold scale-[1.01] origin-left"
+                        : isPast
+                        ? "text-zinc-500 hover:text-zinc-200 text-[15px] font-semibold"
+                        : "text-zinc-400/80 hover:text-white text-[15px] font-semibold"
+                    }`}
+                  >
+                    {line.text}
+                  </button>
+                );
+              })}
+            </div>
+          ) : lyrics?.plain ? (
+            <div className="py-2 whitespace-pre-wrap text-[14px] leading-relaxed font-medium text-zinc-300">
+              {lyrics.plain}
+            </div>
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-2 text-zinc-500 px-4">
+              <Mic2 size={32} className="opacity-40" />
+              <div className="text-xs font-medium text-zinc-400">
+                No lyrics found for &ldquo;{currentTrack.title}&rdquo;
+              </div>
             </div>
           )}
         </div>
