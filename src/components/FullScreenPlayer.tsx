@@ -1,4 +1,5 @@
 import {
+  Disc3,
   Heart,
   Loader2,
   Mic2,
@@ -162,6 +163,16 @@ export function FullScreenPlayer() {
           <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse" />
           <span>Now Playing · Full Screen</span>
         </div>
+
+        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
+          <div className="w-7 h-7 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/25">
+            <Disc3 size={15} className="text-black" />
+          </div>
+          <span className="text-base font-extrabold tracking-tight text-white">
+            Mazzi
+          </span>
+        </div>
+
         <button
           onClick={() => setOpen(false)}
           title="Exit Full Screen (Esc)"
