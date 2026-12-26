@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CollabSection } from "../components/CollabSection";
+import { SaharaSelect } from "../components/SaharaSelect";
 import { useMazziStore } from "../store/useMazziStore";
 import type { ProfileVisibility, UserProfileSummary } from "../types/music";
 
@@ -264,18 +265,21 @@ export function PeopleView() {
                 ] as const
               ).map((item) => (
                 <div key={item.label}>
-                  <label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                     {item.label} Privacy
                   </label>
-                  <select
+                  <SaharaSelect<ProfileVisibility>
                     value={item.val}
-                    onChange={(e) => item.set(e.target.value as ProfileVisibility)}
-                    className="mt-1 w-full bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
-                  >
-                    <option value="public">Public</option>
-                    <option value="friends">Mutual Friends</option>
-                    <option value="private">Private</option>
-                  </select>
+                    onChange={item.set}
+                    fullWidth
+                    ariaLabel={`${item.label} Privacy`}
+                    className="mt-1"
+                    options={[
+                      { value: "public", label: "Public" },
+                      { value: "friends", label: "Mutual Friends" },
+                      { value: "private", label: "Private" },
+                    ]}
+                  />
                 </div>
               ))}
             </div>

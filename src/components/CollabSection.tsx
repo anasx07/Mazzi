@@ -14,6 +14,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import type { CollabPlaylistDTO, UserProfileSummary } from "../types/music";
 import { formatDurationMs } from "../utils/format";
 import { CoverImage } from "./CoverImage";
+import { SaharaSelect } from "./SaharaSelect";
 
 function resolveAvatar(
   serverUrl: string | undefined,
@@ -313,22 +314,30 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
 
           {active.isOwner && (
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.06]">
-              <select
+              <SaharaSelect
                 value={inviteUserId}
-                onChange={(e) => setInviteUserId(e.target.value)}
-                className="bg-[#202020] rounded-lg px-3 py-1.5 text-xs text-white outline-none ring-1 ring-white/10"
-              >
-                <option value="">
-                  {mutualCandidates.length
+                onChange={setInviteUserId}
+                ariaLabel="Invite a Mutual Friend"
+                placeholder={
+                  mutualCandidates.length
                     ? "Invite a Mutual Friend..."
-                    : "Follow each other first to invite friends"}
-                </option>
-                {mutualCandidates.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName}
-                  </option>
-                ))}
-              </select>
+                    : "Follow each other first to invite friends"
+                }
+                disabled={mutualCandidates.length === 0}
+                className="min-w-[220px] max-w-full"
+                options={[
+                  {
+                    value: "",
+                    label: mutualCandidates.length
+                      ? "Invite a Mutual Friend..."
+                      : "Follow each other first to invite friends",
+                  },
+                  ...mutualCandidates.map((u) => ({
+                    value: u.id,
+                    label: u.displayName,
+                  })),
+                ]}
+              />
               <button
                 onClick={() => void handleInvite()}
                 disabled={!inviteUserId}
