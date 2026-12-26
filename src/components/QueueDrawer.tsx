@@ -508,12 +508,13 @@ export function QueueDrawer() {
                         })
                       )
                     }
-                    className={`block w-full text-left leading-snug outline-none transition-all duration-300 cursor-pointer ${
+                    dir="auto"
+                    className={`block w-full text-left leading-snug outline-none font-extrabold text-[16px] transform-gpu origin-left transition-[transform,color,opacity,filter] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
                       isActive
-                        ? "text-white text-[18px] font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_14px_rgba(255,255,255,0.24)]"
+                        ? "text-white scale-[1.08] opacity-100 drop-shadow-[0_0_14px_rgba(255,255,255,0.24)]"
                         : isPast
-                        ? "text-white/25 hover:text-white/70 text-[14px] font-semibold"
-                        : "text-white/60 hover:text-white text-[14px] font-semibold"
+                        ? "text-white scale-[0.9] opacity-25 hover:opacity-70"
+                        : "text-white scale-[0.9] opacity-55 hover:opacity-90"
                     }`}
                   >
                     {line.text}
