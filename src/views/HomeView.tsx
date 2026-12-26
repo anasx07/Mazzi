@@ -1,18 +1,26 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   ChevronLeft,
   ChevronRight,
   Cloud,
   Download,
+  Globe,
   Heart,
   Loader2,
   Play,
+  Plus,
   RefreshCw,
 } from "lucide-react";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
-import type { TrackMetadata } from "../types/music";
+import type {
+  CommunityFeedResponse,
+  CommunityPlaylist,
+  CommunityTrack,
+  TrackMetadata,
+} from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs, resolveImageSrc } from "../utils/format";
 
@@ -99,7 +107,66 @@ export function HomeView() {
     serverTracks,
     currentTrack,
     isPlaying,
+    config,
+    saveImportedPlaylist,
+    showToast,
   } = useMazziStore();
+
+  const [community, setCommunity] = useState<CommunityFeedResponse | null>(null);
+
+  const loadCommunity = useCallback(async () => {
+    if (!config.serverUrl?.trim()) {
+      setCommunity(null);
+      return;
+    }
+    try {
+      const data = await invoke<CommunityFeedResponse>(
+        "server_fetch_community_feed"
+      );
+      setCommunity(data);
+    } catch {
+      // silent if offline or older server
+    }
+  }, [config.serverUrl]);
+
+  useEffect(() => {
+    void loadCommunity();
+  }, [loadCommunity]);
+
+  const toMeta = (t: CommunityTrack): TrackMetadata => ({
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+    album: t.album || "Single",
+    durationMs: t.durationMs || 0,
+    coverUrl: t.coverUrl ?? null,
+    localCoverPath: null,
+    localAudioPath: null,
+    releaseDate: null,
+    spotifyUrl: null,
+    isLiked: library.savedTracks.some((s) => s.id === t.id),
+    addedAt: t.uploadedAt || Date.now(),
+  });
+
+  const handleSaveCommunityPlaylist = async (pl: CommunityPlaylist) => {
+    await saveImportedPlaylist(
+      {
+        id: `comm_${pl.ownerId}_${pl.id}`,
+        name: pl.name,
+        description: pl.description || `Shared by ${pl.ownerName}`,
+        owner: pl.ownerName,
+        coverUrl: pl.coverUrl,
+        localCoverPath: null,
+        spotifyUrl: null,
+        sourceType: "custom",
+        isPublic: true,
+        tracks: pl.tracks,
+        importedAt: Date.now(),
+      },
+      false
+    );
+    showToast(`Saved "${pl.name}" from ${pl.ownerName}`);
+  };
 
   const handleImportDeezer = async (id: string, kind: "playlist" | "album") => {
     setActiveView("import");
@@ -262,6 +329,7 @@ export function HomeView() {
           onClick={() => {
             void loadHomeFeed();
             void loadTasteFeeds();
+            void loadCommunity();
           }}
           disabled={isLoadingHome}
           title="Refresh charts"
@@ -630,6 +698,145 @@ export function HomeView() {
           {recentTracks.slice(0, 12).map((t) =>
             renderTrackCard(t, recentTracks)
           )}
+        </CarouselSection>
+      )}
+
+      {/* Community: Most Played on Mazzi (Instant VPS Streaming) */}
+      {community && community.mostPlayed.length > 0 && (
+        <CarouselSection
+          title="Most Played on Mazzi"
+          subtitle="Instant playback — already cached on your VPS"
+        >
+          {community.mostPlayed.map((ct, idx) => {
+            const queue = community.mostPlayed.map(toMeta);
+            const meta = queue[idx];
+            return (
+              <div
+                key={`mp-${ct.id}`}
+                onClick={() => playTrack(meta, queue)}
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              >
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={ct.coverUrl ?? null}
+                    localPath={null}
+                    alt={ct.title}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-[#1DB954]">
+                    #{idx + 1} · {ct.playCount} plays
+                  </span>
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <Play size={18} className="fill-black ml-0.5" />
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-white truncate">
+                    {ct.title}
+                  </div>
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
+                    {ct.artist}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </CarouselSection>
+      )}
+
+      {/* Community: Public Playlists */}
+      {community && community.publicPlaylists.length > 0 && (
+        <CarouselSection
+          title="Community Playlists"
+          subtitle="Public playlists shared by Friends & Family"
+        >
+          {community.publicPlaylists.map((pl) => (
+            <div
+              key={`cp-${pl.ownerId}-${pl.id}`}
+              onClick={() => {
+                if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+              }}
+              className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+            >
+              <div className="relative">
+                <CoverImage
+                  remoteUrl={pl.coverUrl}
+                  localPath={null}
+                  alt={pl.name}
+                  className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                  iconSize={28}
+                />
+                <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-sky-300">
+                  <Globe size={10} /> Public
+                </span>
+                <button
+                  type="button"
+                  title="Save to my library"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleSaveCommunityPlaylist(pl);
+                  }}
+                  className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                >
+                  <Plus size={15} />
+                </button>
+                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <Play size={18} className="fill-black ml-0.5" />
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-white truncate">
+                  {pl.name}
+                </div>
+                <div className="text-xs text-zinc-400 truncate mt-0.5">
+                  by {pl.isMine ? "You" : pl.ownerName} · {pl.trackCount} songs
+                </div>
+              </div>
+            </div>
+          ))}
+        </CarouselSection>
+      )}
+
+      {/* Community: Fresh on Mazzi */}
+      {community && community.recentlyAdded.length > 0 && (
+        <CarouselSection
+          title="Fresh on Mazzi"
+          subtitle="Latest songs added to the server by your group"
+        >
+          {community.recentlyAdded.map((ct, idx) => {
+            const queue = community.recentlyAdded.map(toMeta);
+            const meta = queue[idx];
+            return (
+              <div
+                key={`fr-${ct.id}`}
+                onClick={() => playTrack(meta, queue)}
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              >
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={ct.coverUrl ?? null}
+                    localPath={null}
+                    alt={ct.title}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <Play size={18} className="fill-black ml-0.5" />
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-white truncate">
+                    {ct.title}
+                  </div>
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
+                    {ct.artist}
+                    {ct.uploadedByName ? ` · ${ct.uploadedByName}` : ""}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </CarouselSection>
       )}
 

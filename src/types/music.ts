@@ -96,6 +96,7 @@ export interface PlaylistMetadata {
   localCoverPath: string | null;
   spotifyUrl: string | null;
   sourceType: "playlist" | "album" | "custom" | string;
+  isPublic?: boolean;
   tracks: TrackMetadata[];
   importedAt: number;
 }
@@ -256,6 +257,41 @@ export interface MyStatsResponse {
     helpedPlays: number;
     isMe: boolean;
   }[];
+}
+
+export interface CommunityTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  durationMs: number;
+  coverUrl?: string;
+  streamUrl: string;
+  audioQuality?: string;
+  bitrateKbps?: number;
+  playCount: number;
+  uploadedByName?: string;
+  uploadedAt?: number;
+}
+
+export interface CommunityPlaylist {
+  id: string;
+  name: string;
+  description: string;
+  ownerName: string;
+  ownerId: string;
+  isMine: boolean;
+  coverUrl: string | null;
+  sourceType: string;
+  trackCount: number;
+  tracks: TrackMetadata[];
+  importedAt: number;
+}
+
+export interface CommunityFeedResponse {
+  mostPlayed: CommunityTrack[];
+  recentlyAdded: CommunityTrack[];
+  publicPlaylists: CommunityPlaylist[];
 }
 
 export type RepeatMode = "off" | "all" | "one";

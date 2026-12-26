@@ -89,6 +89,7 @@ interface MazziStore {
   addTrackToPlaylist: (playlistId: string, track: TrackMetadata) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => Promise<void>;
   renamePlaylist: (playlistId: string, name: string) => Promise<void>;
+  togglePlaylistVisibility: (playlistId: string) => Promise<void>;
 
   // Home Feed
   homeFeed: HomeFeed;
@@ -872,6 +873,23 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     );
     await get().persistLibrary({ ...current, playlists: nextPlaylists });
     get().showToast(`Renamed playlist to "${trimmed}"`);
+  },
+
+  togglePlaylistVisibility: async (playlistId) => {
+    const current = get().library;
+    let nextState = true;
+    const nextPlaylists = current.playlists.map((p) => {
+      if (p.id !== playlistId) return p;
+      const currentlyPublic = p.isPublic !== false;
+      nextState = !currentlyPublic;
+      return { ...p, isPublic: nextState };
+    });
+    await get().persistLibrary({ ...current, playlists: nextPlaylists });
+    get().showToast(
+      nextState
+        ? "Playlist is now Public (visible to Friends & Family)"
+        : "Playlist is now Private (only visible to you)"
+    );
   },
 
   homeFeed: {

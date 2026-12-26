@@ -441,6 +441,7 @@ impl SpotifyClientState {
             local_cover_path: None,
             spotify_url,
             source_type: "playlist".to_string(),
+            is_public: None,
             tracks,
             imported_at: now_epoch_ms(),
         })
@@ -503,6 +504,7 @@ impl SpotifyClientState {
             local_cover_path: None,
             spotify_url,
             source_type: "album".to_string(),
+            is_public: None,
             tracks,
             imported_at: now_epoch_ms(),
         })

@@ -153,6 +153,8 @@ pub struct PlaylistMetadata {
     pub local_cover_path: Option<String>,
     pub spotify_url: Option<String>,
     pub source_type: String, // "playlist" | "album" | "custom"
+    #[serde(default)]
+    pub is_public: Option<bool>,
     pub tracks: Vec<TrackMetadata>,
     pub imported_at: u64,
 }

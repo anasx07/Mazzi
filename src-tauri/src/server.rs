@@ -487,6 +487,26 @@ pub async fn fetch_my_stats(
         .map_err(|e| format!("Invalid stats JSON from server: {e}"))
 }
 
+pub async fn fetch_community_feed(
+    http: &Client,
+    cfg: &SpotifyConfig,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/community/feed")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch community feed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch community feed").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid community feed JSON from server: {e}"))
+}
+
 pub async fn download_track_from_server(
     app: &tauri::AppHandle,
     http: &Client,
