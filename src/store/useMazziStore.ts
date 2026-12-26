@@ -31,6 +31,23 @@ interface MazziStore {
   activeArtistName: string | null;
   activeUserId: string | null;
   openUserProfile: (userId: string) => void;
+  activeRadio: {
+    artistId?: string | null;
+    artistName: string;
+    pictureUrl?: string | null;
+    tracks: TrackMetadata[];
+    loading: boolean;
+  } | null;
+  openRadioMix: (seed: {
+    artistId?: string | null;
+    artistName: string;
+    pictureUrl?: string | null;
+  }) => Promise<void>;
+  refreshActiveRadio: () => Promise<void>;
+  addTracksToPlaylistDedup: (
+    playlistId: string,
+    tracks: TrackMetadata[]
+  ) => Promise<void>;
   navHistory: {
     view: ActiveView;
     playlistId: string | null;
@@ -290,6 +307,117 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   openUserProfile: (userId) => {
     set({ activeUserId: userId });
     get().setActiveView("profile");
+  },
+  activeRadio: null,
+  openRadioMix: async (seed) => {
+    set({
+      activeRadio: {
+        artistId: seed.artistId ?? null,
+        artistName: seed.artistName,
+        pictureUrl: seed.pictureUrl ?? null,
+        tracks: [],
+        loading: true,
+      },
+    });
+    get().setActiveView("radio");
+    try {
+      const tracks = await invoke<TrackMetadata[]>("server_fetch_radio", {
+        artistId: seed.artistId || null,
+        artistName: seed.artistName,
+        exclude: [],
+        limit: 20,
+      });
+      set((s) =>
+        s.activeRadio && s.activeRadio.artistName === seed.artistName
+          ? { activeRadio: { ...s.activeRadio, tracks, loading: false } }
+          : {}
+      );
+    } catch (e) {
+      set((s) =>
+        s.activeRadio ? { activeRadio: { ...s.activeRadio, loading: false } } : {}
+      );
+      get().showToast(String(e));
+    }
+  },
+  refreshActiveRadio: async () => {
+    const cur = get().activeRadio;
+    if (!cur) return;
+    set({ activeRadio: { ...cur, loading: true } });
+    try {
+      const exclude = cur.tracks.map((t) => t.id);
+      const tracks = await invoke<TrackMetadata[]>("server_fetch_radio", {
+        artistId: cur.artistId || null,
+        artistName: cur.artistName,
+        exclude,
+        limit: 20,
+      });
+      set({
+        activeRadio: {
+          ...cur,
+          tracks: tracks.length > 0 ? tracks : cur.tracks,
+          loading: false,
+        },
+      });
+      get().showToast(
+        tracks.length > 0
+          ? `Refreshed ${cur.artistName} Radio (${tracks.length} tracks)`
+          : "No fresh tracks found right now"
+      );
+    } catch (e) {
+      set({ activeRadio: { ...cur, loading: false } });
+      get().showToast(String(e));
+    }
+  },
+  addTracksToPlaylistDedup: async (playlistId, tracks) => {
+    const current = get().library;
+    const target = current.playlists.find((p) => p.id === playlistId);
+    if (!target || tracks.length === 0) return;
+    const norm = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/\(.*?\)|\[.*?\]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    const seenIds = new Set(target.tracks.map((t) => t.id));
+    const seenKeys = new Set(
+      target.tracks.map((t) => `${norm(t.artist)}::${norm(t.title)}`)
+    );
+    const toAdd: TrackMetadata[] = [];
+    let skipped = 0;
+    for (const t of tracks) {
+      const key = `${norm(t.artist)}::${norm(t.title)}`;
+      if (seenIds.has(t.id) || seenKeys.has(key)) {
+        skipped += 1;
+        continue;
+      }
+      seenIds.add(t.id);
+      seenKeys.add(key);
+      toAdd.push({ ...t });
+    }
+    if (toAdd.length === 0) {
+      get().showToast(`All ${tracks.length} songs are already in "${target.name}"`);
+      return;
+    }
+    const nextPlaylists = current.playlists.map((p) =>
+      p.id === playlistId
+        ? {
+            ...p,
+            coverUrl: p.coverUrl ?? toAdd[0].coverUrl ?? null,
+            tracks: [...p.tracks, ...toAdd],
+          }
+        : p
+    );
+    await get().persistLibrary({ ...current, playlists: nextPlaylists });
+    get().showToast(
+      skipped > 0
+        ? `Added ${toAdd.length} new songs to "${target.name}" (${skipped} duplicates skipped)`
+        : `Added ${toAdd.length} songs to "${target.name}"`
+    );
+    if (get().autoDownloadIds.includes(playlistId)) {
+      for (const t of toAdd) {
+        if (!t.localAudioPath) void get().downloadTrack(t, false);
+      }
+    }
   },
   navHistory: [{ view: "home", playlistId: null, artistId: null, artistName: null }],
   navIndex: 0,

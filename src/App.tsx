@@ -17,6 +17,7 @@ import { HomeView } from "./views/HomeView";
 import { ImportView } from "./views/ImportView";
 import { PeopleView } from "./views/PeopleView";
 import { PlaylistView } from "./views/PlaylistView";
+import { RadioView } from "./views/RadioView";
 import { SearchView } from "./views/SearchView";
 import { SettingsView } from "./views/SettingsView";
 import { StatsView } from "./views/StatsView";
@@ -170,6 +171,8 @@ export function App() {
         return <PeopleView />;
       case "profile":
         return <UserProfileView />;
+      case "radio":
+        return <RadioView />;
       case "playlist":
         return <PlaylistView mode="playlist" />;
       case "artist":

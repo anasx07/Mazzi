@@ -103,6 +103,7 @@ export function HomeView() {
     playTrack,
     openArtist,
     openUserProfile,
+    openRadioMix,
     openTrackContextMenu,
     toggleLikeTrack,
     fetchImportPreview,
@@ -790,13 +791,18 @@ export function HomeView() {
             ];
             const busy = startingRadio === seed.name;
             return (
-              <button
+              <div
                 key={seed.artistId || seed.name}
-                onClick={() => void handleStartRadio(seed)}
-                disabled={busy}
+                onClick={() =>
+                  void openRadioMix({
+                    artistId: seed.artistId ?? null,
+                    artistName: seed.name,
+                    pictureUrl: seed.pictureUrl ?? null,
+                  })
+                }
                 className={`group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-gradient-to-br ${
                   gradients[idx % gradients.length]
-                } ring-1 ring-white/[0.06] hover:ring-[#F59E0B]/40 transition-all flex flex-col gap-3 cursor-pointer disabled:opacity-70`}
+                } ring-1 ring-white/[0.06] hover:ring-[#F59E0B]/40 transition-all flex flex-col gap-3 cursor-pointer`}
               >
                 <div className="relative flex items-center justify-center py-2">
                   <span className="absolute top-0 left-0 inline-flex items-center gap-1 text-[9px] font-extrabold tracking-widest uppercase text-white/75">
@@ -809,13 +815,22 @@ export function HomeView() {
                     className="w-28 h-28 rounded-full shadow-2xl shadow-black/50 ring-2 ring-white/10"
                     iconSize={32}
                   />
-                  <span className="absolute bottom-1 right-1 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    title={`Play ${seed.name} Radio`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleStartRadio(seed);
+                    }}
+                    className="absolute bottom-1 right-1 w-10 h-10 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-100"
+                  >
                     {busy ? (
                       <Loader2 size={16} className="animate-spin" />
                     ) : (
                       <Play size={17} className="fill-black ml-0.5" />
                     )}
-                  </span>
+                  </button>
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-extrabold text-white truncate">
@@ -825,7 +840,7 @@ export function HomeView() {
                     Mix · Non-stop radio
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </CarouselSection>
