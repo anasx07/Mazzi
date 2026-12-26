@@ -16,10 +16,11 @@ import { useMazziStore } from "../store/useMazziStore";
 import { CoverImage } from "./CoverImage";
 import { MazziLogo } from "./MazziLogo";
 
-interface FollowedArtistItem {
-  artistId: string;
+interface SidebarArtistItem {
+  artistId?: string;
   name: string;
   pictureUrl?: string;
+  subtitle: string;
 }
 
 export function Sidebar() {
@@ -40,32 +41,64 @@ export function Sidebar() {
   const [libTab, setLibTab] = useState<"playlists" | "artists">("playlists");
   const [libFilter, setLibFilter] = useState("");
   const [showFilter, setShowFilter] = useState(false);
-  const [followedArtists, setFollowedArtists] = useState<FollowedArtistItem[]>(
-    []
-  );
+  const [sidebarArtists, setSidebarArtists] = useState<SidebarArtistItem[]>([]);
 
-  const loadFollowedArtists = useCallback(async () => {
+  const loadSidebarArtists = useCallback(async () => {
     if (!config.serverUrl?.trim()) {
-      setFollowedArtists([]);
+      setSidebarArtists([]);
       return;
     }
-    try {
-      const res = await invoke<{ artists: FollowedArtistItem[] }>(
-        "server_list_followed_artists"
-      );
-      setFollowedArtists(res.artists || []);
-    } catch {
-      // silent if offline
+    const [statsRes, followRes] = await Promise.all([
+      invoke<{
+        topArtists?: {
+          name: string;
+          artistId?: string;
+          coverUrl?: string;
+          playCount: number;
+        }[];
+      }>("server_fetch_my_stats", { range: "all" }).catch(() => null),
+      invoke<{
+        artists?: { artistId: string; name: string; pictureUrl?: string }[];
+      }>("server_list_followed_artists").catch(() => null),
+    ]);
+
+    const seen = new Set<string>();
+    const merged: SidebarArtistItem[] = [];
+
+    for (const a of statsRes?.topArtists || []) {
+      const key = a.name.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push({
+        artistId: a.artistId,
+        name: a.name,
+        pictureUrl: a.coverUrl,
+        subtitle: `${a.playCount} ${a.playCount === 1 ? "play" : "plays"}`,
+      });
     }
+
+    for (const f of followRes?.artists || []) {
+      const key = f.name.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push({
+        artistId: f.artistId,
+        name: f.name,
+        pictureUrl: f.pictureUrl,
+        subtitle: "Following",
+      });
+    }
+
+    setSidebarArtists(merged);
   }, [config.serverUrl]);
 
   useEffect(() => {
-    void loadFollowedArtists();
-    const onChanged = () => void loadFollowedArtists();
+    void loadSidebarArtists();
+    const onChanged = () => void loadSidebarArtists();
     window.addEventListener("mazzi:artist-follow-changed", onChanged);
     return () =>
       window.removeEventListener("mazzi:artist-follow-changed", onChanged);
-  }, [loadFollowedArtists]);
+  }, [loadSidebarArtists]);
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -170,7 +203,7 @@ export function Sidebar() {
               {
                 id: "artists",
                 label: `Artists${
-                  followedArtists.length > 0 ? ` (${followedArtists.length})` : ""
+                  sidebarArtists.length > 0 ? ` (${sidebarArtists.length})` : ""
                 }`,
               },
             ] as const
@@ -236,31 +269,33 @@ export function Sidebar() {
             (() => {
               const q = libFilter.trim().toLowerCase();
               const visibleArtists = q
-                ? followedArtists.filter((a) =>
+                ? sidebarArtists.filter((a) =>
                     a.name.toLowerCase().includes(q)
                   )
-                : followedArtists;
+                : sidebarArtists;
               if (visibleArtists.length === 0) {
                 return (
                   <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-1.5 text-center">
                     <div className="text-xs font-bold text-white">
-                      {q ? "No matching artists" : "No followed artists yet"}
+                      {q ? "No matching artists" : "No artists yet"}
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Open any artist profile and click Follow to pin them here
-                      and get Release Radar alerts.
+                      Your most listened artists and followed artists will
+                      appear here automatically.
                     </p>
                   </div>
                 );
               }
               return visibleArtists.map((a) => {
                 const active =
-                  activeView === "artist" && activeArtistId === a.artistId;
+                  activeView === "artist" &&
+                  ((a.artistId && activeArtistId === a.artistId) ||
+                    false);
                 return (
                   <button
-                    key={a.artistId}
+                    key={a.artistId || a.name}
                     onClick={() =>
-                      void openArtist({ id: a.artistId, name: a.name })
+                      void openArtist({ id: a.artistId || null, name: a.name })
                     }
                     className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                       active
@@ -283,7 +318,9 @@ export function Sidebar() {
                       >
                         {a.name}
                       </div>
-                      <div className="text-xs text-zinc-400 mt-0.5">Artist</div>
+                      <div className="text-xs text-zinc-400 mt-0.5">
+                        Artist · {a.subtitle}
+                      </div>
                     </div>
                   </button>
                 );
