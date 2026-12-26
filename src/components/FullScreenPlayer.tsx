@@ -40,6 +40,7 @@ export function FullScreenPlayer() {
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -108,10 +109,14 @@ export function FullScreenPlayer() {
       : -1;
 
   useEffect(() => {
-    if (open && activeLineRef.current) {
-      activeLineRef.current.scrollIntoView({
+    const box = lyricsBoxRef.current;
+    const line = activeLineRef.current;
+    if (open && box && line) {
+      const targetTop =
+        line.offsetTop - box.clientHeight / 2 + line.clientHeight / 2;
+      box.scrollTo({
+        top: Math.max(0, targetTop),
         behavior: "smooth",
-        block: "center",
       });
     }
   }, [open, activeLyricIdx]);
@@ -288,7 +293,8 @@ export function FullScreenPlayer() {
 
         {/* Right: Giant Cinema Synced Lyrics */}
         <div
-          className="h-full max-h-[76vh] overflow-y-auto no-scrollbar px-4 sm:px-8 py-6"
+          ref={lyricsBoxRef}
+          className="relative h-full max-h-[76vh] overflow-y-auto no-scrollbar px-4 sm:px-8 py-6"
           style={{
             maskImage:
               "linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%)",

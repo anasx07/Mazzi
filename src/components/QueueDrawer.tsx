@@ -56,6 +56,7 @@ export function QueueDrawer() {
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [playbackSec, setPlaybackSec] = useState(0);
+  const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -122,10 +123,14 @@ export function QueueDrawer() {
       : -1;
 
   useEffect(() => {
-    if (tab === "lyrics" && activeLineRef.current) {
-      activeLineRef.current.scrollIntoView({
+    const box = lyricsBoxRef.current;
+    const line = activeLineRef.current;
+    if (tab === "lyrics" && box && line) {
+      const targetTop =
+        line.offsetTop - box.clientHeight / 2 + line.clientHeight / 2;
+      box.scrollTo({
+        top: Math.max(0, targetTop),
         behavior: "smooth",
-        block: "center",
       });
     }
   }, [tab, activeLyricIdx]);
@@ -453,7 +458,8 @@ export function QueueDrawer() {
         </div>
       ) : tab === "lyrics" ? (
         <div
-          className="flex-1 overflow-y-auto px-5 py-4"
+          ref={lyricsBoxRef}
+          className="relative flex-1 overflow-y-auto px-5 py-4"
           style={{
             maskImage:
               "linear-gradient(to bottom, transparent 0%, black 7%, black 90%, transparent 100%)",
