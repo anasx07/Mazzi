@@ -102,6 +102,8 @@ export function SettingsView() {
   const [downloadDir, setDownloadDir] = useState(config.downloadDir || "");
   const [serverUrl, setServerUrl] = useState(config.serverUrl || "");
   const [serverApiKey, setServerApiKey] = useState(config.serverApiKey || "");
+  const [inviteInput, setInviteInput] = useState("");
+  const [applyingInvite, setApplyingInvite] = useState(false);
   const [autoUploadToServer, setAutoUploadToServer] = useState(
     Boolean(config.autoUploadToServer)
   );
@@ -206,6 +208,57 @@ export function SettingsView() {
     const ok = await testServerConnection(serverUrl.trim(), serverApiKey.trim());
     setTestingServer(false);
     showToast(ok ? "Connected to Mazzi Server!" : "Server connection failed");
+  };
+
+  const handleApplyInvite = async () => {
+    const raw = inviteInput.trim();
+    if (!raw.startsWith("mazzi:")) {
+      showToast("Invite code must start with mazzi:");
+      return;
+    }
+    setApplyingInvite(true);
+    try {
+      const b64 = raw.slice(6).replace(/-/g, "+").replace(/_/g, "/");
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      const decoded = decodeURIComponent(escape(atob(padded)));
+      const parsed = JSON.parse(decoded) as { u?: string; t?: string; n?: string };
+      const url = (parsed.u || "").trim().replace(/\/+$/, "");
+      const token = (parsed.t || "").trim();
+      if (!url || !token) {
+        showToast("Invalid invite code");
+        return;
+      }
+      setServerUrl(url);
+      setServerApiKey(token);
+      setInviteInput("");
+      const next = {
+        ...config,
+        clientId: clientId.trim(),
+        clientSecret: clientSecret.trim(),
+        metadataSource,
+        downloadDir: downloadDir.trim(),
+        serverUrl: url,
+        serverApiKey: token,
+        autoUploadToServer,
+        deleteLocalAfterUpload,
+      };
+      await saveConfig(next, "");
+      const ok = await testServerConnection(url, token);
+      if (ok) {
+        await syncLibraryWithServer();
+        showToast(
+          parsed.n
+            ? `Connected as "${parsed.n}" & synced!`
+            : "Invite applied & synced!"
+        );
+      } else {
+        showToast("Invite saved, but connection failed");
+      }
+    } catch {
+      showToast("Could not decode invite code");
+    } finally {
+      setApplyingInvite(false);
+    }
   };
 
   const handleSyncServer = async () => {
@@ -473,6 +526,34 @@ export function SettingsView() {
           </div>
 
           <div className="space-y-3">
+            {/* 1-Click Invite Code */}
+            <div className="rounded-xl bg-[#202020] p-3.5 space-y-2">
+              <label className="block text-xs font-semibold text-white">
+                Quick Connect with Invite Code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={inviteInput}
+                  onChange={(e) => setInviteInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void handleApplyInvite();
+                  }}
+                  placeholder="Paste mazzi:... invite code"
+                  className="flex-1 min-w-0 bg-[#181818] rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#1DB954]"
+                />
+                <button
+                  onClick={() => void handleApplyInvite()}
+                  disabled={applyingInvite || !inviteInput.trim()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0 transition-colors"
+                >
+                  {applyingInvite && (
+                    <Loader2 size={13} className="animate-spin" />
+                  )}
+                  Connect
+                </button>
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                 Server URL
