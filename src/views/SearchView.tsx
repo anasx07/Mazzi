@@ -6,11 +6,14 @@ import {
   Loader2,
   Play,
 } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { useState, type MouseEvent } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
+import type { PlaylistMetadata } from "../types/music";
 import { formatDurationMs } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
 
@@ -30,7 +33,23 @@ export function SearchView() {
     downloadTrack,
     serverTracks,
     currentTrack,
+    showToast,
   } = useMazziStore();
+  const [playingCardId, setPlayingCardId] = useState<string | null>(null);
+
+  const resolveCardInput = (
+    url: string | null,
+    fallbackId: string,
+    kind: string
+  ) => {
+    if (fallbackId.startsWith("dz_")) {
+      return `deezer:${kind}:${fallbackId}`;
+    }
+    if (fallbackId.startsWith("it_")) {
+      return `itunes:${kind}:${fallbackId}`;
+    }
+    return url ?? `deezer:${kind}:${fallbackId}`;
+  };
 
   const handleImportCard = async (
     url: string | null,
@@ -38,12 +57,31 @@ export function SearchView() {
     kind: string
   ) => {
     setActiveView("import");
-    if (fallbackId.startsWith("dz_")) {
-      await fetchImportPreview(`deezer:${kind}:${fallbackId}`);
-    } else if (fallbackId.startsWith("it_")) {
-      await fetchImportPreview(`itunes:${kind}:${fallbackId}`);
-    } else {
-      await fetchImportPreview(url ?? `deezer:${kind}:${fallbackId}`);
+    await fetchImportPreview(resolveCardInput(url, fallbackId, kind));
+  };
+
+  const handlePlayCard = async (
+    e: MouseEvent,
+    url: string | null,
+    fallbackId: string,
+    kind: string
+  ) => {
+    e.stopPropagation();
+    if (playingCardId) return;
+    setPlayingCardId(fallbackId);
+    try {
+      const meta = await invoke<PlaylistMetadata>("spotify_import_from_url", {
+        input: resolveCardInput(url, fallbackId, kind),
+      });
+      if (meta.tracks?.length > 0) {
+        playTrack(meta.tracks[0], meta.tracks);
+      } else {
+        showToast(`No tracks found in this ${kind}`);
+      }
+    } catch (err) {
+      showToast(`Could not play ${kind}: ${String(err)}`);
+    } finally {
+      setPlayingCardId(null);
     }
   };
 
@@ -312,35 +350,67 @@ export function SearchView() {
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-tight">Albums</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {searchResults.albums.map((album) => (
-              <button
-                key={album.id}
-                onClick={() =>
-                  void handleImportCard(album.spotifyUrl, album.id, "album")
-                }
-                className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
-              >
-                <div className="relative">
-                  <CoverImage
-                    remoteUrl={album.coverUrl}
-                    alt={album.name}
-                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
-                    iconSize={28}
-                  />
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                    <Play size={16} className="fill-black ml-0.5" />
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-white truncate">
-                    {album.name}
+            {searchResults.albums.map((album) => {
+              const isLoading = playingCardId === album.id;
+              return (
+                <div
+                  key={album.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    void handleImportCard(album.spotifyUrl, album.id, "album")
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      void handleImportCard(album.spotifyUrl, album.id, "album");
+                    }
+                  }}
+                  className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                >
+                  <div className="relative">
+                    <CoverImage
+                      remoteUrl={album.coverUrl}
+                      alt={album.name}
+                      className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                      iconSize={28}
+                    />
+                    <button
+                      type="button"
+                      title={`Play ${album.name}`}
+                      disabled={isLoading}
+                      onClick={(e) =>
+                        void handlePlayCard(
+                          e,
+                          album.spotifyUrl,
+                          album.id,
+                          "album"
+                        )
+                      }
+                      className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                        isLoading
+                          ? "opacity-100 translate-y-0"
+                          : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                      }`}
+                    >
+                      {isLoading ? (
+                        <Loader2 size={16} className="animate-spin text-black" />
+                      ) : (
+                        <Play size={16} className="fill-black ml-0.5" />
+                      )}
+                    </button>
                   </div>
-                  <div className="text-xs text-zinc-400 truncate mt-0.5">
-                    {album.artist}
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-white truncate">
+                      {album.name}
+                    </div>
+                    <div className="text-xs text-zinc-400 truncate mt-0.5">
+                      {album.artist}
+                    </div>
                   </div>
                 </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -350,35 +420,67 @@ export function SearchView() {
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-tight">Playlists</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {searchResults.playlists.map((pl) => (
-              <button
-                key={pl.id}
-                onClick={() =>
-                  void handleImportCard(pl.spotifyUrl, pl.id, "playlist")
-                }
-                className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
-              >
-                <div className="relative">
-                  <CoverImage
-                    remoteUrl={pl.coverUrl}
-                    alt={pl.name}
-                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
-                    iconSize={28}
-                  />
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                    <Play size={16} className="fill-black ml-0.5" />
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-white truncate">
-                    {pl.name}
+            {searchResults.playlists.map((pl) => {
+              const isLoading = playingCardId === pl.id;
+              return (
+                <div
+                  key={pl.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    void handleImportCard(pl.spotifyUrl, pl.id, "playlist")
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      void handleImportCard(pl.spotifyUrl, pl.id, "playlist");
+                    }
+                  }}
+                  className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                >
+                  <div className="relative">
+                    <CoverImage
+                      remoteUrl={pl.coverUrl}
+                      alt={pl.name}
+                      className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                      iconSize={28}
+                    />
+                    <button
+                      type="button"
+                      title={`Play ${pl.name}`}
+                      disabled={isLoading}
+                      onClick={(e) =>
+                        void handlePlayCard(
+                          e,
+                          pl.spotifyUrl,
+                          pl.id,
+                          "playlist"
+                        )
+                      }
+                      className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                        isLoading
+                          ? "opacity-100 translate-y-0"
+                          : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                      }`}
+                    >
+                      {isLoading ? (
+                        <Loader2 size={16} className="animate-spin text-black" />
+                      ) : (
+                        <Play size={16} className="fill-black ml-0.5" />
+                      )}
+                    </button>
                   </div>
-                  <div className="text-xs text-zinc-400 truncate mt-0.5">
-                    {pl.owner} · {pl.totalTracks} songs
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-white truncate">
+                      {pl.name}
+                    </div>
+                    <div className="text-xs text-zinc-400 truncate mt-0.5">
+                      {pl.owner} · {pl.totalTracks} songs
+                    </div>
                   </div>
                 </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
