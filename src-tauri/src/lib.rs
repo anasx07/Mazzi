@@ -530,6 +530,25 @@ async fn server_remove_collab_track(
 }
 
 #[tauri::command]
+async fn server_get_notifications(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::get_notifications(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn server_mark_notifications_read(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    id: Option<i64>,
+) -> Result<(), String> {
+    let cfg = storage::load_config(&app)?;
+    server::mark_notifications_read(&state.http, &cfg, id).await
+}
+
+#[tauri::command]
 async fn delete_local_file(path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
     if p.exists() {
@@ -608,6 +627,8 @@ pub fn run() {
             server_invite_collab_member,
             server_add_collab_track,
             server_remove_collab_track,
+            server_get_notifications,
+            server_mark_notifications_read,
             delete_local_file,
             get_device_id,
             verify_local_paths,

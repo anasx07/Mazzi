@@ -827,6 +827,50 @@ pub async fn remove_collab_track(
         .map_err(|e| format!("Invalid collab JSON: {e}"))
 }
 
+pub async fn get_notifications(
+    http: &Client,
+    cfg: &SpotifyConfig,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/me/notifications")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch notifications: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch notifications").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid notifications JSON: {e}"))
+}
+
+pub async fn mark_notifications_read(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    id: Option<i64>,
+) -> Result<(), String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let body = match id {
+        Some(n) => serde_json::json!({ "id": n }),
+        None => serde_json::json!({}),
+    };
+    let resp = with_auth(
+        http.post(format!("{base}/api/me/notifications/read")),
+        &cfg.server_api_key,
+    )
+    .json(&body)
+    .send()
+    .await
+    .map_err(|e| format!("Failed to mark notifications read: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to update notifications").await);
+    }
+    Ok(())
+}
+
 pub async fn download_track_from_server(
     app: &tauri::AppHandle,
     http: &Client,

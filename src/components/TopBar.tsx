@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
+import { NotificationBell } from "./NotificationBell";
 
 export function TopBar() {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -253,6 +254,8 @@ export function TopBar() {
             </span>
           </button>
         )}
+
+        <NotificationBell />
 
         <button
           onClick={toggleDownloadManager}
