@@ -78,6 +78,8 @@ export function SettingsView() {
     checkDownloaderStatus,
     serverHealth,
     serverConnected,
+    prefetchCount,
+    setPrefetchCount,
     serverError,
     isSyncingServer,
     testServerConnection,
@@ -444,6 +446,63 @@ export function SettingsView() {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* Playback: Configurable Pre-fetch / Prepare Next */}
+      {showSection("general") && (
+        <section className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                <Sparkles size={20} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  Pre-fetch Next Tracks
+                </h2>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Sequentially prepare upcoming songs in the background after 5s of playback for instant 0ms skipping.
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#211D18] ring-1 ring-white/[0.06] shrink-0">
+              {(
+                [
+                  { value: 0, label: "Off" },
+                  { value: 1, label: "1" },
+                  { value: 2, label: "2" },
+                  { value: 3, label: "3" },
+                ] as const
+              ).map((opt) => {
+                const active = prefetchCount === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setPrefetchCount(opt.value)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-accent text-black shadow-sm"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <p className="text-[11px] text-zinc-500">
+            {prefetchCount === 0
+              ? "Data saver mode — zero background downloads."
+              : prefetchCount === 1
+              ? "Balanced — prepares the next 1 track in queue."
+              : prefetchCount === 2
+              ? "Default — prepares the next 2 tracks sequentially (great for albums & shuffle)."
+              : "Aggressive — prepares the next 3 tracks sequentially for ultra-fast skipping."}
+          </p>
         </section>
       )}
 

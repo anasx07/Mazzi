@@ -63,6 +63,7 @@ export function QueueDrawer() {
     downloads,
     library,
     serverTracks,
+    preparingStreamId,
     config,
     showToast,
   } = useMazziStore();
@@ -611,34 +612,63 @@ export function QueueDrawer() {
                     </button>
                   </div>
                   <div className="space-y-1">
-                    {upNext.slice(0, 3).map((nextTrack, idx) => (
-                      <button
-                        key={`${nextTrack.id}-${idx}`}
-                        onClick={() => playTrack(nextTrack, queue)}
-                        className="w-full flex items-center gap-2.5 p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
-                      >
-                        <CoverImage
-                          localPath={nextTrack.localCoverPath}
-                          remoteUrl={nextTrack.coverUrl}
-                          alt={nextTrack.title}
-                          className="w-9 h-9 rounded shrink-0"
-                          iconSize={14}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-white truncate">
-                            {nextTrack.title}
+                    {upNext.slice(0, 3).map((nextTrack, idx) => {
+                      const nextIsLocal = Boolean(nextTrack.localAudioPath);
+                      const nextOnVps =
+                        !nextIsLocal && Boolean(serverTracks[nextTrack.id]);
+                      const nextPreparing =
+                        preparingStreamId === nextTrack.id;
+                      return (
+                        <button
+                          key={`${nextTrack.id}-${idx}`}
+                          onClick={() => playTrack(nextTrack, queue)}
+                          className="w-full flex items-center gap-2.5 p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
+                        >
+                          <CoverImage
+                            localPath={nextTrack.localCoverPath}
+                            remoteUrl={nextTrack.coverUrl}
+                            alt={nextTrack.title}
+                            className="w-9 h-9 rounded shrink-0"
+                            iconSize={14}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-white truncate">
+                              {nextTrack.title}
+                            </div>
+                            <div className="text-[11px] text-zinc-400 truncate">
+                              {nextTrack.artist}
+                            </div>
                           </div>
-                          <div className="text-[11px] text-zinc-400 truncate">
-                            {nextTrack.artist}
-                          </div>
-                        </div>
-                        {nextTrack.durationMs > 0 && (
-                          <span className="text-[10px] text-zinc-500 tabular-nums shrink-0 pr-1">
-                            {formatDurationMs(nextTrack.durationMs)}
-                          </span>
-                        )}
-                      </button>
-                    ))}
+                          {nextPreparing ? (
+                            <span title="Preparing next track...">
+                              <Loader2
+                                size={12}
+                                className="animate-spin text-accent shrink-0"
+                              />
+                            </span>
+                          ) : nextIsLocal ? (
+                            <span title="Ready offline">
+                              <HardDrive
+                                size={11}
+                                className="text-accent shrink-0"
+                              />
+                            </span>
+                          ) : nextOnVps ? (
+                            <span title="Ready on Mazzi Server">
+                              <Cloud
+                                size={11}
+                                className="text-sky-400 shrink-0"
+                              />
+                            </span>
+                          ) : null}
+                          {nextTrack.durationMs > 0 && (
+                            <span className="text-[10px] text-zinc-500 tabular-nums shrink-0 pr-1">
+                              {formatDurationMs(nextTrack.durationMs)}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
