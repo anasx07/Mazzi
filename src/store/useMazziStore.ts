@@ -23,6 +23,15 @@ import type {
   TrackMetadata,
 } from "../types/music";
 
+function shuffleFisherYates<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 interface MazziStore {
   // Navigation
   activeView: ActiveView;
@@ -166,6 +175,7 @@ interface MazziStore {
   // Player
   currentTrack: TrackMetadata | null;
   queue: TrackMetadata[];
+  originalQueue: TrackMetadata[];
   queueOpen: boolean;
   isPlaying: boolean;
   shuffle: boolean;
@@ -1706,6 +1716,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
   currentTrack: initialPlayer.lastTrack,
   queue: initialPlayer.lastTrack ? [initialPlayer.lastTrack] : [],
+  originalQueue: [],
   queueOpen: false,
   isPlaying: false,
   shuffle: initialPlayer.shuffle,
@@ -1770,9 +1781,28 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     );
     const hasServer = Boolean(get().config.serverUrl?.trim());
 
+    const state = get();
+    const isSameQueueRef = !queue || queue === state.queue;
+    let nextQueue = state.queue;
+    let nextOriginalQueue = state.originalQueue;
+
+    if (!isSameQueueRef && queue) {
+      if (state.shuffle && queue.length > 1) {
+        nextOriginalQueue = queue;
+        nextQueue = [
+          track,
+          ...shuffleFisherYates(queue.filter((t) => t.id !== track.id)),
+        ];
+      } else {
+        nextOriginalQueue = [];
+        nextQueue = queue;
+      }
+    }
+
     set({
       currentTrack: track,
-      queue: queue ?? get().queue,
+      queue: nextQueue,
+      originalQueue: nextOriginalQueue,
       isPlaying: hasLocal || onVps,
     });
     savePlayerState({
@@ -1814,15 +1844,49 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   toggleShuffle: () => {
-    const shuffle = !get().shuffle;
-    set({ shuffle });
-    savePlayerState({
-      volume: get().volume,
+    const state = get();
+    const shuffle = !state.shuffle;
+    let nextQueue = state.queue;
+    let nextOriginalQueue = state.originalQueue;
+
+    if (shuffle) {
+      // Turning Shuffle ON: back up original order, keep currentTrack first, Fisher-Yates shuffle the rest
+      if (state.queue.length > 1) {
+        nextOriginalQueue = state.queue;
+        if (state.currentTrack) {
+          const rest = state.queue.filter(
+            (t) => t.id !== state.currentTrack?.id
+          );
+          nextQueue = [state.currentTrack, ...shuffleFisherYates(rest)];
+        } else {
+          nextQueue = shuffleFisherYates(state.queue);
+        }
+      }
+    } else {
+      // Turning Shuffle OFF: restore original order without interrupting the playing track
+      if (state.originalQueue.length > 0) {
+        nextQueue = state.originalQueue;
+      }
+      nextOriginalQueue = [];
+    }
+
+    set({
       shuffle,
-      repeat: get().repeat,
-      autoplayEnabled: get().autoplayEnabled,
-      lastTrack: get().currentTrack,
+      queue: nextQueue,
+      originalQueue: nextOriginalQueue,
     });
+    savePlayerState({
+      volume: state.volume,
+      shuffle,
+      repeat: state.repeat,
+      autoplayEnabled: state.autoplayEnabled,
+      lastTrack: state.currentTrack,
+    });
+    if (state.queue.length > 1) {
+      state.showToast(
+        shuffle ? "Shuffle on — queue shuffled" : "Shuffle off — original order restored"
+      );
+    }
   },
 
   cycleRepeat: () => {
@@ -1855,7 +1919,6 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     const {
       queue,
       currentTrack,
-      shuffle,
       repeat,
       serverTracks,
       config,
@@ -1880,15 +1943,6 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         void get().prepareTrackForVpsStream(currentTrack);
       }
     };
-
-    if (shuffle && list.length > 1) {
-      let nextIdx = Math.floor(Math.random() * list.length);
-      if (nextIdx === idx) {
-        nextIdx = (idx + 1) % list.length;
-      }
-      get().playTrack(list[nextIdx], queue);
-      return;
-    }
 
     if (idx !== -1 && idx < list.length - 1) {
       get().playTrack(list[idx + 1], queue);
