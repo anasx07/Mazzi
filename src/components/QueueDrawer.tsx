@@ -48,6 +48,7 @@ export function QueueDrawer() {
     downloadTrack,
     library,
     serverTracks,
+    preparingStreamId,
     config,
   } = useMazziStore();
 
@@ -156,6 +157,9 @@ export function QueueDrawer() {
     : false;
   const serverTrack = currentTrack ? serverTracks[currentTrack.id] : undefined;
   const isLocal = Boolean(currentTrack?.localAudioPath);
+  const isLoadingStream = Boolean(
+    currentTrack && preparingStreamId === currentTrack.id
+  );
 
   return (
     <aside
@@ -352,7 +356,9 @@ export function QueueDrawer() {
                   title="Play / Pause"
                   className="w-11 h-11 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all cursor-pointer"
                 >
-                  {isPlaying ? (
+                  {isLoadingStream ? (
+                    <Loader2 size={18} className="animate-spin text-black" />
+                  ) : isPlaying ? (
                     <Pause size={18} className="fill-black" />
                   ) : (
                     <Play size={18} className="fill-black ml-0.5" />
