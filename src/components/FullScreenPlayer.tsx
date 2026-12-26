@@ -130,30 +130,37 @@ export function FullScreenPlayer() {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col overflow-hidden text-white select-none"
-      style={{
-        background: `radial-gradient(circle at 22% 35%, rgba(${ambientRgb}, 0.55) 0%, rgba(${ambientRgb}, 0.22) 45%, #09090b 100%)`,
-      }}
+      className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-[#09090b] text-white select-none"
     >
+      {/* Solid Opaque Base + Dominant Color Glow */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `radial-gradient(circle at 24% 40%, rgba(${ambientRgb}, 0.52) 0%, rgba(${ambientRgb}, 0.18) 50%, #09090b 100%)`,
+        }}
+      />
       {/* Blurred Ambient Artwork Backdrop */}
       {coverUrl && (
         <div
-          className="pointer-events-none absolute inset-0 opacity-25 blur-3xl scale-110 bg-cover bg-center"
+          className="pointer-events-none absolute inset-0 opacity-20 blur-3xl scale-110 bg-cover bg-center"
           style={{ backgroundImage: `url(${coverUrl})` }}
         />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-black/45 to-black/80" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-black/35 to-black/75" />
 
       {/* Top Bar */}
-      <div className="relative z-10 flex items-center justify-between px-8 pt-6 pb-2">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/60">
+      <div
+        data-tauri-drag-region
+        className="relative z-10 h-16 shrink-0 flex items-center justify-between px-8"
+      >
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/65 pointer-events-none">
           <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse" />
           <span>Now Playing · Full Screen</span>
         </div>
         <button
           onClick={() => setOpen(false)}
           title="Exit Full Screen (Esc)"
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 ring-1 ring-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
         >
           <Minimize2 size={14} />
           <span>Exit</span>
@@ -281,7 +288,7 @@ export function FullScreenPlayer() {
 
         {/* Right: Giant Cinema Synced Lyrics */}
         <div
-          className="h-full max-h-[76vh] overflow-y-auto px-4 sm:px-8 py-6"
+          className="h-full max-h-[76vh] overflow-y-auto no-scrollbar px-4 sm:px-8 py-6"
           style={{
             maskImage:
               "linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%)",
