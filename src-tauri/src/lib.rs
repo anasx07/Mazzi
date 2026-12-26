@@ -391,9 +391,22 @@ async fn server_update_my_profile(
     display_name: Option<String>,
     bio: Option<String>,
     share_status: Option<bool>,
+    followers_visibility: Option<String>,
+    following_visibility: Option<String>,
+    artists_visibility: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let cfg = storage::load_config(&app)?;
-    server::update_my_profile(&state.http, &cfg, display_name, bio, share_status).await
+    server::update_my_profile(
+        &state.http,
+        &cfg,
+        display_name,
+        bio,
+        share_status,
+        followers_visibility,
+        following_visibility,
+        artists_visibility,
+    )
+    .await
 }
 
 #[tauri::command]

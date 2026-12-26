@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Check,
   Globe,
+  Lock,
   Play,
   Plus,
   Radio,
@@ -10,6 +11,7 @@ import {
   Upload,
   UserCheck,
   UserPlus,
+  Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CoverImage } from "../components/CoverImage";
@@ -36,12 +38,15 @@ export function UserProfileView() {
     config,
     library,
     setActiveView,
+    openUserProfile,
+    openArtist,
     playTrack,
     saveImportedPlaylist,
     showToast,
   } = useMazziStore();
 
   const [profile, setProfile] = useState<UserProfileDetail | null>(null);
+  const [tab, setTab] = useState<"overview" | "followers" | "following" | "artists">("overview");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +67,7 @@ export function UserProfileView() {
   }, [activeUserId]);
 
   useEffect(() => {
+    setTab("overview");
     void loadProfile();
   }, [loadProfile]);
 
@@ -249,7 +255,175 @@ export function UserProfileView() {
         )}
       </div>
 
+      {/* Tabs: Overview | Followers | Following | Artists */}
+      <div className="flex items-center gap-2 border-b border-white/[0.06] pb-3">
+        {(
+          [
+            { id: "overview", label: "Overview" },
+            { id: "followers", label: `Followers (${profile.followersCount})` },
+            { id: "following", label: `Following (${profile.followingCount})` },
+            {
+              id: "artists",
+              label: `Artists${
+                profile.canViewArtists && profile.followedArtists
+                  ? ` (${profile.followedArtists.length})`
+                  : ""
+              }`,
+            },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+              tab === t.id
+                ? "bg-[#1DB954] text-black"
+                : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "followers" && (
+        <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-5">
+          {!profile.canViewFollowers ? (
+            <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
+              {profile.followersVisibility === "friends" ? (
+                <>
+                  <Users size={22} className="text-zinc-500" />
+                  <span>Followers list is visible to Mutual Friends only.</span>
+                </>
+              ) : (
+                <>
+                  <Lock size={22} className="text-zinc-500" />
+                  <span>Followers list is private.</span>
+                </>
+              )}
+            </div>
+          ) : !profile.followers?.length ? (
+            <div className="py-8 text-center text-sm text-zinc-500">
+              No followers yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {profile.followers.map((u) => {
+                const av = resolveAvatar(config.serverUrl, u.avatarUrl);
+                return (
+                  <button
+                    key={u.id}
+                    onClick={() => openUserProfile(u.id)}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-left cursor-pointer"
+                  >
+                    {av ? (
+                      <img src={av} alt={u.displayName} className="w-10 h-10 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-[#1DB954]/20 text-[#1DB954] font-bold flex items-center justify-center">
+                        {u.displayName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-sm font-bold text-white truncate">{u.displayName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === "following" && (
+        <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-5">
+          {!profile.canViewFollowing ? (
+            <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
+              {profile.followingVisibility === "friends" ? (
+                <>
+                  <Users size={22} className="text-zinc-500" />
+                  <span>Following list is visible to Mutual Friends only.</span>
+                </>
+              ) : (
+                <>
+                  <Lock size={22} className="text-zinc-500" />
+                  <span>Following list is private.</span>
+                </>
+              )}
+            </div>
+          ) : !profile.following?.length ? (
+            <div className="py-8 text-center text-sm text-zinc-500">
+              Not following anyone yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {profile.following.map((u) => {
+                const av = resolveAvatar(config.serverUrl, u.avatarUrl);
+                return (
+                  <button
+                    key={u.id}
+                    onClick={() => openUserProfile(u.id)}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-left cursor-pointer"
+                  >
+                    {av ? (
+                      <img src={av} alt={u.displayName} className="w-10 h-10 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-[#1DB954]/20 text-[#1DB954] font-bold flex items-center justify-center">
+                        {u.displayName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-sm font-bold text-white truncate">{u.displayName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === "artists" && (
+        <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-5">
+          {!profile.canViewArtists ? (
+            <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
+              {profile.artistsVisibility === "friends" ? (
+                <>
+                  <Users size={22} className="text-zinc-500" />
+                  <span>Followed artists are visible to Mutual Friends only.</span>
+                </>
+              ) : (
+                <>
+                  <Lock size={22} className="text-zinc-500" />
+                  <span>Followed artists list is private.</span>
+                </>
+              )}
+            </div>
+          ) : !profile.followedArtists?.length ? (
+            <div className="py-8 text-center text-sm text-zinc-500">
+              No followed artists yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              {profile.followedArtists.map((a) => (
+                <button
+                  key={a.artistId}
+                  onClick={() => void openArtist({ id: a.artistId, name: a.name })}
+                  className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] flex flex-col items-center gap-2 cursor-pointer"
+                >
+                  <CoverImage
+                    remoteUrl={a.pictureUrl ?? null}
+                    localPath={null}
+                    alt={a.name}
+                    className="w-20 h-20 rounded-full object-cover"
+                  />
+                  <span className="text-xs font-bold text-white truncate w-full text-center">
+                    {a.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Public Playlists */}
+      {tab === "overview" && (
       <section className="space-y-3">
         <h2 className="text-base font-extrabold text-white">
           Public Playlists ({profile.publicPlaylists.length})
@@ -308,8 +482,10 @@ export function UserProfileView() {
           </div>
         )}
       </section>
+      )}
 
       {/* Recently Added Uploads */}
+      {tab === "overview" && (
       <section className="space-y-3">
         <h2 className="text-base font-extrabold text-white">
           Recently Added to Mazzi ({profile.recentUploads.length})
@@ -351,6 +527,7 @@ export function UserProfileView() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
