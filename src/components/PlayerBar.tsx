@@ -400,7 +400,7 @@ export function PlayerBar() {
   const volPercent = muted ? 0 : Math.round(volume * 100);
 
   return (
-    <footer className="h-[84px] shrink-0 bg-black px-4 flex items-center justify-between gap-4">
+    <footer className="h-[84px] shrink-0 bg-[#0A0908] px-4 flex items-center justify-between gap-4">
       <audio
         ref={audioRef}
         onTimeUpdate={(e) => {

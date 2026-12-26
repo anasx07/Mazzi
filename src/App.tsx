@@ -188,7 +188,7 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-black text-white overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#0A0908] text-white overflow-hidden">
       <UpdateBanner />
       <DownloadManager />
       <EngineSetupDialog />

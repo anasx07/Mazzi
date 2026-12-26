@@ -495,7 +495,7 @@ export function HomeView() {
           onClick={() => setActiveView("liked")}
           className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
         >
-          <div className="w-14 h-14 bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shrink-0">
+          <div className="w-14 h-14 bg-gradient-to-br from-[#F59E0B] via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0">
             <Heart size={20} className="text-white fill-white" />
           </div>
           <span className="text-sm font-bold text-white truncate flex-1">

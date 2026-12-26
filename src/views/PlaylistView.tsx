@@ -427,7 +427,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       {/* Editorial Hero Header */}
       <div className="px-6 pt-4 pb-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
         {mode === "liked" ? (
-          <div className="w-48 h-48 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shadow-2xl shadow-black/60 shrink-0">
+          <div className="w-48 h-48 rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#EA580C] to-[#BE123C] flex items-center justify-center shadow-2xl shadow-black/60 shrink-0">
             <Heart size={72} className="text-white fill-white" />
           </div>
         ) : (

@@ -215,7 +215,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
             onChange={(e) => setNewName(e.target.value)}
             placeholder="New collab playlist..."
             maxLength={64}
-            className="bg-[#202020] rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+            className="bg-[#211D18] rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
           />
           <button
             type="button"

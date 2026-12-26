@@ -159,7 +159,7 @@ export function TopBar() {
         if ((e.target as HTMLElement).closest("button, input, form")) return;
         void getCurrentWindow().toggleMaximize();
       }}
-      className="h-12 shrink-0 pl-3 pr-1 flex items-center justify-between gap-4 bg-black select-none"
+      className="h-12 shrink-0 pl-3 pr-1 flex items-center justify-between gap-4 bg-[#0A0908] select-none"
     >
       {/* Left: Navigation History */}
       <div className="flex items-center gap-2 shrink-0">
@@ -167,7 +167,7 @@ export function TopBar() {
           onClick={goBack}
           disabled={!canBack}
           title="Go back"
-          className="w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-full bg-[#1B1815]/80 text-white flex items-center justify-center hover:bg-[#26221D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <ChevronLeft size={18} />
         </button>
@@ -175,7 +175,7 @@ export function TopBar() {
           onClick={goForward}
           disabled={!canForward}
           title="Go forward"
-          className="w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-full bg-[#1B1815]/80 text-white flex items-center justify-center hover:bg-[#26221D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <ChevronRight size={18} />
         </button>
@@ -201,7 +201,7 @@ export function TopBar() {
               }
             }}
             placeholder="What do you want to play?"
-            className="w-full bg-[#202020] hover:bg-[#272727] focus:bg-[#272727] rounded-full pl-10 pr-16 py-2 text-sm text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/25 transition-all"
+            className="w-full bg-[#211D18] hover:bg-[#2A251E] focus:bg-[#2A251E] rounded-full pl-10 pr-16 py-2 text-sm text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-[#F59E0B]/40 transition-all"
           />
           {searchQuery ? (
             <button
@@ -298,7 +298,7 @@ export function TopBar() {
           className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             downloadManagerOpen
               ? "bg-white text-black"
-              : "bg-black/60 text-zinc-300 hover:text-white hover:bg-white/10"
+              : "bg-[#1B1815]/80 text-zinc-300 hover:text-white hover:bg-[#26221D]"
           }`}
         >
           <Download size={15} />
@@ -319,7 +319,7 @@ export function TopBar() {
           className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             activeView === "import"
               ? "bg-white text-black"
-              : "bg-black/60 text-zinc-300 hover:text-white hover:bg-white/10"
+              : "bg-[#1B1815]/80 text-zinc-300 hover:text-white hover:bg-[#26221D]"
           }`}
         >
           <Link2 size={15} />
@@ -331,7 +331,7 @@ export function TopBar() {
           className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             activeView === "settings"
               ? "bg-white text-black"
-              : "bg-black/60 text-zinc-300 hover:text-white hover:bg-white/10"
+              : "bg-[#1B1815]/80 text-zinc-300 hover:text-white hover:bg-[#26221D]"
           }`}
         >
           <Settings size={15} />

@@ -229,7 +229,7 @@ export function Sidebar() {
               value={libFilter}
               onChange={(e) => setLibFilter(e.target.value)}
               placeholder={`Filter ${libTab}...`}
-              className="w-full bg-[#202020] rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+              className="w-full bg-[#211D18] rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
             />
             {libFilter && (
               <button
@@ -253,7 +253,7 @@ export function Sidebar() {
                 if (e.key === "Escape") setCreating(false);
               }}
               placeholder="Playlist name..."
-              className="flex-1 bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+              className="flex-1 bg-[#211D18] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
             />
             <button
               onClick={() => void handleCreate()}
@@ -339,7 +339,7 @@ export function Sidebar() {
                       : "text-zinc-300 hover:bg-white/[0.05]"
                   }`}
                 >
-                  <div className="w-11 h-11 rounded-md bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shrink-0 shadow-md">
+                  <div className="w-11 h-11 rounded-md bg-gradient-to-br from-[#F59E0B] via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0 shadow-md">
                     <Heart size={18} className="text-white fill-white" />
                   </div>
                   <div className="min-w-0">
