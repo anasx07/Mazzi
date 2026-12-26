@@ -9,6 +9,7 @@ import {
   Loader2,
   Play,
   Plus,
+  Radio,
   RefreshCw,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -114,6 +115,74 @@ export function HomeView() {
   } = useMazziStore();
 
   const [community, setCommunity] = useState<CommunityFeedResponse | null>(null);
+  const [radioSeeds, setRadioSeeds] = useState<
+    { artistId?: string; name: string; pictureUrl?: string }[]
+  >([]);
+  const [startingRadio, setStartingRadio] = useState<string | null>(null);
+
+  const loadRadioSeeds = useCallback(async () => {
+    if (!config.serverUrl?.trim()) {
+      setRadioSeeds([]);
+      return;
+    }
+    const [statsRes, followRes] = await Promise.all([
+      invoke<{
+        topArtists?: { name: string; artistId?: string; coverUrl?: string }[];
+      }>("server_fetch_my_stats", { range: "all" }).catch(() => null),
+      invoke<{
+        artists?: { artistId: string; name: string; pictureUrl?: string }[];
+      }>("server_list_followed_artists").catch(() => null),
+    ]);
+    const seen = new Set<string>();
+    const merged: { artistId?: string; name: string; pictureUrl?: string }[] =
+      [];
+    for (const a of statsRes?.topArtists || []) {
+      const k = a.name.trim().toLowerCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      merged.push({
+        artistId: a.artistId,
+        name: a.name,
+        pictureUrl: a.coverUrl,
+      });
+    }
+    for (const f of followRes?.artists || []) {
+      const k = f.name.trim().toLowerCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      merged.push({
+        artistId: f.artistId,
+        name: f.name,
+        pictureUrl: f.pictureUrl,
+      });
+    }
+    setRadioSeeds(merged.slice(0, 8));
+  }, [config.serverUrl]);
+
+  const handleStartRadio = async (seed: {
+    artistId?: string;
+    name: string;
+  }) => {
+    setStartingRadio(seed.name);
+    try {
+      const tracks = await invoke<TrackMetadata[]>("server_fetch_radio", {
+        artistId: seed.artistId || null,
+        artistName: seed.name,
+        exclude: [],
+        limit: 20,
+      });
+      if (!tracks.length) {
+        showToast(`No radio tracks found for ${seed.name}`);
+        return;
+      }
+      playTrack(tracks[0], tracks);
+      showToast(`Playing ${seed.name} Radio`);
+    } catch (e) {
+      showToast(String(e));
+    } finally {
+      setStartingRadio(null);
+    }
+  };
 
   const loadCommunity = useCallback(async () => {
     if (!config.serverUrl?.trim()) {
@@ -132,7 +201,8 @@ export function HomeView() {
 
   useEffect(() => {
     void loadCommunity();
-  }, [loadCommunity]);
+    void loadRadioSeeds();
+  }, [loadCommunity, loadRadioSeeds]);
 
   const toMeta = (t: CommunityTrack): TrackMetadata => ({
     id: t.id,
@@ -331,6 +401,7 @@ export function HomeView() {
             void loadHomeFeed();
             void loadTasteFeeds();
             void loadCommunity();
+            void loadRadioSeeds();
           }}
           disabled={isLoadingHome}
           title="Refresh charts"
@@ -699,6 +770,64 @@ export function HomeView() {
           {recentTracks.slice(0, 12).map((t) =>
             renderTrackCard(t, recentTracks)
           )}
+        </CarouselSection>
+      )}
+
+      {/* Artist Radio Stations (Most Listened + Followed Fallback) */}
+      {radioSeeds.length > 0 && (
+        <CarouselSection
+          title="Radio Stations"
+          subtitle="Endless mixes inspired by your most listened & followed artists"
+        >
+          {radioSeeds.map((seed, idx) => {
+            const gradients = [
+              "from-amber-500/40 via-[#1B1815] to-[#141210]",
+              "from-orange-500/35 via-[#1B1815] to-[#141210]",
+              "from-yellow-500/30 via-[#1B1815] to-[#141210]",
+              "from-rose-500/30 via-[#1B1815] to-[#141210]",
+              "from-amber-600/35 via-[#1B1815] to-[#141210]",
+              "from-sky-500/30 via-[#1B1815] to-[#141210]",
+            ];
+            const busy = startingRadio === seed.name;
+            return (
+              <button
+                key={seed.artistId || seed.name}
+                onClick={() => void handleStartRadio(seed)}
+                disabled={busy}
+                className={`group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-gradient-to-br ${
+                  gradients[idx % gradients.length]
+                } ring-1 ring-white/[0.06] hover:ring-[#F59E0B]/40 transition-all flex flex-col gap-3 cursor-pointer disabled:opacity-70`}
+              >
+                <div className="relative flex items-center justify-center py-2">
+                  <span className="absolute top-0 left-0 inline-flex items-center gap-1 text-[9px] font-extrabold tracking-widest uppercase text-white/75">
+                    <Radio size={10} className="text-[#F59E0B]" /> Radio
+                  </span>
+                  <CoverImage
+                    remoteUrl={seed.pictureUrl ?? null}
+                    localPath={null}
+                    alt={seed.name}
+                    className="w-28 h-28 rounded-full shadow-2xl shadow-black/50 ring-2 ring-white/10"
+                    iconSize={32}
+                  />
+                  <span className="absolute bottom-1 right-1 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    {busy ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Play size={17} className="fill-black ml-0.5" />
+                    )}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-white truncate">
+                    {seed.name}
+                  </div>
+                  <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                    Mix · Non-stop radio
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </CarouselSection>
       )}
 
