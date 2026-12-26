@@ -15,9 +15,9 @@ import { useMazziStore } from "./store/useMazziStore";
 import { useUpdaterStore } from "./store/useUpdaterStore";
 import { ArtistView } from "./views/ArtistView";
 import { CollectionView } from "./views/CollectionView";
+import { CommunityView } from "./views/CommunityView";
 import { HomeView } from "./views/HomeView";
 import { ImportView } from "./views/ImportView";
-import { PeopleView } from "./views/PeopleView";
 import { PlaylistView } from "./views/PlaylistView";
 import { RadioView } from "./views/RadioView";
 import { SearchView } from "./views/SearchView";
@@ -181,7 +181,7 @@ export function App() {
       case "stats":
         return <StatsView />;
       case "people":
-        return <PeopleView />;
+        return <CommunityView />;
       case "profile":
         return <UserProfileView />;
       case "radio":
