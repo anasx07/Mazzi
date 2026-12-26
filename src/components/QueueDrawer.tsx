@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   Cloud,
   Download,
+  GripVertical,
   HardDrive,
   Heart,
   ListMusic,
@@ -61,6 +62,7 @@ export function QueueDrawer() {
     openArtist,
     openUserProfile,
     removeFromQueue,
+    reorderUpNext,
     toggleLikeTrack,
     downloadTrack,
     library,
@@ -79,6 +81,8 @@ export function QueueDrawer() {
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [playbackSec, setPlaybackSec] = useState(0);
+  const [queueDragIdx, setQueueDragIdx] = useState<number | null>(null);
+  const [queueDropIdx, setQueueDropIdx] = useState<number | null>(null);
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
@@ -782,11 +786,57 @@ export function QueueDrawer() {
                   const trackIsLocal = Boolean(track.localAudioPath);
                   const onVps =
                     !trackIsLocal && Boolean(serverTracks[track.id]);
+                  const isDragging = queueDragIdx === idx;
+                  const isDropBefore =
+                    queueDragIdx !== null &&
+                    queueDropIdx === idx &&
+                    idx < queueDragIdx;
+                  const isDropAfter =
+                    queueDragIdx !== null &&
+                    queueDropIdx === idx &&
+                    idx > queueDragIdx;
                   return (
                     <div
                       key={`${track.id}-${idx}`}
-                      className="group flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+                      draggable
+                      onDragStart={(e) => {
+                        setQueueDragIdx(idx);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", String(idx));
+                      }}
+                      onDragOver={(e) => {
+                        if (queueDragIdx === null) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (queueDropIdx !== idx) setQueueDropIdx(idx);
+                      }}
+                      onDragLeave={() => {
+                        if (queueDropIdx === idx) setQueueDropIdx(null);
+                      }}
+                      onDrop={(e) => {
+                        if (queueDragIdx === null) return;
+                        e.preventDefault();
+                        const from = queueDragIdx;
+                        setQueueDragIdx(null);
+                        setQueueDropIdx(null);
+                        if (from !== idx) {
+                          reorderUpNext(from, idx);
+                        }
+                      }}
+                      onDragEnd={() => {
+                        setQueueDragIdx(null);
+                        setQueueDropIdx(null);
+                      }}
+                      className={`group flex items-center gap-2 px-1.5 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors ${
+                        isDragging ? "opacity-40" : ""
+                      } ${isDropBefore ? "border-t-2 border-[#F59E0B]" : ""} ${
+                        isDropAfter ? "border-b-2 border-[#F59E0B]" : ""
+                      }`}
                     >
+                      <GripVertical
+                        size={12}
+                        className="text-zinc-600 opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing shrink-0 transition-opacity"
+                      />
                       <button
                         onClick={() => playTrack(track, queue)}
                         className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"

@@ -5,6 +5,7 @@ import {
   Download,
   FileJson,
   Globe,
+  GripVertical,
   HardDrive,
   Heart,
   Loader2,
@@ -52,6 +53,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     clearLocalAudioForTrack,
     removePlaylist,
     removeTrackFromPlaylist,
+    reorderPlaylistTracks,
     renamePlaylist,
     togglePlaylistVisibility,
     autoDownloadIds,
@@ -70,6 +72,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   const [renameDraft, setRenameDraft] = useState("");
   const [filterQuery, setFilterQuery] = useState("");
   const [sortBy, setSortBy] = useState<PlaylistSort>("custom");
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dropIdx, setDropIdx] = useState<number | null>(null);
 
   const sortOptions: { value: PlaylistSort; label: string }[] = [
     { value: "custom", label: "Custom order" },
@@ -190,19 +194,65 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     const isActivelyPlaying = isCurrent && isPlaying;
     const isLiked = library.savedTracks.some((t) => t.id === track.id);
 
+    const canReorder =
+      mode === "playlist" && sortBy === "custom" && !filterQuery.trim();
+    const isDragging = dragIdx === idx;
+    const isDropBefore =
+      canReorder && dragIdx !== null && dropIdx === idx && idx < dragIdx;
+    const isDropAfter =
+      canReorder && dragIdx !== null && dropIdx === idx && idx > dragIdx;
+
     return (
       <div
         key={`${track.id}-${idx}`}
+        draggable={canReorder}
+        onDragStart={(e) => {
+          if (!canReorder) return;
+          setDragIdx(idx);
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(idx));
+        }}
+        onDragOver={(e) => {
+          if (!canReorder || dragIdx === null) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          if (dropIdx !== idx) setDropIdx(idx);
+        }}
+        onDragLeave={() => {
+          if (dropIdx === idx) setDropIdx(null);
+        }}
+        onDrop={(e) => {
+          if (!canReorder || dragIdx === null) return;
+          e.preventDefault();
+          const from = dragIdx;
+          setDragIdx(null);
+          setDropIdx(null);
+          if (from !== idx) {
+            void reorderPlaylistTracks(playlist.id, from, idx);
+          }
+        }}
+        onDragEnd={() => {
+          setDragIdx(null);
+          setDropIdx(null);
+        }}
         onContextMenu={(e) =>
           openTrackContextMenu(e, track, {
             queue: playlist.tracks,
             playlistId: mode === "playlist" ? playlist.id : null,
           })
         }
-        className={`group grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
+        className={`relative group grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
           isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
-        }`}
+        } ${isDragging ? "opacity-40" : ""} ${
+          isDropBefore ? "border-t-2 border-[#F59E0B]" : ""
+        } ${isDropAfter ? "border-b-2 border-[#F59E0B]" : ""}`}
       >
+        {canReorder && (
+          <GripVertical
+            size={12}
+            className="hidden group-hover:block absolute left-1 top-1/2 -translate-y-1/2 text-zinc-500 cursor-grab active:cursor-grabbing"
+          />
+        )}
         {/* Index / Equalizer / Play */}
         <button
           onClick={() => playTrack(track, playlist.tracks)}

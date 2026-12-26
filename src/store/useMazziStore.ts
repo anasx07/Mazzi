@@ -107,6 +107,7 @@ interface MazziStore {
   createCustomPlaylist: (name: string, options?: { navigate?: boolean; initialTrack?: TrackMetadata }) => Promise<string | null>;
   addTrackToPlaylist: (playlistId: string, track: TrackMetadata) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => Promise<void>;
+  reorderPlaylistTracks: (playlistId: string, fromIndex: number, toIndex: number) => Promise<void>;
   renamePlaylist: (playlistId: string, name: string) => Promise<void>;
   togglePlaylistVisibility: (playlistId: string) => Promise<void>;
   autoDownloadIds: string[];
@@ -174,6 +175,7 @@ interface MazziStore {
   setQueueOpen: (open: boolean) => void;
   toggleQueue: () => void;
   removeFromQueue: (trackId: string) => void;
+  reorderUpNext: (fromIndex: number, toIndex: number) => void;
   setIsPlaying: (playing: boolean) => void;
   togglePlayPause: () => void;
   toggleShuffle: () => void;
@@ -1007,6 +1009,28 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     get().showToast(`Removed from "${target.name}"`);
   },
 
+  reorderPlaylistTracks: async (playlistId, fromIndex, toIndex) => {
+    if (fromIndex === toIndex) return;
+    const current = get().library;
+    const target = current.playlists.find((p) => p.id === playlistId);
+    if (!target) return;
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= target.tracks.length ||
+      toIndex >= target.tracks.length
+    ) {
+      return;
+    }
+    const nextTracks = [...target.tracks];
+    const [moved] = nextTracks.splice(fromIndex, 1);
+    nextTracks.splice(toIndex, 0, moved);
+    const nextPlaylists = current.playlists.map((p) =>
+      p.id === playlistId ? { ...p, tracks: nextTracks } : p
+    );
+    await get().persistLibrary({ ...current, playlists: nextPlaylists });
+  },
+
   renamePlaylist: async (playlistId, name) => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -1694,6 +1718,32 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     set((state) => ({
       queue: state.queue.filter((t) => t.id !== trackId),
     })),
+
+  reorderUpNext: (fromIndex, toIndex) =>
+    set((state) => {
+      if (fromIndex === toIndex) return state;
+      const currentIdx = state.currentTrack
+        ? state.queue.findIndex((t) => t.id === state.currentTrack?.id)
+        : -1;
+      const splitAt = currentIdx >= 0 ? currentIdx + 1 : 0;
+      const prefix = state.queue.slice(0, splitAt);
+      const upNext =
+        currentIdx >= 0
+          ? state.queue.slice(splitAt)
+          : state.queue.filter((t) => t.id !== state.currentTrack?.id);
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= upNext.length ||
+        toIndex >= upNext.length
+      ) {
+        return state;
+      }
+      const nextUp = [...upNext];
+      const [moved] = nextUp.splice(fromIndex, 1);
+      nextUp.splice(toIndex, 0, moved);
+      return { queue: [...prefix, ...nextUp] };
+    }),
 
   playTrack: (track, queue) => {
     // Clean up any previously played temp files that have finished uploading to VPS
