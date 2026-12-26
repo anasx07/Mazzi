@@ -500,7 +500,7 @@ export function QueueDrawer() {
                       <img
                         src={aboutArtist.pictureUrl}
                         alt={aboutArtist.name}
-                        className="w-full h-full object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover object-[center_35%] group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/65" />
                       <span className="absolute top-2.5 left-3 text-[11px] font-bold text-white drop-shadow">
@@ -631,9 +631,11 @@ export function QueueDrawer() {
                             {nextTrack.artist}
                           </div>
                         </div>
-                        <span className="text-[10px] text-zinc-500 tabular-nums shrink-0 pr-1">
-                          {formatDurationMs(nextTrack.durationMs)}
-                        </span>
+                        {nextTrack.durationMs > 0 && (
+                          <span className="text-[10px] text-zinc-500 tabular-nums shrink-0 pr-1">
+                            {formatDurationMs(nextTrack.durationMs)}
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
