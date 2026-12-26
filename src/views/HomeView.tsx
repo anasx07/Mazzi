@@ -101,6 +101,7 @@ export function HomeView() {
     setActiveView,
     playTrack,
     openArtist,
+    openUserProfile,
     openTrackContextMenu,
     toggleLikeTrack,
     fetchImportPreview,
@@ -790,7 +791,18 @@ export function HomeView() {
                   {pl.name}
                 </div>
                 <div className="text-xs text-zinc-400 truncate mt-0.5">
-                  by {pl.isMine ? "You" : pl.ownerName} · {pl.trackCount} songs
+                  by{" "}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openUserProfile(pl.ownerId);
+                    }}
+                    className="hover:underline hover:text-white cursor-pointer"
+                  >
+                    {pl.isMine ? "You" : pl.ownerName}
+                  </button>{" "}
+                  · {pl.trackCount} songs
                 </div>
               </div>
             </div>

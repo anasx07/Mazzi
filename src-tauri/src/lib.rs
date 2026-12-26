@@ -376,6 +376,67 @@ async fn server_fetch_community_feed(
 }
 
 #[tauri::command]
+async fn server_get_my_profile(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::get_my_profile(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn server_update_my_profile(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    display_name: Option<String>,
+    bio: Option<String>,
+    share_status: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::update_my_profile(&state.http, &cfg, display_name, bio, share_status).await
+}
+
+#[tauri::command]
+async fn server_upload_avatar(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    file_path: String,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::upload_avatar(&state.http, &cfg, &file_path).await
+}
+
+#[tauri::command]
+async fn server_list_users(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::list_users(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn server_get_user_profile(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    user_id: String,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::get_user_profile(&state.http, &cfg, &user_id).await
+}
+
+#[tauri::command]
+async fn server_set_follow_user(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    user_id: String,
+    follow: bool,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::set_follow_user(&state.http, &cfg, &user_id, follow).await
+}
+
+#[tauri::command]
 async fn delete_local_file(path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
     if p.exists() {
@@ -440,6 +501,12 @@ pub fn run() {
             server_fetch_radio,
             server_fetch_my_stats,
             server_fetch_community_feed,
+            server_get_my_profile,
+            server_update_my_profile,
+            server_upload_avatar,
+            server_list_users,
+            server_get_user_profile,
+            server_set_follow_user,
             delete_local_file,
             get_device_id,
             verify_local_paths,

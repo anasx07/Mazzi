@@ -1,0 +1,356 @@
+import { invoke } from "@tauri-apps/api/core";
+import {
+  ArrowLeft,
+  Check,
+  Globe,
+  Play,
+  Plus,
+  Radio,
+  Share2,
+  Upload,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CoverImage } from "../components/CoverImage";
+import { useMazziStore } from "../store/useMazziStore";
+import type {
+  CommunityPlaylist,
+  CommunityTrack,
+  TrackMetadata,
+  UserProfileDetail,
+} from "../types/music";
+import { formatDurationMs } from "../utils/format";
+
+function resolveAvatar(serverUrl: string | undefined, avatarUrl?: string): string | null {
+  if (!avatarUrl || !serverUrl?.trim()) return null;
+  if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
+    return avatarUrl;
+  }
+  return `${serverUrl.trim().replace(/\/+$/, "")}${avatarUrl}`;
+}
+
+export function UserProfileView() {
+  const {
+    activeUserId,
+    config,
+    library,
+    setActiveView,
+    playTrack,
+    saveImportedPlaylist,
+    showToast,
+  } = useMazziStore();
+
+  const [profile, setProfile] = useState<UserProfileDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadProfile = useCallback(async () => {
+    if (!activeUserId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await invoke<UserProfileDetail>("server_get_user_profile", {
+        userId: activeUserId,
+      });
+      setProfile(data);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [activeUserId]);
+
+  useEffect(() => {
+    void loadProfile();
+  }, [loadProfile]);
+
+  const handleToggleFollow = async () => {
+    if (!profile) return;
+    try {
+      const updated = await invoke<UserProfileDetail>(
+        "server_set_follow_user",
+        {
+          userId: profile.id,
+          follow: !profile.isFollowing,
+        }
+      );
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              isFollowing: updated.isFollowing,
+              isMutual: updated.isMutual,
+              followersCount: updated.followersCount,
+            }
+          : prev
+      );
+      showToast(
+        updated.isMutual
+          ? `Mutual friends with ${profile.displayName}!`
+          : updated.isFollowing
+          ? `Following ${profile.displayName}`
+          : `Unfollowed ${profile.displayName}`
+      );
+    } catch (e) {
+      showToast(String(e));
+    }
+  };
+
+  const handleSavePlaylist = async (pl: CommunityPlaylist) => {
+    await saveImportedPlaylist(
+      {
+        id: `comm_${pl.ownerId}_${pl.id}`,
+        name: pl.name,
+        description: pl.description || `Shared by ${pl.ownerName}`,
+        owner: pl.ownerName,
+        coverUrl: pl.coverUrl,
+        localCoverPath: null,
+        spotifyUrl: null,
+        sourceType: "custom",
+        isPublic: true,
+        tracks: pl.tracks,
+        importedAt: Date.now(),
+      },
+      false
+    );
+    showToast(`Saved "${pl.name}"`);
+  };
+
+  const toMeta = (t: CommunityTrack): TrackMetadata => ({
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+    album: t.album || "Single",
+    durationMs: t.durationMs || 0,
+    coverUrl: t.coverUrl ?? null,
+    localCoverPath: null,
+    localAudioPath: null,
+    releaseDate: null,
+    spotifyUrl: null,
+    isLiked: library.savedTracks.some((s) => s.id === t.id),
+    addedAt: t.uploadedAt || Date.now(),
+  });
+
+  if (loading) {
+    return (
+      <div className="p-10 text-center text-sm text-zinc-400">
+        Loading profile...
+      </div>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto space-y-4">
+        <button
+          onClick={() => setActiveView("people")}
+          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white cursor-pointer"
+        >
+          <ArrowLeft size={14} /> Back to Friends &amp; Family
+        </button>
+        <div className="rounded-xl bg-red-500/10 ring-1 ring-red-500/30 p-4 text-sm text-red-300">
+          {error || "Profile not found."}
+        </div>
+      </div>
+    );
+  }
+
+  const avatar = resolveAvatar(config.serverUrl, profile.avatarUrl);
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto flex flex-col gap-6 pb-16">
+      <button
+        onClick={() => setActiveView("people")}
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white w-fit cursor-pointer"
+      >
+        <ArrowLeft size={14} /> Back to Friends &amp; Family
+      </button>
+
+      {/* Profile Hero */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#1DB954]/20 via-[#181818] to-[#121212] ring-1 ring-white/[0.08] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+        {avatar ? (
+          <img
+            src={avatar}
+            alt={profile.displayName}
+            className="w-24 h-24 rounded-full object-cover shadow-2xl ring-2 ring-white/10 shrink-0"
+          />
+        ) : (
+          <div className="w-24 h-24 rounded-full bg-[#1DB954]/20 ring-2 ring-[#1DB954]/30 text-[#1DB954] text-4xl font-extrabold flex items-center justify-center shrink-0">
+            {profile.displayName.charAt(0).toUpperCase()}
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 text-zinc-200">
+              {profile.role}
+            </span>
+            {profile.isMutual && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1DB954]/20 text-[#1DB954] text-[10px] font-bold uppercase">
+                <Check size={11} /> Mutual Friend
+              </span>
+            )}
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white truncate">
+            {profile.displayName}
+          </h1>
+          <p className="text-sm text-zinc-300/80 max-w-2xl">
+            {profile.bio || "Mazzi Friends & Family member"}
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 pt-1">
+            <span>
+              <strong className="text-white">{profile.followersCount}</strong>{" "}
+              followers
+            </span>
+            <span>
+              <strong className="text-white">{profile.followingCount}</strong>{" "}
+              following
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Upload size={12} className="text-[#1DB954]" />{" "}
+              {profile.tracksUploaded} songs shared
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Share2 size={12} className="text-sky-400" /> Helped{" "}
+              {profile.helpedPlays}×
+            </span>
+          </div>
+          {profile.liveNow && (
+            <div className="inline-flex items-center gap-1.5 text-xs text-[#1DB954] bg-[#1DB954]/10 px-3 py-1 rounded-full">
+              <Radio size={13} />
+              <span>
+                Listening now: <strong>{profile.liveNow.title}</strong> by{" "}
+                {profile.liveNow.artist}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {!profile.isMe && (
+          <button
+            onClick={() => void handleToggleFollow()}
+            className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+              profile.isFollowing
+                ? "bg-white/10 hover:bg-white/20 text-white"
+                : "bg-[#1DB954] hover:bg-[#1ed760] text-black"
+            }`}
+          >
+            {profile.isFollowing ? (
+              <>
+                <UserCheck size={15} /> Following
+              </>
+            ) : (
+              <>
+                <UserPlus size={15} /> Follow
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Public Playlists */}
+      <section className="space-y-3">
+        <h2 className="text-base font-extrabold text-white">
+          Public Playlists ({profile.publicPlaylists.length})
+        </h2>
+        {profile.publicPlaylists.length === 0 ? (
+          <div className="rounded-2xl bg-[#181818] p-8 text-center text-sm text-zinc-500">
+            No public playlists shared yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {profile.publicPlaylists.map((pl) => (
+              <div
+                key={pl.id}
+                onClick={() => {
+                  if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+                }}
+                className="group p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.04] flex flex-col gap-3 cursor-pointer"
+              >
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={pl.coverUrl}
+                    localPath={null}
+                    alt={pl.name}
+                    className="w-full aspect-square rounded-lg"
+                  />
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-sky-300">
+                    <Globe size={10} /> Public
+                  </span>
+                  {!profile.isMe && (
+                    <button
+                      type="button"
+                      title="Save to library"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleSavePlaylist(pl);
+                      }}
+                      className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <Plus size={15} />
+                    </button>
+                  )}
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Play size={18} className="fill-black ml-0.5" />
+                  </span>
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-white truncate">
+                    {pl.name}
+                  </div>
+                  <div className="text-xs text-zinc-400">
+                    {pl.trackCount} songs
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recently Added Uploads */}
+      <section className="space-y-3">
+        <h2 className="text-base font-extrabold text-white">
+          Recently Added to Mazzi ({profile.recentUploads.length})
+        </h2>
+        {profile.recentUploads.length === 0 ? (
+          <div className="rounded-2xl bg-[#181818] p-8 text-center text-sm text-zinc-500">
+            No tracks uploaded yet.
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] divide-y divide-white/[0.04] p-2">
+            {profile.recentUploads.map((ct, i) => {
+              const queue = profile.recentUploads.map(toMeta);
+              return (
+                <div
+                  key={ct.id}
+                  onClick={() => playTrack(queue[i], queue)}
+                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.05] cursor-pointer"
+                >
+                  <CoverImage
+                    remoteUrl={ct.coverUrl ?? null}
+                    localPath={null}
+                    alt={ct.title}
+                    className="w-10 h-10 rounded-md shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-white truncate">
+                      {ct.title}
+                    </div>
+                    <div className="text-xs text-zinc-400 truncate">
+                      {ct.artist}
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono text-zinc-500">
+                    {formatDurationMs(ct.durationMs)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
