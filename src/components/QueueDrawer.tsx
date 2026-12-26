@@ -431,11 +431,11 @@ export function QueueDrawer() {
               </div>
 
               {/* Source & Audio Quality Badges */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {isLocal ? (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-accent/15 text-accent">
-                      <HardDrive size={11} /> Local Offline
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-accent/15 text-accent">
+                      <HardDrive size={10} /> Local Offline
                     </span>
                     {(() => {
                       const q = formatQualityBadge(
@@ -446,7 +446,7 @@ export function QueueDrawer() {
                       return (
                         <span
                           title={q.tooltip}
-                          className={`text-[10px] font-semibold px-2.5 py-1 rounded-full ${q.className}`}
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${q.className}`}
                         >
                           {q.label}
                         </span>
@@ -457,9 +457,9 @@ export function QueueDrawer() {
                   <>
                     <span
                       title="Available on Mazzi Server"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400"
+                      className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400"
                     >
-                      <Cloud size={11} /> Mazzi Server
+                      <Cloud size={10} /> Mazzi Server
                     </span>
                     {(() => {
                       const q = formatQualityBadge(
@@ -470,7 +470,7 @@ export function QueueDrawer() {
                       return (
                         <span
                           title={q.tooltip}
-                          className={`text-[10px] font-semibold px-2.5 py-1 rounded-full ${q.className}`}
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${q.className}`}
                         >
                           {q.label}
                         </span>
@@ -478,7 +478,7 @@ export function QueueDrawer() {
                     })()}
                   </>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/[0.08] text-zinc-400">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/[0.08] text-zinc-400">
                     Metadata only
                   </span>
                 )}
@@ -609,26 +609,34 @@ export function QueueDrawer() {
                       Open queue
                     </button>
                   </div>
-                  <button
-                    onClick={() => playTrack(upNext[0], queue)}
-                    className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
-                  >
-                    <CoverImage
-                      localPath={upNext[0].localCoverPath}
-                      remoteUrl={upNext[0].coverUrl}
-                      alt={upNext[0].title}
-                      className="w-9 h-9 rounded"
-                      iconSize={14}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-white truncate">
-                        {upNext[0].title}
-                      </div>
-                      <div className="text-[11px] text-zinc-400 truncate">
-                        {upNext[0].artist}
-                      </div>
-                    </div>
-                  </button>
+                  <div className="space-y-1">
+                    {upNext.slice(0, 3).map((nextTrack, idx) => (
+                      <button
+                        key={`${nextTrack.id}-${idx}`}
+                        onClick={() => playTrack(nextTrack, queue)}
+                        className="w-full flex items-center gap-2.5 p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
+                      >
+                        <CoverImage
+                          localPath={nextTrack.localCoverPath}
+                          remoteUrl={nextTrack.coverUrl}
+                          alt={nextTrack.title}
+                          className="w-9 h-9 rounded shrink-0"
+                          iconSize={14}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold text-white truncate">
+                            {nextTrack.title}
+                          </div>
+                          <div className="text-[11px] text-zinc-400 truncate">
+                            {nextTrack.artist}
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-zinc-500 tabular-nums shrink-0 pr-1">
+                          {formatDurationMs(nextTrack.durationMs)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </>
