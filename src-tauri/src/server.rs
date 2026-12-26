@@ -447,3 +447,153 @@ pub async fn fetch_morocco_chart(
         .map_err(|e| format!("Invalid Morocco chart JSON: {e}"))?;
     Ok(parsed.tracks.into_iter().map(Into::into).collect())
 }
+
+pub async fn download_track_from_server(
+    app: &tauri::AppHandle,
+    http: &Client,
+    cfg: &SpotifyConfig,
+    track: &TrackMetadata,
+    stream_url: &str,
+    ext_hint: Option<&str>,
+) -> Result<String, String> {
+    use tauri::Emitter;
+    use tokio::io::AsyncWriteExt;
+
+    let base = normalize_base_url(&cfg.server_url)?;
+    let full_url = if stream_url.starts_with("http://") || stream_url.starts_with("https://") {
+        stream_url.to_string()
+    } else {
+        format!("{base}{stream_url}")
+    };
+
+    let out_dir = crate::downloader::resolve_download_dir(app, cfg);
+    tokio::fs::create_dir_all(&out_dir)
+        .await
+        .map_err(|e| format!("Failed to create download folder: {e}"))?;
+
+    let clean_ext = ext_hint
+        .unwrap_or("m4a")
+        .trim()
+        .trim_start_matches('.')
+        .to_lowercase();
+    let ext = if clean_ext.is_empty() { "m4a" } else { &clean_ext };
+
+    let safe_base: String = format!("{} - {}", track.artist, track.title)
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => ' ',
+            c if c.is_control() => ' ',
+            _ => c,
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let safe_base = if safe_base.chars().count() > 140 {
+        safe_base.chars().take(140).collect()
+    } else if safe_base.is_empty() {
+        "track".to_string()
+    } else {
+        safe_base
+    };
+    let safe_id: String = track
+        .id
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
+        .collect();
+    let file_stem = if safe_id.is_empty() {
+        safe_base
+    } else {
+        format!("{safe_base} [{safe_id}]")
+    };
+    let final_path = out_dir.join(format!("{file_stem}.{ext}"));
+    let tmp_path = out_dir.join(format!(".{file_stem}.{ext}.tmp"));
+
+    if final_path.exists() {
+        let p = final_path.to_string_lossy().to_string();
+        let _ = app.emit(
+            "download-progress",
+            crate::models::DownloadProgress {
+                track_id: track.id.clone(),
+                status: "done".to_string(),
+                percent: 100.0,
+                message: "Already saved offline".to_string(),
+                file_path: Some(p.clone()),
+            },
+        );
+        return Ok(p);
+    }
+
+    let _ = app.emit(
+        "download-progress",
+        crate::models::DownloadProgress {
+            track_id: track.id.clone(),
+            status: "downloading".to_string(),
+            percent: 0.0,
+            message: "Saving from VPS...".to_string(),
+            file_path: None,
+        },
+    );
+
+    let mut resp = with_auth(http.get(&full_url), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch stream from VPS: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("VPS returned HTTP {}", resp.status()));
+    }
+
+    let total = resp.content_length().unwrap_or(0);
+    let mut file = tokio::fs::File::create(&tmp_path)
+        .await
+        .map_err(|e| format!("Failed to create temp file: {e}"))?;
+    let mut downloaded: u64 = 0;
+
+    while let Some(chunk) = resp
+        .chunk()
+        .await
+        .map_err(|e| format!("VPS download interrupted: {e}"))?
+    {
+        if let Err(e) = file.write_all(&chunk).await {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err(format!("Failed writing audio chunk: {e}"));
+        }
+        downloaded += chunk.len() as u64;
+        if total > 0 {
+            let pct = ((downloaded as f64 / total as f64) * 100.0).clamp(0.0, 99.0) as f32;
+            let _ = app.emit(
+                "download-progress",
+                crate::models::DownloadProgress {
+                    track_id: track.id.clone(),
+                    status: "downloading".to_string(),
+                    percent: pct,
+                    message: format!("Saving from VPS {pct:.0}%"),
+                    file_path: None,
+                },
+            );
+        }
+    }
+
+    file.flush()
+        .await
+        .map_err(|e| format!("Failed to flush file: {e}"))?;
+    drop(file);
+
+    tokio::fs::rename(&tmp_path, &final_path).await.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp_path);
+        format!("Failed to finalize saved file: {e}")
+    })?;
+
+    let path_str = final_path.to_string_lossy().to_string();
+    let _ = app.emit(
+        "download-progress",
+        crate::models::DownloadProgress {
+            track_id: track.id.clone(),
+            status: "done".to_string(),
+            percent: 100.0,
+            message: "Saved offline from VPS".to_string(),
+            file_path: Some(path_str.clone()),
+        },
+    );
+    Ok(path_str)
+}

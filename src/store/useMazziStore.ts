@@ -851,7 +851,26 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }));
 
     try {
-      const filePath = await invoke<string>("download_track", { track });
+      const cfg = get().config;
+      const onVps = get().serverTracks[track.id];
+      let filePath: string;
+      let downloadedFromVps = false;
+
+      if (onVps && cfg.serverUrl?.trim()) {
+        try {
+          filePath = await invoke<string>("server_download_track", {
+            track,
+            streamUrl: onVps.streamUrl,
+            ext: onVps.ext || null,
+          });
+          downloadedFromVps = true;
+        } catch {
+          // Graceful fallback to local yt-dlp if VPS file isn't reachable
+          filePath = await invoke<string>("download_track", { track });
+        }
+      } else {
+        filePath = await invoke<string>("download_track", { track });
+      }
 
       const current = get().library;
       let nextSaved = current.savedTracks.map((t) =>
@@ -877,8 +896,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         set({ currentTrack: { ...active, localAudioPath: filePath } });
       }
 
-      const cfg = get().config;
-      if (cfg.autoUploadToServer && cfg.serverUrl?.trim()) {
+      if (downloadedFromVps) {
+        get().showToast(`Saved "${track.title}" offline from VPS`);
+      } else if (cfg.autoUploadToServer && cfg.serverUrl?.trim()) {
         get().showToast(`Downloaded "${track.title}" — uploading to server...`);
         const uploaded = await get().uploadTrackToServer(track, filePath);
         if (uploaded) {
