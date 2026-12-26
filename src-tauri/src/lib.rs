@@ -607,6 +607,25 @@ fn get_device_id() -> String {
     device::get_identity().id.clone()
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrackArtistCredit {
+    id: String,
+    name: String,
+}
+
+#[tauri::command]
+async fn deezer_get_track_artists(
+    state: State<'_, SpotifyClientState>,
+    track_id: String,
+) -> Result<Vec<TrackArtistCredit>, String> {
+    let items = metadata::deezer_fetch_track_artists(&state.http, &track_id).await?;
+    Ok(items
+        .into_iter()
+        .map(|(id, name)| TrackArtistCredit { id, name })
+        .collect())
+}
+
 #[tauri::command]
 fn verify_local_paths(paths: Vec<String>) -> Vec<String> {
     paths
@@ -677,6 +696,7 @@ pub fn run() {
             delete_local_file,
             get_device_id,
             verify_local_paths,
+            deezer_get_track_artists,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mazzi");

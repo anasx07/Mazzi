@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
+import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { useMazziStore } from "../store/useMazziStore";
@@ -298,23 +299,13 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             >
               {track.title}
             </div>
-            <div
-              role="link"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                void openArtist({ id: track.artistId, name: track.artist });
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.stopPropagation();
-                  void openArtist({ id: track.artistId, name: track.artist });
-                }
-              }}
-              className="text-xs text-zinc-400 hover:text-white hover:underline truncate cursor-pointer"
-            >
-              {track.artist}
-            </div>
+            <ArtistLinks
+              artist={track.artist}
+              artistId={track.artistId}
+              trackId={track.id}
+              onOpenArtist={openArtist}
+              className="block text-xs text-zinc-400"
+            />
           </div>
         </button>
 

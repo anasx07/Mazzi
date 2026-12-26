@@ -27,6 +27,7 @@ import {
   resolveImageSrc,
 } from "../utils/format";
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
+import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
 
 let cachedDeviceIdPromise: Promise<string> | null = null;
@@ -469,17 +470,14 @@ export function PlayerBar() {
               <div className="text-sm font-semibold text-white truncate">
                 {currentTrack.title}
               </div>
-              <button
-                onClick={() =>
-                  void openArtist({
-                    id: currentTrack.artistId,
-                    name: currentTrack.artist,
-                  })
-                }
-                className="block max-w-full text-left text-xs text-zinc-400 hover:text-white hover:underline truncate mt-0.5 cursor-pointer"
-              >
-                {currentTrack.artist}
-              </button>
+              <ArtistLinks
+                artist={currentTrack.artist}
+                artistId={currentTrack.artistId}
+                trackId={currentTrack.id}
+                enrich
+                onOpenArtist={openArtist}
+                className="block max-w-full text-left text-xs text-zinc-400 mt-0.5"
+              />
               <div className="mt-1 flex items-center gap-1.5">
                 {currentTrack.localAudioPath ? (
                   <>

@@ -27,6 +27,7 @@ import {
   resolveImageSrc,
 } from "../utils/format";
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
+import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
 
 type PanelTab = "now" | "queue" | "lyrics";
@@ -376,17 +377,14 @@ export function QueueDrawer() {
                   <div className="text-lg font-extrabold text-white truncate leading-tight">
                     {currentTrack.title}
                   </div>
-                  <button
-                    onClick={() =>
-                      void openArtist({
-                        id: currentTrack.artistId,
-                        name: currentTrack.artist,
-                      })
-                    }
-                    className="block max-w-full text-left text-sm text-zinc-300/80 hover:text-white hover:underline truncate mt-1 cursor-pointer"
-                  >
-                    {currentTrack.artist}
-                  </button>
+                  <ArtistLinks
+                    artist={currentTrack.artist}
+                    artistId={currentTrack.artistId}
+                    trackId={currentTrack.id}
+                    enrich
+                    onOpenArtist={openArtist}
+                    className="block max-w-full text-left text-sm text-zinc-300/80 mt-1"
+                  />
                   {currentTrack.album && (
                     <div className="text-xs text-zinc-500 truncate mt-0.5">
                       {currentTrack.album}
