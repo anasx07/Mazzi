@@ -65,6 +65,7 @@ export function PeopleView() {
   const {
     config,
     library,
+    serverTracks,
     setActiveView,
     openUserProfile,
     playTrack,
@@ -167,6 +168,59 @@ export function PeopleView() {
         )
       );
       showToast(String(e));
+    }
+  };
+
+  const handleListenAlong = async (u: UserProfileSummary) => {
+    if (!u.liveNow?.title) return;
+    const targetTitle = u.liveNow.title.trim().toLowerCase();
+    const targetArtist = (u.liveNow.artist || "").trim().toLowerCase();
+
+    // 1. Instant 0ms match against tracks already cached on Mazzi Server
+    const stored = Object.values(serverTracks).find(
+      (t) =>
+        t.title.trim().toLowerCase() === targetTitle &&
+        (!targetArtist ||
+          t.artist.trim().toLowerCase().includes(targetArtist) ||
+          targetArtist.includes(t.artist.trim().toLowerCase()))
+    );
+    if (stored) {
+      playTrack({
+        id: stored.id,
+        title: stored.title,
+        artist: stored.artist,
+        artistId: null,
+        album: stored.album || "",
+        durationMs: 0,
+        coverUrl: null,
+        localCoverPath: null,
+        localAudioPath: null,
+        releaseDate: null,
+        spotifyUrl: null,
+        isLiked: library.savedTracks.some((s) => s.id === stored.id),
+        addedAt: Date.now(),
+      });
+      showToast(`Listening along with ${u.displayName}`);
+      return;
+    }
+
+    // 2. Fallback: search Deezer by "artist title" and play top hit
+    try {
+      const res = await invoke<{ tracks: import("../types/music").TrackMetadata[] }>(
+        "spotify_search",
+        {
+          query: `${u.liveNow.artist} ${u.liveNow.title}`.trim(),
+          source: "deezer",
+        }
+      );
+      if (res.tracks?.length > 0) {
+        playTrack(res.tracks[0], res.tracks);
+        showToast(`Listening along with ${u.displayName}`);
+      } else {
+        showToast(`Could not find "${u.liveNow.title}"`);
+      }
+    } catch (e) {
+      showToast(`Listen along failed: ${String(e)}`);
     }
   };
 
@@ -278,11 +332,24 @@ export function PeopleView() {
       </div>
 
       {u.liveNow && (
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-accent/10 text-[11px] text-accent truncate">
-          <Radio size={12} className="shrink-0" />
-          <span className="truncate">
-            {u.liveNow.title} · {u.liveNow.artist}
-          </span>
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-accent/10 text-[11px] text-accent">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Radio size={12} className="shrink-0" />
+            <span className="truncate">
+              {u.liveNow.title} · {u.liveNow.artist}
+            </span>
+          </div>
+          <button
+            type="button"
+            title={`Listen along with ${u.displayName}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleListenAlong(u);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent text-black font-bold text-[10px] hover:bg-accent-hover cursor-pointer shrink-0"
+          >
+            <Play size={9} className="fill-black" /> Listen
+          </button>
         </div>
       )}
 
@@ -515,17 +582,29 @@ export function PeopleView() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {liveFriends.map((f) => (
-                  <button
+                  <div
                     key={f.id}
-                    onClick={() => openUserProfile(f.id)}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/10 hover:bg-accent/20 text-xs text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full bg-accent/10 text-xs text-white"
                   >
-                    <span className="font-bold">{f.displayName}</span>
-                    <span className="text-zinc-400">·</span>
-                    <span className="text-zinc-300 truncate max-w-[180px]">
-                      {f.liveNow?.title}
-                    </span>
-                  </button>
+                    <button
+                      onClick={() => openUserProfile(f.id)}
+                      className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+                    >
+                      <span className="font-bold">{f.displayName}</span>
+                      <span className="text-zinc-400">·</span>
+                      <span className="text-zinc-300 truncate max-w-[180px]">
+                        {f.liveNow?.title}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      title={`Listen along with ${f.displayName}`}
+                      onClick={() => void handleListenAlong(f)}
+                      className="w-6 h-6 rounded-full bg-accent hover:bg-accent-hover text-black flex items-center justify-center cursor-pointer shrink-0"
+                    >
+                      <Play size={10} className="fill-black ml-0.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </section>
