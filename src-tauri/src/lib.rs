@@ -367,6 +367,15 @@ async fn server_fetch_my_stats(
 }
 
 #[tauri::command]
+async fn server_fetch_community_feed(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::fetch_community_feed(&state.http, &cfg).await
+}
+
+#[tauri::command]
 async fn delete_local_file(path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
     if p.exists() {
@@ -430,6 +439,7 @@ pub fn run() {
             server_fetch_for_you,
             server_fetch_radio,
             server_fetch_my_stats,
+            server_fetch_community_feed,
             delete_local_file,
             get_device_id,
             verify_local_paths,

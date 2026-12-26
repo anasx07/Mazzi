@@ -4,10 +4,12 @@ import {
   Cloud,
   Download,
   FileJson,
+  Globe,
   HardDrive,
   Heart,
   Link2,
   Loader2,
+  Lock,
   Pencil,
   Play,
   Search,
@@ -52,6 +54,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     removePlaylist,
     removeTrackFromPlaylist,
     renamePlaylist,
+    togglePlaylistVisibility,
     downloads,
     isBatchDownloading,
     downloadTrack,
@@ -554,6 +557,32 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
               </button>
             )}
           </div>
+        )}
+
+        {mode === "playlist" && (
+          <button
+            onClick={() => void togglePlaylistVisibility(playlist.id)}
+            title={
+              playlist.isPublic !== false
+                ? "Public — visible to all Friends & Family. Click to make Private."
+                : "Private — only visible to you. Click to make Public."
+            }
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              playlist.isPublic !== false
+                ? "bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 ring-1 ring-sky-400/30"
+                : "bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 ring-1 ring-white/10"
+            }`}
+          >
+            {playlist.isPublic !== false ? (
+              <>
+                <Globe size={13} /> Public
+              </>
+            ) : (
+              <>
+                <Lock size={13} /> Private
+              </>
+            )}
+          </button>
         )}
 
         <button

@@ -654,6 +654,7 @@ pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMe
         local_cover_path: None,
         spotify_url,
         source_type: "playlist".to_string(),
+        is_public: None,
         tracks,
         imported_at: now_epoch_ms(),
     })
@@ -753,6 +754,7 @@ pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
         local_cover_path: None,
         spotify_url,
         source_type: "album".to_string(),
+        is_public: None,
         tracks,
         imported_at: now_epoch_ms(),
     })
@@ -969,6 +971,7 @@ pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
         local_cover_path: None,
         spotify_url,
         source_type: "album".to_string(),
+        is_public: None,
         tracks,
         imported_at: now_epoch_ms(),
     })
