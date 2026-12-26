@@ -223,7 +223,7 @@ export function HomeView() {
       <div
         key={track.id}
         onContextMenu={(e) => openTrackContextMenu(e, track, { queue: list })}
-        className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
+        className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
       >
         <div className="relative">
           <button
@@ -258,7 +258,7 @@ export function HomeView() {
           <button
             onClick={() => playTrack(track, list)}
             title={`Play ${track.title}`}
-            className={`absolute bottom-2 right-2 w-11 h-11 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black flex items-center justify-center shadow-2xl shadow-black/60 transition-all duration-200 cursor-pointer hover:scale-105 ${
+            className={`absolute bottom-2 right-2 w-11 h-11 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black flex items-center justify-center shadow-2xl shadow-black/60 transition-all duration-200 cursor-pointer hover:scale-105 ${
               isCurrent && isPlaying
                 ? "opacity-100 translate-y-0"
                 : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
@@ -275,7 +275,7 @@ export function HomeView() {
           >
             <div
               className={`text-sm font-bold truncate ${
-                isCurrent ? "text-[#1DB954]" : "text-white"
+                isCurrent ? "text-[#F59E0B]" : "text-white"
               }`}
             >
               {track.title}
@@ -295,11 +295,11 @@ export function HomeView() {
               title={liked ? "Unlike" : "Save to Liked Songs"}
               className={`p-1 shrink-0 transition-opacity cursor-pointer ${
                 liked
-                  ? "opacity-100 text-[#1DB954]"
+                  ? "opacity-100 text-[#F59E0B]"
                   : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-white"
               }`}
             >
-              <Heart size={14} className={liked ? "fill-[#1DB954]" : ""} />
+              <Heart size={14} className={liked ? "fill-[#F59E0B]" : ""} />
             </button>
           </div>
         </div>
@@ -318,7 +318,7 @@ export function HomeView() {
     <div
       className="min-h-full px-6 pb-10 pt-2 space-y-8 transition-colors duration-500"
       style={{
-        background: `linear-gradient(180deg, rgba(${ambientRgb}, 0.16) 0%, #121212 360px, #121212 100%)`,
+        background: `linear-gradient(180deg, rgba(${ambientRgb}, 0.16) 0%, #141210 360px, #141210 100%)`,
       }}
     >
       {/* Greeting Header */}
@@ -354,7 +354,7 @@ export function HomeView() {
         >
           <div className="space-y-3 min-w-0 flex-1 z-10">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 text-[10px] font-bold uppercase tracking-widest text-white/90">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#1DB954]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
               {heroIsNowPlaying ? "Now Playing" : "Featured #1"}
             </span>
             <div>
@@ -379,7 +379,7 @@ export function HomeView() {
             <div className="flex items-center gap-2.5 pt-1">
               <button
                 onClick={() => playTrack(heroTrack, heroQueue)}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-[1.03] active:scale-[0.98] text-black text-sm font-bold shadow-xl shadow-black/40 transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-[1.03] active:scale-[0.98] text-black text-sm font-bold shadow-xl shadow-black/40 transition-all cursor-pointer"
               >
                 <Play size={16} className="fill-black ml-0.5" />
                 {heroIsNowPlaying && isPlaying ? "Playing" : "Listen Now"}
@@ -391,7 +391,7 @@ export function HomeView() {
               >
                 <Heart
                   size={18}
-                  className={heroLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+                  className={heroLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
                 />
               </button>
               <AddToPlaylistMenu
@@ -429,7 +429,7 @@ export function HomeView() {
           <span className="text-sm font-bold text-white truncate flex-1">
             Liked Songs
           </span>
-          <span className="w-9 h-9 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <span className="w-9 h-9 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
             <Play size={15} className="fill-black ml-0.5" />
           </span>
         </button>
@@ -450,7 +450,7 @@ export function HomeView() {
             <span className="text-sm font-bold text-white truncate flex-1">
               {pl.name}
             </span>
-            <span className="w-9 h-9 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+            <span className="w-9 h-9 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
               <Play size={15} className="fill-black ml-0.5" />
             </span>
           </button>
@@ -471,7 +471,7 @@ export function HomeView() {
             <span className="text-sm font-bold text-white truncate flex-1">
               {pl.name}
             </span>
-            <span className="w-9 h-9 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+            <span className="w-9 h-9 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
               <Download size={15} />
             </span>
           </button>
@@ -486,7 +486,7 @@ export function HomeView() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="w-[182px] shrink-0 p-3.5 rounded-xl bg-[#181818] animate-pulse space-y-3"
+                className="w-[182px] shrink-0 p-3.5 rounded-xl bg-[#1B1815] animate-pulse space-y-3"
               >
                 <div className="w-full aspect-square rounded-lg bg-white/10" />
                 <div className="h-3.5 w-3/4 rounded bg-white/10" />
@@ -505,7 +505,7 @@ export function HomeView() {
               <h2 className="text-xl font-bold tracking-tight text-white">
                 Top Charts
               </h2>
-              <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.04] p-2 space-y-1">
+              <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.04] p-2 space-y-1">
                 {chartTracks.map((track, idx) => {
                   const isCurrent = currentTrack?.id === track.id;
                   const liked = library.savedTracks.some(
@@ -520,7 +520,7 @@ export function HomeView() {
                       }
                       className={`group flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
                         isCurrent
-                          ? "bg-[#1DB954]/15 ring-1 ring-[#1DB954]/30"
+                          ? "bg-[#F59E0B]/15 ring-1 ring-[#F59E0B]/30"
                           : "hover:bg-white/[0.06]"
                       }`}
                     >
@@ -537,7 +537,7 @@ export function HomeView() {
                         ) : (
                           <span
                             className={`group-hover:hidden ${
-                              isCurrent ? "text-[#1DB954]" : ""
+                              isCurrent ? "text-[#F59E0B]" : ""
                             }`}
                           >
                             {String(idx + 1).padStart(2, "0")}
@@ -563,7 +563,7 @@ export function HomeView() {
                         <div className="min-w-0 flex-1">
                           <div
                             className={`text-sm font-semibold truncate ${
-                              isCurrent ? "text-[#1DB954]" : "text-white"
+                              isCurrent ? "text-[#F59E0B]" : "text-white"
                             }`}
                           >
                             {track.title}
@@ -618,13 +618,13 @@ export function HomeView() {
                           title={liked ? "Unlike" : "Save to Liked Songs"}
                           className={`p-1.5 transition-opacity cursor-pointer ${
                             liked
-                              ? "text-[#1DB954] opacity-100"
+                              ? "text-[#F59E0B] opacity-100"
                               : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
                           }`}
                         >
                           <Heart
                             size={14}
-                            className={liked ? "fill-[#1DB954]" : ""}
+                            className={liked ? "fill-[#F59E0B]" : ""}
                           />
                         </button>
                       </div>
@@ -646,7 +646,7 @@ export function HomeView() {
                   <button
                     key={pl.id}
                     onClick={() => void handleImportDeezer(pl.id, "playlist")}
-                    className="group relative h-[92px] rounded-xl overflow-hidden bg-[#181818] ring-1 ring-white/[0.05] text-left cursor-pointer"
+                    className="group relative h-[92px] rounded-xl overflow-hidden bg-[#1B1815] ring-1 ring-white/[0.05] text-left cursor-pointer"
                   >
                     <CoverImage
                       remoteUrl={pl.coverUrl}
@@ -663,7 +663,7 @@ export function HomeView() {
                         {pl.totalTracks} songs
                       </div>
                     </div>
-                    <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
                       <Download size={13} />
                     </span>
                   </button>
@@ -715,7 +715,7 @@ export function HomeView() {
               <div
                 key={`mp-${ct.id}`}
                 onClick={() => playTrack(meta, queue)}
-                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -725,10 +725,10 @@ export function HomeView() {
                     className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                     iconSize={28}
                   />
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-[#1DB954]">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-[#F59E0B]">
                     #{idx + 1} · {ct.playCount} plays
                   </span>
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                     <Play size={18} className="fill-black ml-0.5" />
                   </span>
                 </div>
@@ -758,7 +758,7 @@ export function HomeView() {
               onClick={() => {
                 if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
               }}
-              className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
               <div className="relative">
                 <CoverImage
@@ -782,7 +782,7 @@ export function HomeView() {
                 >
                   <Plus size={15} />
                 </button>
-                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                   <Play size={18} className="fill-black ml-0.5" />
                 </span>
               </div>
@@ -823,7 +823,7 @@ export function HomeView() {
               <div
                 key={`fr-${ct.id}`}
                 onClick={() => playTrack(meta, queue)}
-                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -833,7 +833,7 @@ export function HomeView() {
                     className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                     iconSize={28}
                   />
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                     <Play size={18} className="fill-black ml-0.5" />
                   </span>
                 </div>
@@ -868,7 +868,7 @@ export function HomeView() {
             <button
               key={al.id}
               onClick={() => void handleImportDeezer(al.id, "album")}
-              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
               <div className="relative">
                 <CoverImage
@@ -877,7 +877,7 @@ export function HomeView() {
                   className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                   iconSize={28}
                 />
-                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                   <Download size={17} />
                 </span>
               </div>

@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #000000;
-  --bg-panel: #121212;
-  --bg-card: #181818;
-  --bg-card-hover: #242424;
-  --accent: #1db954;
-  --accent-hover: #1ed760;
+  --bg-canvas: #0a0908;
+  --bg-panel: #141210;
+  --bg-card: #1b1815;
+  --bg-card-hover: #26221d;
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
 }
 
 @layer base {
@@ -75,7 +75,7 @@ input[type="range"].mazzi-slider {
 
 .group\/slider:hover input[type="range"].mazzi-slider,
 input[type="range"].mazzi-slider:hover {
-  --fill-color: #1db954;
+  --fill-color: #f59e0b;
 }
 
 input[type="range"].mazzi-slider::-webkit-slider-thumb {
@@ -115,7 +115,7 @@ input[type="range"].mazzi-slider:disabled {
   display: inline-block;
   width: 2.5px;
   height: 13px;
-  background: #1db954;
+  background: #f59e0b;
   border-radius: 999px;
   transform-origin: bottom;
   animation: eqBounce 0.85s ease-in-out infinite;

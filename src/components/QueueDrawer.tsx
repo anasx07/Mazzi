@@ -163,14 +163,14 @@ export function QueueDrawer() {
 
   return (
     <aside
-      className="w-[312px] shrink-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-all duration-200"
+      className="w-[312px] shrink-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-all duration-200"
       style={
         (tab === "now" || tab === "lyrics") && currentTrack
           ? {
               background:
                 tab === "lyrics"
-                  ? `linear-gradient(180deg, rgba(${ambientRgb}, 0.34) 0%, rgba(${ambientRgb}, 0.14) 55%, #121212 100%)`
-                  : `linear-gradient(180deg, rgba(${ambientRgb}, 0.24) 0%, #121212 42%, #121212 100%)`,
+                  ? `linear-gradient(180deg, rgba(${ambientRgb}, 0.34) 0%, rgba(${ambientRgb}, 0.14) 55%, #141210 100%)`
+                  : `linear-gradient(180deg, rgba(${ambientRgb}, 0.24) 0%, #141210 42%, #141210 100%)`,
             }
           : undefined
       }
@@ -285,7 +285,7 @@ export function QueueDrawer() {
                   >
                     <Heart
                       size={18}
-                      className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+                      className={isLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
                     />
                   </button>
                 </div>
@@ -295,7 +295,7 @@ export function QueueDrawer() {
               <div className="flex flex-wrap items-center gap-2">
                 {isLocal ? (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#1DB954]/15 text-[#1DB954]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
                       <HardDrive size={11} /> Local Offline
                     </span>
                     {(() => {
@@ -354,7 +354,7 @@ export function QueueDrawer() {
                 <button
                   onClick={togglePlayPause}
                   title="Play / Pause"
-                  className="w-11 h-11 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all cursor-pointer"
                 >
                   {isLoadingStream ? (
                     <Loader2 size={18} className="animate-spin text-black" />
@@ -379,7 +379,7 @@ export function QueueDrawer() {
                   onClick={() => void downloadTrack(currentTrack, true)}
                   className="w-full py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Download size={14} className="text-[#1DB954]" />
+                  <Download size={14} className="text-[#F59E0B]" />
                   {serverTrack ? "Save Offline Copy" : "Download Audio"}
                 </button>
               )}
@@ -388,7 +388,7 @@ export function QueueDrawer() {
               {liveFriends.length > 0 && (
                 <div className="pt-2 border-t border-white/[0.06] space-y-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    <Radio size={12} className="text-[#1DB954]" />
+                    <Radio size={12} className="text-[#F59E0B]" />
                     <span>Friends Live</span>
                   </div>
                   <div className="space-y-1.5">
@@ -398,7 +398,7 @@ export function QueueDrawer() {
                         onClick={() => openUserProfile(f.id)}
                         className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
                       >
-                        <div className="w-7 h-7 rounded-full bg-[#1DB954]/20 text-[#1DB954] text-xs font-extrabold flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] text-xs font-extrabold flex items-center justify-center shrink-0">
                           {f.displayName.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -422,7 +422,7 @@ export function QueueDrawer() {
                     <span>Next in Queue</span>
                     <button
                       onClick={() => setTab("queue")}
-                      className="text-[#1DB954] hover:underline capitalize font-semibold cursor-pointer"
+                      className="text-[#F59E0B] hover:underline capitalize font-semibold cursor-pointer"
                     >
                       Open queue
                     </button>
@@ -482,7 +482,7 @@ export function QueueDrawer() {
             </div>
           ) : lyricsLoading ? (
             <div className="h-full flex flex-col items-center justify-center gap-2.5 text-zinc-400">
-              <Loader2 size={22} className="animate-spin text-[#1DB954]" />
+              <Loader2 size={22} className="animate-spin text-[#F59E0B]" />
               <span className="text-xs">Finding synced lyrics...</span>
             </div>
           ) : lyrics?.instrumental ? (
@@ -552,7 +552,7 @@ export function QueueDrawer() {
                   iconSize={16}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-[#1DB954] truncate">
+                  <div className="text-xs font-bold text-[#F59E0B] truncate">
                     {currentTrack.title}
                   </div>
                   <div className="text-[11px] text-zinc-400 truncate mt-0.5">
@@ -608,7 +608,7 @@ export function QueueDrawer() {
                             {trackIsLocal && (
                               <HardDrive
                                 size={10}
-                                className="text-[#1DB954] shrink-0"
+                                className="text-[#F59E0B] shrink-0"
                               />
                             )}
                             {onVps && (

@@ -191,7 +191,7 @@ export function StatsView() {
       {/* Header + Range Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#1DB954]/15 ring-1 ring-[#1DB954]/30 flex items-center justify-center text-[#1DB954]">
+          <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/15 ring-1 ring-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
             <BarChart3 size={22} />
           </div>
           <div>
@@ -205,7 +205,7 @@ export function StatsView() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-[#181818] p-1 rounded-full ring-1 ring-white/[0.06]">
+          <div className="flex items-center bg-[#1B1815] p-1 rounded-full ring-1 ring-white/[0.06]">
             {(
               [
                 { id: "7d", label: "7 Days" },
@@ -218,7 +218,7 @@ export function StatsView() {
                 onClick={() => setRange(tab.id)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                   range === tab.id
-                    ? "bg-[#1DB954] text-black"
+                    ? "bg-[#F59E0B] text-black"
                     : "text-zinc-400 hover:text-white"
                 }`}
               >
@@ -230,7 +230,7 @@ export function StatsView() {
             onClick={() => void loadStats(range)}
             disabled={loading}
             title="Refresh stats"
-            className="w-9 h-9 rounded-full bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
+            className="w-9 h-9 rounded-full bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
@@ -254,7 +254,7 @@ export function StatsView() {
           {/* Hero Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {/* Profile + Listening Time */}
-            <div className="md:col-span-2 rounded-2xl bg-gradient-to-br from-[#1DB954]/20 via-[#181818] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col justify-between gap-4">
+            <div className="md:col-span-2 rounded-2xl bg-gradient-to-br from-[#F59E0B]/20 via-[#1B1815] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col justify-between gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
@@ -264,7 +264,7 @@ export function StatsView() {
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 text-zinc-200">
                       {stats.profile.role}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#1DB954]/20 text-[#1DB954]">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F59E0B]/20 text-[#F59E0B]">
                       {stats.profile.balanceBadge}
                     </span>
                   </div>
@@ -308,12 +308,12 @@ export function StatsView() {
             </div>
 
             {/* Contributions Card */}
-            <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
+            <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Your Contributions
                 </span>
-                <Upload size={16} className="text-[#1DB954]" />
+                <Upload size={16} className="text-[#F59E0B]" />
               </div>
               <div>
                 <div className="text-2xl font-extrabold text-white">
@@ -326,14 +326,14 @@ export function StatsView() {
                   {formatBytes(stats.contribution.bytesUploaded)} shared to VPS
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-[#1DB954] font-semibold bg-[#1DB954]/10 px-2.5 py-1.5 rounded-lg w-fit">
+              <div className="flex items-center gap-1.5 text-xs text-[#F59E0B] font-semibold bg-[#F59E0B]/10 px-2.5 py-1.5 rounded-lg w-fit">
                 <Share2 size={13} />
                 <span>Helped friends {stats.contribution.helpedPlays}×</span>
               </div>
             </div>
 
             {/* Account Quota & Devices */}
-            <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
+            <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Account Status
@@ -363,7 +363,7 @@ export function StatsView() {
                   {stats.quota.monthlyLimitBytes > 0 && (
                     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-[#1DB954] rounded-full"
+                        className="h-full bg-[#F59E0B] rounded-full"
                         style={{
                           width: `${Math.min(
                             100,
@@ -389,7 +389,7 @@ export function StatsView() {
 
           {/* 14-Day Activity + Community Podium */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-sm font-bold text-white">
@@ -399,7 +399,7 @@ export function StatsView() {
                     Daily track plays across your devices
                   </p>
                 </div>
-                <Sparkles size={16} className="text-[#1DB954]" />
+                <Sparkles size={16} className="text-[#F59E0B]" />
               </div>
               <div className="flex items-end gap-1.5 h-28 pt-2">
                 {stats.dailyActivity.map((d) => {
@@ -416,7 +416,7 @@ export function StatsView() {
                       <div
                         className={`w-full rounded-t-md transition-all ${
                           d.plays > 0
-                            ? "bg-[#1DB954]/80 group-hover:bg-[#1ed760]"
+                            ? "bg-[#F59E0B]/80 group-hover:bg-[#FBBF24]"
                             : "bg-white/[0.06]"
                         }`}
                         style={{ height: `${d.plays > 0 ? pct : 6}%` }}
@@ -430,7 +430,7 @@ export function StatsView() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between">
+            <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-sm font-bold text-white">
@@ -453,7 +453,7 @@ export function StatsView() {
                       key={entry.name}
                       className={`flex items-center justify-between px-3 py-2 rounded-xl ${
                         entry.isMe
-                          ? "bg-[#1DB954]/15 ring-1 ring-[#1DB954]/30"
+                          ? "bg-[#F59E0B]/15 ring-1 ring-[#F59E0B]/30"
                           : "bg-white/[0.03]"
                       }`}
                     >
@@ -477,7 +477,7 @@ export function StatsView() {
           </div>
 
           {/* Top 10 Tracks */}
-          <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5">
+          <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-base font-extrabold text-white">
@@ -491,7 +491,7 @@ export function StatsView() {
                 <button
                   onClick={() => void handleSaveTopPlaylist()}
                   disabled={savingTop}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Plus size={14} />
                   <span>Save as Playlist</span>
@@ -517,7 +517,7 @@ export function StatsView() {
                       <span className="w-6 text-center text-xs font-bold text-zinc-400 group-hover:hidden">
                         {i + 1}
                       </span>
-                      <span className="w-6 hidden group-hover:flex items-center justify-center text-[#1DB954]">
+                      <span className="w-6 hidden group-hover:flex items-center justify-center text-[#F59E0B]">
                         <Play size={14} fill="currentColor" />
                       </span>
                       <CoverImage
@@ -537,7 +537,7 @@ export function StatsView() {
                       <div className="hidden sm:flex items-center gap-3 w-40">
                         <div className="flex-1 h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
                           <div
-                            className="h-full bg-[#1DB954] rounded-full"
+                            className="h-full bg-[#F59E0B] rounded-full"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -556,7 +556,7 @@ export function StatsView() {
           </section>
 
           {/* Top 10 Artists */}
-          <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5">
+          <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
             <div className="mb-4">
               <h2 className="text-base font-extrabold text-white">
                 Top 10 Artists
@@ -608,7 +608,7 @@ export function StatsView() {
           </section>
 
           {/* Top 10 Playlists */}
-          <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.06] p-5">
+          <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-base font-extrabold text-white">

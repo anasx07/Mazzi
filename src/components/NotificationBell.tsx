@@ -110,7 +110,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-10 w-80 max-h-96 flex flex-col rounded-2xl bg-[#181818] ring-1 ring-white/10 shadow-2xl overflow-hidden z-50">
+        <div className="absolute right-0 top-10 w-80 max-h-96 flex flex-col rounded-2xl bg-[#1B1815] ring-1 ring-white/10 shadow-2xl overflow-hidden z-50">
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
             <span className="text-xs font-extrabold text-white">
               Notifications
@@ -119,7 +119,7 @@ export function NotificationBell() {
               <button
                 type="button"
                 onClick={() => void markAllRead()}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1DB954] hover:text-[#1ed760] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F59E0B] hover:text-[#FBBF24] cursor-pointer"
               >
                 <CheckCheck size={13} /> Mark all read
               </button>
@@ -158,10 +158,10 @@ export function NotificationBell() {
                       }
                     }}
                     className={`flex items-start gap-3 px-4 py-3 hover:bg-white/[0.05] transition-colors cursor-pointer ${
-                      !it.isRead ? "bg-[#1DB954]/[0.07]" : ""
+                      !it.isRead ? "bg-[#F59E0B]/[0.07]" : ""
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-full bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center shrink-0 mt-0.5">
                       <Icon size={14} />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -179,7 +179,7 @@ export function NotificationBell() {
                               e.stopPropagation();
                               void handleFollowBack(it.actorId, it.actorName);
                             }}
-                            className="px-2 py-0.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-[10px] font-bold cursor-pointer"
+                            className="px-2 py-0.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-[10px] font-bold cursor-pointer"
                           >
                             Follow Back
                           </button>
@@ -187,7 +187,7 @@ export function NotificationBell() {
                       </div>
                     </div>
                     {!it.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-[#1DB954] shrink-0 mt-2" />
+                      <span className="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0 mt-2" />
                     )}
                   </div>
                 );

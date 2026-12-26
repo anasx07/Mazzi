@@ -485,7 +485,7 @@ export function PlayerBar() {
               <div className="mt-1 flex items-center gap-1.5">
                 {currentTrack.localAudioPath ? (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#1DB954]/15 text-[#1DB954]">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F59E0B]/15 text-[#F59E0B]">
                       <HardDrive size={10} /> Local
                     </span>
                     {(() => {
@@ -550,7 +550,7 @@ export function PlayerBar() {
                         <button
                           disabled={Boolean(busy)}
                           onClick={() => void downloadTrack(currentTrack, true)}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#1DB954]/15 text-[#1DB954] hover:bg-[#1DB954] hover:text-black cursor-pointer transition-colors disabled:opacity-75"
+                          className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F59E0B]/15 text-[#F59E0B] hover:bg-[#F59E0B] hover:text-black cursor-pointer transition-colors disabled:opacity-75"
                         >
                           {busy ? (
                             <>
@@ -590,7 +590,7 @@ export function PlayerBar() {
               >
                 <Heart
                   size={17}
-                  className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+                  className={isLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
                 />
               </button>
             </div>
@@ -607,12 +607,12 @@ export function PlayerBar() {
             onClick={toggleShuffle}
             title="Shuffle"
             className={`relative cursor-pointer transition-colors ${
-              shuffle ? "text-[#1DB954]" : "text-zinc-400 hover:text-white"
+              shuffle ? "text-[#F59E0B]" : "text-zinc-400 hover:text-white"
             }`}
           >
             <Shuffle size={15} />
             {shuffle && (
-              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#F59E0B]" />
             )}
           </button>
           <button
@@ -661,13 +661,13 @@ export function PlayerBar() {
             title={`Repeat: ${repeat}`}
             className={`relative cursor-pointer transition-colors ${
               repeat !== "off"
-                ? "text-[#1DB954]"
+                ? "text-[#F59E0B]"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
             {repeat === "one" ? <Repeat1 size={15} /> : <Repeat size={15} />}
             {repeat !== "off" && (
-              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#F59E0B]" />
             )}
           </button>
           <button
@@ -675,13 +675,13 @@ export function PlayerBar() {
             title={`Radio Autoplay: ${autoplayEnabled ? "ON" : "OFF"}`}
             className={`relative cursor-pointer transition-colors ${
               autoplayEnabled
-                ? "text-[#1DB954]"
+                ? "text-[#F59E0B]"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
             <InfinityIcon size={15} />
             {autoplayEnabled && (
-              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#F59E0B]" />
             )}
           </button>
         </div>
@@ -716,12 +716,12 @@ export function PlayerBar() {
           title="Up Next Queue"
           aria-label="Toggle queue"
           className={`relative p-1.5 cursor-pointer transition-colors ${
-            queueOpen ? "text-[#1DB954]" : "text-zinc-400 hover:text-white"
+            queueOpen ? "text-[#F59E0B]" : "text-zinc-400 hover:text-white"
           }`}
         >
           <ListMusic size={17} />
           {queueOpen && (
-            <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+            <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#F59E0B]" />
           )}
         </button>
         <button

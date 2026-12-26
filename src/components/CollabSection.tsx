@@ -39,14 +39,14 @@ function MiniAvatar({
         src={src}
         alt={name}
         title={name}
-        className="w-6 h-6 rounded-full object-cover ring-2 ring-[#181818] shrink-0"
+        className="w-6 h-6 rounded-full object-cover ring-2 ring-[#1B1815] shrink-0"
       />
     );
   }
   return (
     <div
       title={name}
-      className="w-6 h-6 rounded-full bg-[#1DB954]/25 ring-2 ring-[#181818] text-[10px] font-bold text-[#1DB954] flex items-center justify-center shrink-0"
+      className="w-6 h-6 rounded-full bg-[#F59E0B]/25 ring-2 ring-[#1B1815] text-[10px] font-bold text-[#F59E0B] flex items-center justify-center shrink-0"
     >
       {(name || "?").charAt(0).toUpperCase()}
     </div>
@@ -200,7 +200,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-extrabold text-white flex items-center gap-2">
-            <ListMusic size={18} className="text-[#1DB954]" />
+            <ListMusic size={18} className="text-[#F59E0B]" />
             <span>Collaborative Playlists</span>
           </h2>
           <p className="text-xs text-zinc-400">
@@ -214,7 +214,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
             onChange={(e) => setNewName(e.target.value)}
             placeholder="New collab playlist..."
             maxLength={64}
-            className="bg-[#202020] rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+            className="bg-[#202020] rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
           />
           <button
             type="button"
@@ -232,7 +232,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
           <button
             type="submit"
             disabled={creating || !newName.trim()}
-            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             <Plus size={14} /> Create
           </button>
@@ -240,7 +240,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
       </div>
 
       {active ? (
-        <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.08] p-5 space-y-4">
+        <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.08] p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <button
@@ -285,7 +285,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
               {active.canEdit && currentTrack && (
                 <button
                   onClick={() => void handleAddCurrentTrack()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold cursor-pointer"
                 >
                   <Plus size={14} /> Add Playing Track
                 </button>
@@ -357,7 +357,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                     <span className="w-5 text-center text-xs text-zinc-500 group-hover:hidden">
                       {idx + 1}
                     </span>
-                    <span className="w-5 hidden group-hover:flex justify-center text-[#1DB954]">
+                    <span className="w-5 hidden group-hover:flex justify-center text-[#F59E0B]">
                       <Play size={13} fill="currentColor" />
                     </span>
                     <CoverImage
@@ -409,7 +409,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
           )}
         </div>
       ) : playlists.length === 0 ? (
-        <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
+        <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
           No collaborative playlists yet. Create one above and invite a Mutual Friend!
         </div>
       ) : (
@@ -418,7 +418,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
             <button
               key={pl.id}
               onClick={() => void openPlaylist(pl.id)}
-              className="rounded-2xl bg-[#181818] hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+              className="rounded-2xl bg-[#1B1815] hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
             >
               <CoverImage
                 remoteUrl={pl.coverUrl ?? null}

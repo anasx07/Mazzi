@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Disc3,
   Heart,
   Home,
   Library,
@@ -13,6 +12,7 @@ import {
 import { useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { CoverImage } from "./CoverImage";
+import { MazziLogo } from "./MazziLogo";
 
 export function Sidebar() {
   const {
@@ -54,9 +54,9 @@ export function Sidebar() {
         }`}
       >
         {active && (
-          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#1DB954]" />
+          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#F59E0B]" />
         )}
-        <Icon size={20} className={active ? "text-[#1DB954]" : ""} />
+        <Icon size={20} className={active ? "text-[#F59E0B]" : ""} />
         <span>{label}</span>
       </button>
     );
@@ -65,14 +65,15 @@ export function Sidebar() {
   return (
     <aside className="w-[260px] shrink-0 flex flex-col gap-2 h-full">
       {/* Top Bento Card: Brand + Primary Nav */}
-      <div className="rounded-xl bg-[#121212] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2">
+      <div className="rounded-xl bg-[#141210] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2">
         <button
           onClick={() => setActiveView("home")}
           className="flex items-center gap-2.5 px-2 py-1 text-left cursor-pointer group"
         >
-          <div className="w-8 h-8 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20 group-hover:scale-105 transition-transform">
-            <Disc3 size={18} className="text-black" />
-          </div>
+          <MazziLogo
+            size={34}
+            className="group-hover:scale-105 transition-transform"
+          />
           <span className="text-lg font-extrabold tracking-tight text-white">
             Mazzi
           </span>
@@ -88,7 +89,7 @@ export function Sidebar() {
       </div>
 
       {/* Bottom Bento Card: Library */}
-      <div className="flex-1 min-h-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2.5 overflow-hidden">
+      <div className="flex-1 min-h-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2.5 overflow-hidden">
         <div className="flex items-center justify-between px-2 pt-0.5">
           <div className="flex items-center gap-2 text-zinc-400">
             <Library size={18} />
@@ -116,11 +117,11 @@ export function Sidebar() {
                 if (e.key === "Escape") setCreating(false);
               }}
               placeholder="Playlist name..."
-              className="flex-1 bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#1DB954]"
+              className="flex-1 bg-[#202020] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
             />
             <button
               onClick={() => void handleCreate()}
-              className="px-3 py-1.5 rounded-lg bg-[#1DB954] text-black text-xs font-bold hover:bg-[#1ed760] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#F59E0B] text-black text-xs font-bold hover:bg-[#FBBF24] cursor-pointer"
             >
               Add
             </button>
@@ -143,7 +144,7 @@ export function Sidebar() {
             <div className="min-w-0">
               <div
                 className={`text-sm font-semibold truncate ${
-                  activeView === "liked" ? "text-[#1DB954]" : "text-white"
+                  activeView === "liked" ? "text-[#F59E0B]" : "text-white"
                 }`}
               >
                 Liked Songs
@@ -156,7 +157,7 @@ export function Sidebar() {
 
           {/* Playlists */}
           {library.playlists.length === 0 ? (
-            <div className="mx-1 mt-3 p-4 rounded-xl bg-[#181818] space-y-2.5">
+            <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-2.5">
               <div className="text-xs font-bold text-white">
                 Build your library
               </div>
@@ -200,7 +201,7 @@ export function Sidebar() {
                   <div className="min-w-0 flex-1">
                     <div
                       className={`text-sm font-semibold truncate ${
-                        active || isPlayingHere ? "text-[#1DB954]" : "text-white"
+                        active || isPlayingHere ? "text-[#F59E0B]" : "text-white"
                       }`}
                     >
                       {pl.name}
@@ -212,7 +213,7 @@ export function Sidebar() {
                   {isPlayingHere && (
                     <Volume2
                       size={15}
-                      className="text-[#1DB954] shrink-0 mr-1"
+                      className="text-[#F59E0B] shrink-0 mr-1"
                     />
                   )}
                 </button>

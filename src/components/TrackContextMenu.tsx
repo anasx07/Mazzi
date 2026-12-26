@@ -94,7 +94,7 @@ export function TrackContextMenu() {
       ref={menuRef}
       style={{ left: coords.left, top: coords.top }}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed z-[120] w-[224px] rounded-xl bg-[#242424] ring-1 ring-white/10 shadow-2xl shadow-black/80 p-1.5"
+      className="fixed z-[120] w-[224px] rounded-xl bg-[#26221D] ring-1 ring-white/10 shadow-2xl shadow-black/80 p-1.5"
     >
       {/* Track header */}
       <div className="px-3 py-1.5 border-b border-white/[0.07] mb-1">
@@ -111,7 +111,7 @@ export function TrackContextMenu() {
         }}
         className={itemClass}
       >
-        <Play size={14} className="text-[#1DB954] fill-[#1DB954]" /> Play
+        <Play size={14} className="text-[#F59E0B] fill-[#F59E0B]" /> Play
       </button>
 
       <button
@@ -176,7 +176,7 @@ export function TrackContextMenu() {
                 >
                   <span className="truncate">{pl.name}</span>
                   {alreadyIn && (
-                    <Check size={12} className="text-[#1DB954] shrink-0" />
+                    <Check size={12} className="text-[#F59E0B] shrink-0" />
                   )}
                 </button>
               );
@@ -204,7 +204,7 @@ export function TrackContextMenu() {
       >
         <Heart
           size={14}
-          className={isLiked ? "fill-[#1DB954] text-[#1DB954]" : ""}
+          className={isLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
         />
         {isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
       </button>

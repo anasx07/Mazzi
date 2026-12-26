@@ -174,7 +174,7 @@ export function UserProfileView() {
       </button>
 
       {/* Profile Hero */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#1DB954]/20 via-[#181818] to-[#121212] ring-1 ring-white/[0.08] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+      <div className="rounded-2xl bg-gradient-to-br from-[#F59E0B]/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
         {avatar ? (
           <img
             src={avatar}
@@ -182,7 +182,7 @@ export function UserProfileView() {
             className="w-24 h-24 rounded-full object-cover shadow-2xl ring-2 ring-white/10 shrink-0"
           />
         ) : (
-          <div className="w-24 h-24 rounded-full bg-[#1DB954]/20 ring-2 ring-[#1DB954]/30 text-[#1DB954] text-4xl font-extrabold flex items-center justify-center shrink-0">
+          <div className="w-24 h-24 rounded-full bg-[#F59E0B]/20 ring-2 ring-[#F59E0B]/30 text-[#F59E0B] text-4xl font-extrabold flex items-center justify-center shrink-0">
             {profile.displayName.charAt(0).toUpperCase()}
           </div>
         )}
@@ -193,7 +193,7 @@ export function UserProfileView() {
               {profile.role}
             </span>
             {profile.isMutual && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1DB954]/20 text-[#1DB954] text-[10px] font-bold uppercase">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] text-[10px] font-bold uppercase">
                 <Check size={11} /> Mutual Friend
               </span>
             )}
@@ -214,7 +214,7 @@ export function UserProfileView() {
               following
             </span>
             <span className="inline-flex items-center gap-1">
-              <Upload size={12} className="text-[#1DB954]" />{" "}
+              <Upload size={12} className="text-[#F59E0B]" />{" "}
               {profile.tracksUploaded} songs shared
             </span>
             <span className="inline-flex items-center gap-1">
@@ -223,7 +223,7 @@ export function UserProfileView() {
             </span>
           </div>
           {profile.liveNow && (
-            <div className="inline-flex items-center gap-1.5 text-xs text-[#1DB954] bg-[#1DB954]/10 px-3 py-1 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-xs text-[#F59E0B] bg-[#F59E0B]/10 px-3 py-1 rounded-full">
               <Radio size={13} />
               <span>
                 Listening now: <strong>{profile.liveNow.title}</strong> by{" "}
@@ -239,7 +239,7 @@ export function UserProfileView() {
             className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               profile.isFollowing
                 ? "bg-white/10 hover:bg-white/20 text-white"
-                : "bg-[#1DB954] hover:bg-[#1ed760] text-black"
+                : "bg-[#F59E0B] hover:bg-[#FBBF24] text-black"
             }`}
           >
             {profile.isFollowing ? (
@@ -277,7 +277,7 @@ export function UserProfileView() {
             onClick={() => setTab(t.id)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
               tab === t.id
-                ? "bg-[#1DB954] text-black"
+                ? "bg-[#F59E0B] text-black"
                 : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
             }`}
           >
@@ -287,7 +287,7 @@ export function UserProfileView() {
       </div>
 
       {tab === "followers" && (
-        <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-5">
+        <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-5">
           {!profile.canViewFollowers ? (
             <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
               {profile.followersVisibility === "friends" ? (
@@ -319,7 +319,7 @@ export function UserProfileView() {
                     {av ? (
                       <img src={av} alt={u.displayName} className="w-10 h-10 rounded-full object-cover" />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-[#1DB954]/20 text-[#1DB954] font-bold flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] font-bold flex items-center justify-center">
                         {u.displayName.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -333,7 +333,7 @@ export function UserProfileView() {
       )}
 
       {tab === "following" && (
-        <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-5">
+        <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-5">
           {!profile.canViewFollowing ? (
             <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
               {profile.followingVisibility === "friends" ? (
@@ -365,7 +365,7 @@ export function UserProfileView() {
                     {av ? (
                       <img src={av} alt={u.displayName} className="w-10 h-10 rounded-full object-cover" />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-[#1DB954]/20 text-[#1DB954] font-bold flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] font-bold flex items-center justify-center">
                         {u.displayName.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -379,7 +379,7 @@ export function UserProfileView() {
       )}
 
       {tab === "artists" && (
-        <section className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] p-5">
+        <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-5">
           {!profile.canViewArtists ? (
             <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
               {profile.artistsVisibility === "friends" ? (
@@ -429,7 +429,7 @@ export function UserProfileView() {
           Public Playlists ({profile.publicPlaylists.length})
         </h2>
         {profile.publicPlaylists.length === 0 ? (
-          <div className="rounded-2xl bg-[#181818] p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl bg-[#1B1815] p-8 text-center text-sm text-zinc-500">
             No public playlists shared yet.
           </div>
         ) : (
@@ -440,7 +440,7 @@ export function UserProfileView() {
                 onClick={() => {
                   if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
                 }}
-                className="group p-3.5 rounded-xl bg-[#181818] hover:bg-[#242424] ring-1 ring-white/[0.04] flex flex-col gap-3 cursor-pointer"
+                className="group p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.04] flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -465,7 +465,7 @@ export function UserProfileView() {
                       <Plus size={15} />
                     </button>
                   )}
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
                     <Play size={18} className="fill-black ml-0.5" />
                   </span>
                 </div>
@@ -491,11 +491,11 @@ export function UserProfileView() {
           Recently Added to Mazzi ({profile.recentUploads.length})
         </h2>
         {profile.recentUploads.length === 0 ? (
-          <div className="rounded-2xl bg-[#181818] p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl bg-[#1B1815] p-8 text-center text-sm text-zinc-500">
             No tracks uploaded yet.
           </div>
         ) : (
-          <div className="rounded-2xl bg-[#181818] ring-1 ring-white/[0.05] divide-y divide-white/[0.04] p-2">
+          <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] divide-y divide-white/[0.04] p-2">
             {profile.recentUploads.map((ct, i) => {
               const queue = profile.recentUploads.map(toMeta);
               return (

@@ -33,10 +33,10 @@ export function UpdateBanner() {
   const isBusy = status === "downloading" || status === "installing";
 
   return (
-    <div className="shrink-0 bg-emerald-950/80 border-b border-[#1DB954]/40 px-4 py-2.5 text-xs">
+    <div className="shrink-0 bg-emerald-950/80 border-b border-[#F59E0B]/40 px-4 py-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 max-w-6xl mx-auto">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Sparkles size={15} className="text-[#1DB954] shrink-0" />
+          <Sparkles size={15} className="text-[#F59E0B] shrink-0" />
           <div className="min-w-0">
             <span className="font-semibold text-white">
               Mazzi v{availableVersion} is available
@@ -47,7 +47,7 @@ export function UpdateBanner() {
             {releaseNotes && (
               <button
                 onClick={() => setShowNotes((v) => !v)}
-                className="ml-2 text-[#1DB954] hover:underline cursor-pointer"
+                className="ml-2 text-[#F59E0B] hover:underline cursor-pointer"
               >
                 {showNotes ? "Hide notes" : "Release notes"}
               </button>
@@ -60,7 +60,7 @@ export function UpdateBanner() {
             <div className="flex items-center gap-2">
               <div className="w-28 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                 <div
-                  className="h-full bg-[#1DB954] transition-all duration-150"
+                  className="h-full bg-[#F59E0B] transition-all duration-150"
                   style={{ width: `${Math.max(4, Math.round(progressPercent))}%` }}
                 />
               </div>
@@ -73,7 +73,7 @@ export function UpdateBanner() {
           )}
 
           {status === "installing" && (
-            <span className="inline-flex items-center gap-1.5 text-[#1DB954] font-medium">
+            <span className="inline-flex items-center gap-1.5 text-[#F59E0B] font-medium">
               <Loader2 size={13} className="animate-spin" /> Installing &amp; relaunching...
             </span>
           )}
@@ -81,7 +81,7 @@ export function UpdateBanner() {
           {!isBusy && (
             <button
               onClick={() => void downloadAndInstall()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1DB954] text-black font-semibold hover:bg-[#1ed760] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F59E0B] text-black font-semibold hover:bg-[#FBBF24] cursor-pointer transition-colors"
             >
               <Download size={13} />
               Update Now

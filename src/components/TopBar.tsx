@@ -222,7 +222,7 @@ export function TopBar() {
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               engineHasError
                 ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
-                : "bg-[#1DB954]/15 text-[#1DB954] hover:bg-[#1DB954]/25"
+                : "bg-[#F59E0B]/15 text-[#F59E0B] hover:bg-[#F59E0B]/25"
             }`}
           >
             {engineInstalling && <Loader2 size={12} className="animate-spin" />}
@@ -244,7 +244,7 @@ export function TopBar() {
             }
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
               serverConnected
-                ? "bg-[#1DB954]/12 text-[#1DB954] hover:bg-[#1DB954]/20"
+                ? "bg-[#F59E0B]/12 text-[#F59E0B] hover:bg-[#F59E0B]/20"
                 : "bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
             }`}
           >
@@ -268,7 +268,7 @@ export function TopBar() {
         >
           <Download size={15} />
           {activeDlCount > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#1DB954] text-black text-[9px] font-bold flex items-center justify-center tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#F59E0B] text-black text-[9px] font-bold flex items-center justify-center tabular-nums">
               {activeDlCount}
             </span>
           ) : failedDlCount > 0 ? (
