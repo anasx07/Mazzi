@@ -14,6 +14,7 @@ import { useEngineStore } from "./store/useEngineStore";
 import { useMazziStore } from "./store/useMazziStore";
 import { useUpdaterStore } from "./store/useUpdaterStore";
 import { ArtistView } from "./views/ArtistView";
+import { CollectionView } from "./views/CollectionView";
 import { HomeView } from "./views/HomeView";
 import { ImportView } from "./views/ImportView";
 import { PeopleView } from "./views/PeopleView";
@@ -185,6 +186,8 @@ export function App() {
         return <UserProfileView />;
       case "radio":
         return <RadioView />;
+      case "collection":
+        return <CollectionView />;
       case "playlist":
         return <PlaylistView mode="playlist" />;
       case "artist":

@@ -56,7 +56,7 @@ export function SearchView() {
     fallbackId: string,
     kind: string
   ) => {
-    setActiveView("import");
+    setActiveView("collection");
     await fetchImportPreview(resolveCardInput(url, fallbackId, kind));
   };
 

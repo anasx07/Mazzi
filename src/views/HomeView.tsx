@@ -241,7 +241,7 @@ export function HomeView() {
   };
 
   const handleImportDeezer = async (id: string, kind: "playlist" | "album") => {
-    setActiveView("import");
+    setActiveView("collection");
     await fetchImportPreview(`deezer:${kind}:${id}`);
   };
 
