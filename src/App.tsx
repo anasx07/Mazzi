@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { DownloadManager } from "./components/DownloadManager";
+import { EngineSetupDialog } from "./components/EngineSetupDialog";
 import { PlayerBar } from "./components/PlayerBar";
 import { QueueDrawer } from "./components/QueueDrawer";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { useEngineStore } from "./store/useEngineStore";
 import { useMazziStore } from "./store/useMazziStore";
 import { useUpdaterStore } from "./store/useUpdaterStore";
 import { ArtistView } from "./views/ArtistView";
@@ -27,18 +29,34 @@ export function App() {
     toast,
   } = useMazziStore();
   const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
+  const { initListener: initEngineListener, autoInstallIfMissing } =
+    useEngineStore();
 
   useEffect(() => {
     void loadLibrary();
     void loadConfig();
     void loadHomeFeed();
     void refreshCacheStats();
-    void checkDownloaderStatus();
     void loadCurrentVersion();
     void checkForUpdates(false);
 
     let active = true;
     let cleanup: (() => void) | undefined;
+    let cleanupEngine: (() => void) | undefined;
+
+    void initEngineListener().then((fn) => {
+      if (!active) {
+        fn();
+      } else {
+        cleanupEngine = fn;
+        void checkDownloaderStatus().then(() => {
+          if (active) {
+            autoInstallIfMissing(useMazziStore.getState().downloaderStatus);
+          }
+        });
+      }
+    });
+
     void initDownloadListener().then((fn) => {
       if (!active) {
         fn();
@@ -49,6 +67,7 @@ export function App() {
     return () => {
       active = false;
       cleanup?.();
+      cleanupEngine?.();
     };
   }, [
     loadLibrary,
@@ -57,6 +76,8 @@ export function App() {
     refreshCacheStats,
     checkDownloaderStatus,
     initDownloadListener,
+    initEngineListener,
+    autoInstallIfMissing,
     loadCurrentVersion,
     checkForUpdates,
   ]);
@@ -131,6 +152,7 @@ export function App() {
     <div className="h-screen w-screen flex flex-col bg-black text-white overflow-hidden">
       <UpdateBanner />
       <DownloadManager />
+      <EngineSetupDialog />
       <TopBar />
       <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />

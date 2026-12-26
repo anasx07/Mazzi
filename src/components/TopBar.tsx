@@ -5,11 +5,13 @@ import {
   CloudOff,
   Download,
   Link2,
+  Loader2,
   Search,
   Settings,
   X,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
 
 export function TopBar() {
@@ -32,6 +34,33 @@ export function TopBar() {
     downloadManagerOpen,
     toggleDownloadManager,
   } = useMazziStore();
+
+  const {
+    targets: engineTargets,
+    progress: engineProgress,
+    dialogOpen: engineDialogOpen,
+    isInstalling: engineInstalling,
+    restore: restoreEngineDialog,
+  } = useEngineStore();
+  const engineDoneCount = engineTargets.filter(
+    (t) => engineProgress[t].status === "done"
+  ).length;
+  const engineHasError = engineTargets.some(
+    (t) => engineProgress[t].status === "error"
+  );
+  const enginePercent =
+    engineTargets.length > 0
+      ? Math.round(
+          engineTargets.reduce(
+            (sum, t) => sum + (engineProgress[t].percent || 0),
+            0
+          ) / engineTargets.length
+        )
+      : 0;
+  const showEnginePill =
+    !engineDialogOpen &&
+    engineTargets.length > 0 &&
+    (engineInstalling || engineHasError);
 
   const dlEntries = Object.values(downloads);
   const activeDlCount = dlEntries.filter(
@@ -154,8 +183,27 @@ export function TopBar() {
         </div>
       </form>
 
-      {/* Right: VPS Status + Quick Actions */}
+      {/* Right: Engine Setup Pill + VPS Status + Quick Actions */}
       <div className="flex items-center gap-2 shrink-0">
+        {showEnginePill && (
+          <button
+            onClick={restoreEngineDialog}
+            title="Show audio engine setup progress"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              engineHasError
+                ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
+                : "bg-[#1DB954]/15 text-[#1DB954] hover:bg-[#1DB954]/25"
+            }`}
+          >
+            {engineInstalling && <Loader2 size={12} className="animate-spin" />}
+            <span className="tabular-nums">
+              {engineHasError
+                ? "Setup failed"
+                : `Engines ${engineDoneCount}/${engineTargets.length} · ${enginePercent}%`}
+            </span>
+          </button>
+        )}
+
         {hasServerConfigured && (
           <button
             onClick={() => setActiveView("settings")}
