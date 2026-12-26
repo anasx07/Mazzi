@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { CollabSection } from "../components/CollabSection";
 import { SaharaSelect } from "../components/SaharaSelect";
+import { PeopleViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type { ProfileVisibility, UserProfileSummary } from "../types/music";
 
@@ -210,6 +211,8 @@ export function PeopleView() {
         </div>
       )}
 
+      {loading && !me && <PeopleViewSkeleton />}
+
       {/* Your Profile Editor */}
       {me && (
         <section className="rounded-2xl bg-gradient-to-br from-[#F59E0B]/15 via-[#1B1815] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
@@ -308,6 +311,7 @@ export function PeopleView() {
       )}
 
       {/* Community Directory */}
+      {(!loading || users.length > 0) && (
       <section className="space-y-3">
         <h2 className="text-base font-extrabold text-white">
           Members ({others.length})
@@ -387,6 +391,7 @@ export function PeopleView() {
           </div>
         )}
       </section>
+      )}
 
       <CollabSection users={users} />
     </div>

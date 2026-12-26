@@ -3,7 +3,6 @@ import {
   ChevronDown,
   Heart,
   ListPlus,
-  Loader2,
   Play,
   Plus,
   Radio,
@@ -13,6 +12,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
+import { TrackRowsSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs, formatTotalDuration } from "../utils/format";
@@ -245,11 +245,8 @@ export function RadioView() {
       {/* Tracklist */}
       <div className="px-6">
         {activeRadio.loading ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-3 text-zinc-400">
-            <Loader2 size={26} className="animate-spin text-[#F59E0B]" />
-            <span className="text-xs font-medium">
-              Building {activeRadio.artistName} Radio...
-            </span>
+          <div className="py-2">
+            <TrackRowsSkeleton count={10} />
           </div>
         ) : activeRadio.tracks.length === 0 ? (
           <div className="py-16 text-center text-sm text-zinc-500">

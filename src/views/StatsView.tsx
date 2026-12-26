@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CoverImage } from "../components/CoverImage";
+import { StatsViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type { MyStatsResponse, TrackMetadata } from "../types/music";
 import { formatBytes, formatDurationMs } from "../utils/format";
@@ -248,6 +249,8 @@ export function StatsView() {
           </button>
         </div>
       )}
+
+      {loading && !stats && <StatsViewSkeleton />}
 
       {stats && (
         <>

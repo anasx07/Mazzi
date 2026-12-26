@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CoverImage } from "../components/CoverImage";
+import { UserProfileViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type {
   CommunityPlaylist,
@@ -139,11 +140,7 @@ export function UserProfileView() {
   });
 
   if (loading) {
-    return (
-      <div className="p-10 text-center text-sm text-zinc-400">
-        Loading profile...
-      </div>
-    );
+    return <UserProfileViewSkeleton />;
   }
 
   if (error || !profile) {
