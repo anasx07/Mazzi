@@ -335,8 +335,11 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   );
                   return (
                     <>
-                      <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-medium">
-                        <Cloud size={11} /> VPS
+                      <span
+                        title="Available on Mazzi Server"
+                        className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
+                      >
+                        <Cloud size={12} />
                       </span>
                       <span
                         title={q.tooltip}

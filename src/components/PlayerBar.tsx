@@ -504,8 +504,11 @@ export function PlayerBar() {
                   </>
                 ) : serverTrack ? (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">
-                      <Cloud size={10} /> VPS
+                    <span
+                      title="Available on Mazzi Server"
+                      className="inline-flex items-center justify-center p-1 rounded bg-sky-500/15 text-sky-400"
+                    >
+                      <Cloud size={11} />
                     </span>
                     {(() => {
                       const q = formatQualityBadge(

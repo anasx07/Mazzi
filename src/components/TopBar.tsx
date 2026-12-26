@@ -250,7 +250,7 @@ export function TopBar() {
           >
             {serverConnected ? <Cloud size={13} /> : <CloudOff size={13} />}
             <span className="hidden sm:inline">
-              {serverConnected ? "VPS Online" : "VPS Offline"}
+              {serverConnected ? "Online" : "Offline"}
             </span>
           </button>
         )}

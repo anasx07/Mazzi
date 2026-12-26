@@ -391,8 +391,11 @@ export function QueueDrawer() {
                   </>
                 ) : serverTrack ? (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400">
-                      <Cloud size={11} /> VPS Stream
+                    <span
+                      title="Available on Mazzi Server"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400"
+                    >
+                      <Cloud size={11} /> Mazzi Server
                     </span>
                     {(() => {
                       const q = formatQualityBadge(
