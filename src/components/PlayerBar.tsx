@@ -4,7 +4,6 @@ import {
   HardDrive,
   Heart,
   Infinity as InfinityIcon,
-  Link2,
   ListMusic,
   Loader2,
   Maximize2,
@@ -79,7 +78,6 @@ export function PlayerBar() {
     toggleLikeTrack,
     openArtist,
     openTrackContextMenu,
-    linkLocalAudioForTrack,
     downloads,
     downloadTrack,
     config,
@@ -569,14 +567,6 @@ export function PlayerBar() {
                         </button>
                       );
                     })()}
-                    <button
-                      onClick={() =>
-                        void linkLocalAudioForTrack(currentTrack.id)
-                      }
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 hover:bg-white/15 cursor-pointer"
-                    >
-                      <Link2 size={10} /> Link
-                    </button>
                   </>
                 )}
               </div>
