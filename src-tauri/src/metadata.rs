@@ -1,6 +1,88 @@
 use reqwest::Client;
 use serde_json::Value;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tokio::sync::{Mutex, Semaphore};
+
+const MOROCCO_CACHE_TTL: Duration = Duration::from_secs(6 * 60 * 60); // 6 hours
+static MOROCCO_CACHE: OnceLock<Mutex<Option<(Instant, Vec<TrackMetadata>)>>> = OnceLock::new();
+
+fn morocco_cache() -> &'static Mutex<Option<(Instant, Vec<TrackMetadata>)>> {
+    MOROCCO_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn primary_artist_clean(raw: &str) -> String {
+    let mut s = raw.trim().to_string();
+    for sep in [",", "&", "×", " feat.", " ft."] {
+        if let Some(idx) = s.to_lowercase().find(sep) {
+            if idx > 0 {
+                s.truncate(idx);
+            }
+        }
+    }
+    s.trim().to_string()
+}
+
+async fn resolve_deezer_track(http: &Client, title: &str, artist: &str) -> Option<TrackMetadata> {
+    let primary_artist = primary_artist_clean(artist);
+    let query = format!("{primary_artist} {title}").trim().to_string();
+    let encoded = urlencoding::encode(&query);
+    let url = format!("https://api.deezer.com/search/track?q={encoded}&limit=3");
+    let json = get_json(http, &url).await.ok()?;
+    let arr = json.get("data")?.as_array()?;
+    let target_title = title.trim().to_lowercase();
+
+    let picked = arr
+        .iter()
+        .find(|item| {
+            item.get("title")
+                .and_then(|v| v.as_str())
+                .map(|t| {
+                    let tl = t.to_lowercase();
+                    tl == target_title || tl.contains(&target_title) || target_title.contains(&tl)
+                })
+                .unwrap_or(false)
+        })
+        .or_else(|| arr.first())?;
+
+    let id = picked.get("id")?.as_u64()?.to_string();
+    let dz_title = picked.get("title")?.as_str()?.to_string();
+    let artist_obj = picked.get("artist");
+    let dz_artist = artist_obj
+        .and_then(|a| a.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or(artist)
+        .to_string();
+    let artist_id = artist_obj
+        .and_then(|a| a.get("id"))
+        .and_then(|v| v.as_u64())
+        .map(|n| format!("dz_{n}"));
+    let album_obj = picked.get("album");
+    let album = album_obj
+        .and_then(|a| a.get("title"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("Single")
+        .to_string();
+    let cover_url = album_obj.and_then(best_deezer_cover);
+    let duration_ms = picked.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
+    let link = picked.get("link").and_then(|v| v.as_str()).map(String::from);
+
+    Some(TrackMetadata {
+        id: format!("dz_{id}"),
+        title: dz_title,
+        artist: dz_artist,
+        artist_id,
+        album,
+        duration_ms,
+        cover_url,
+        local_cover_path: None,
+        local_audio_path: None,
+        release_date: None,
+        spotify_url: link,
+        is_liked: false,
+        added_at: now_epoch_ms(),
+    })
+}
 
 use crate::models::{
     ArtistProfile, ArtistSummary, HomeFeed, PlaylistMetadata, SearchResults, SpotifyAlbumSummary,
@@ -1028,87 +1110,96 @@ pub async fn fetch_home_feed(http: &Client) -> Result<HomeFeed, String> {
         }
     }
 
-    let mut morocco_tracks = Vec::new();
-    if let Ok(ma) = ma_res {
-        if let Some(arr) = ma
-            .get("feed")
-            .and_then(|f| f.get("results"))
-            .and_then(|r| r.as_array())
-        {
-            morocco_tracks = arr
-                .iter()
-                .filter_map(|item| {
-                    let id = item.get("id")?.as_str()?.to_string();
-                    let title = item.get("name")?.as_str()?.to_string();
-                    let artist = item
-                        .get("artistName")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Unknown Artist")
-                        .to_string();
-                    let cover_url = upgrade_itunes_artwork(
-                        item.get("artworkUrl100").and_then(|v| v.as_str()),
-                    );
-                    let release_date = item
-                        .get("releaseDate")
-                        .and_then(|v| v.as_str())
-                        .map(String::from);
-                    let link = item.get("url").and_then(|v| v.as_str()).map(String::from);
+    // Check 6h in-memory cache for resolved Morocco Top 15 (Apple RSS rank -> Deezer metadata)
+    let cached_morocco = {
+        let guard = morocco_cache().lock().await;
+        guard.as_ref().and_then(|(ts, list)| {
+            if ts.elapsed() < MOROCCO_CACHE_TTL && !list.is_empty() {
+                Some(list.clone())
+            } else {
+                None
+            }
+        })
+    };
 
-                    Some(TrackMetadata {
-                        id: format!("ma_{id}"),
-                        title,
-                        artist,
-                        artist_id: None,
-                        album: "Top Morocco".to_string(),
-                        duration_ms: 0,
-                        cover_url,
-                        local_cover_path: None,
-                        local_audio_path: None,
-                        release_date,
-                        spotify_url: link,
-                        is_liked: false,
-                        added_at: now_epoch_ms(),
+    let morocco_tracks = if let Some(list) = cached_morocco {
+        list
+    } else {
+        let mut fallback_items: Vec<TrackMetadata> = Vec::new();
+        if let Ok(ma) = ma_res {
+            if let Some(arr) = ma
+                .get("feed")
+                .and_then(|f| f.get("results"))
+                .and_then(|r| r.as_array())
+            {
+                fallback_items = arr
+                    .iter()
+                    .filter_map(|item| {
+                        let id = item.get("id")?.as_str()?.to_string();
+                        let title = item.get("name")?.as_str()?.to_string();
+                        let artist = item
+                            .get("artistName")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("Unknown Artist")
+                            .to_string();
+                        let cover_url = upgrade_itunes_artwork(
+                            item.get("artworkUrl100").and_then(|v| v.as_str()),
+                        );
+                        let release_date = item
+                            .get("releaseDate")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let link = item.get("url").and_then(|v| v.as_str()).map(String::from);
+
+                        Some(TrackMetadata {
+                            id: format!("ma_{id}"),
+                            title,
+                            artist,
+                            artist_id: None,
+                            album: "Top Morocco".to_string(),
+                            duration_ms: 0,
+                            cover_url,
+                            local_cover_path: None,
+                            local_audio_path: None,
+                            release_date,
+                            spotify_url: link,
+                            is_liked: false,
+                            added_at: now_epoch_ms(),
+                        })
                     })
-                })
-                .collect();
-        }
-    }
-
-    // Batch-enrich Morocco RSS tracks with real durationMs + album name from iTunes Lookup
-    if !morocco_tracks.is_empty() {
-        let ids: Vec<String> = morocco_tracks
-            .iter()
-            .filter_map(|t| t.id.strip_prefix("ma_").map(String::from))
-            .collect();
-        if !ids.is_empty() {
-            let lookup_url = format!("https://itunes.apple.com/lookup?id={}", ids.join(","));
-            if let Ok(lookup) = get_json(http, &lookup_url).await {
-                if let Some(results) = lookup.get("results").and_then(|r| r.as_array()) {
-                    for track in &mut morocco_tracks {
-                        let Some(raw_id) = track.id.strip_prefix("ma_") else {
-                            continue;
-                        };
-                        if let Some(item) = results.iter().find(|r| {
-                            r.get("trackId")
-                                .and_then(|v| v.as_u64())
-                                .map(|n| n.to_string())
-                                .as_deref()
-                                == Some(raw_id)
-                        }) {
-                            if let Some(ms) = item.get("trackTimeMillis").and_then(|v| v.as_u64()) {
-                                track.duration_ms = ms;
-                            }
-                            if let Some(col) = item.get("collectionName").and_then(|v| v.as_str()) {
-                                if !col.trim().is_empty() {
-                                    track.album = col.to_string();
-                                }
-                            }
-                        }
-                    }
-                }
+                    .collect();
             }
         }
-    }
+
+        // Resolve each ranked track to a canonical Deezer track (`dz_*`) with bounded concurrency (5).
+        let sem = Arc::new(Semaphore::new(5));
+        let mut handles = Vec::with_capacity(fallback_items.len());
+        for fallback in fallback_items {
+            let http_c = http.clone();
+            let sem_c = sem.clone();
+            handles.push(tokio::spawn(async move {
+                let _permit = sem_c.acquire_owned().await.ok();
+                if let Some(dz) = resolve_deezer_track(&http_c, &fallback.title, &fallback.artist).await {
+                    dz
+                } else {
+                    fallback
+                }
+            }));
+        }
+
+        let mut resolved = Vec::with_capacity(handles.len());
+        for h in handles {
+            if let Ok(track) = h.await {
+                resolved.push(track);
+            }
+        }
+
+        if !resolved.is_empty() {
+            let mut guard = morocco_cache().lock().await;
+            *guard = Some((Instant::now(), resolved.clone()));
+        }
+        resolved
+    };
 
     Ok(HomeFeed {
         trending_tracks,
