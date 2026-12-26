@@ -7,6 +7,7 @@ import {
   Link2,
   ListMusic,
   Loader2,
+  Maximize2,
   Pause,
   Play,
   Repeat,
@@ -745,6 +746,17 @@ export function PlayerBar() {
           }}
           className="mazzi-slider w-24"
         />
+        <button
+          onClick={() =>
+            window.dispatchEvent(new Event("mazzi:toggle-fullscreen"))
+          }
+          disabled={!currentTrack}
+          title="Full Screen Lyrics"
+          aria-label="Full Screen Lyrics"
+          className="p-1.5 text-zinc-400 hover:text-white disabled:opacity-30 cursor-pointer transition-colors"
+        >
+          <Maximize2 size={16} />
+        </button>
       </div>
     </footer>
   );
