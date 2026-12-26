@@ -871,6 +871,51 @@ pub async fn mark_notifications_read(
     Ok(())
 }
 
+pub async fn list_followed_artists(
+    http: &Client,
+    cfg: &SpotifyConfig,
+) -> Result<serde_json::Value, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(http.get(format!("{base}/api/me/artists")), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch followed artists: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch followed artists").await);
+    }
+    resp.json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid followed artists JSON: {e}"))
+}
+
+pub async fn set_follow_artist(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    artist_id: &str,
+    name: &str,
+    picture_url: Option<&str>,
+    follow: bool,
+) -> Result<(), String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let url = format!("{base}/api/artists/{}/follow", urlencoding::encode(artist_id));
+    let req = if follow {
+        http.post(&url).json(&serde_json::json!({
+            "name": name,
+            "pictureUrl": picture_url.unwrap_or(""),
+        }))
+    } else {
+        http.delete(&url)
+    };
+    let resp = with_auth(req, &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Artist follow request failed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Artist follow failed").await);
+    }
+    Ok(())
+}
+
 pub async fn download_track_from_server(
     app: &tauri::AppHandle,
     http: &Client,

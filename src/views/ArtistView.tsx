@@ -1,5 +1,8 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   BadgeCheck,
+  Bell,
+  BellRing,
   Cloud,
   Download,
   Heart,
@@ -7,6 +10,7 @@ import {
   Play,
   Shuffle,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
@@ -37,7 +41,58 @@ export function ArtistView() {
     downloadTrack,
     fetchImportPreview,
     setActiveView,
+    config,
+    showToast,
   } = useMazziStore();
+
+  const [followingArtist, setFollowingArtist] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!artistProfile?.id || !config.serverUrl?.trim()) {
+      setFollowingArtist(false);
+      return;
+    }
+    void invoke<{ artists: { artistId: string }[] }>(
+      "server_list_followed_artists"
+    )
+      .then((res) => {
+        if (!active) return;
+        const found = (res.artists || []).some(
+          (a) => a.artistId === artistProfile.id
+        );
+        setFollowingArtist(found);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [artistProfile?.id, config.serverUrl]);
+
+  const handleToggleFollowArtist = async () => {
+    if (!artistProfile || !config.serverUrl?.trim() || followBusy) return;
+    setFollowBusy(true);
+    const next = !followingArtist;
+    try {
+      await invoke("server_set_follow_artist", {
+        artistId: artistProfile.id,
+        name: artistProfile.name,
+        pictureUrl: artistProfile.pictureUrl,
+        follow: next,
+      });
+      setFollowingArtist(next);
+      showToast(
+        next
+          ? `Following ${artistProfile.name} — you'll be notified on new releases!`
+          : `Unfollowed ${artistProfile.name}`
+      );
+    } catch (e) {
+      showToast(String(e));
+    } finally {
+      setFollowBusy(false);
+    }
+  };
 
   const ambientRgb = useDominantColor(artistProfile?.pictureUrl ?? null);
 
@@ -136,6 +191,32 @@ export function ArtistView() {
         >
           <Shuffle size={14} /> Shuffle
         </button>
+        {config.serverUrl?.trim() && (
+          <button
+            onClick={() => void handleToggleFollowArtist()}
+            disabled={followBusy}
+            title={
+              followingArtist
+                ? "Following — you'll get Release Radar notifications"
+                : "Follow artist for new release alerts"
+            }
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+              followingArtist
+                ? "bg-[#1DB954]/20 hover:bg-[#1DB954]/30 text-[#1DB954] ring-1 ring-[#1DB954]/40"
+                : "bg-white/[0.08] hover:bg-white/[0.14] text-white ring-1 ring-white/15"
+            }`}
+          >
+            {followingArtist ? (
+              <>
+                <BellRing size={14} /> Following
+              </>
+            ) : (
+              <>
+                <Bell size={14} /> Follow
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="px-6 space-y-10">

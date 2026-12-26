@@ -549,6 +549,36 @@ async fn server_mark_notifications_read(
 }
 
 #[tauri::command]
+async fn server_list_followed_artists(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::list_followed_artists(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn server_set_follow_artist(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    artist_id: String,
+    name: String,
+    picture_url: Option<String>,
+    follow: bool,
+) -> Result<(), String> {
+    let cfg = storage::load_config(&app)?;
+    server::set_follow_artist(
+        &state.http,
+        &cfg,
+        &artist_id,
+        &name,
+        picture_url.as_deref(),
+        follow,
+    )
+    .await
+}
+
+#[tauri::command]
 async fn delete_local_file(path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
     if p.exists() {
@@ -629,6 +659,8 @@ pub fn run() {
             server_remove_collab_track,
             server_get_notifications,
             server_mark_notifications_read,
+            server_list_followed_artists,
+            server_set_follow_artist,
             delete_local_file,
             get_device_id,
             verify_local_paths,

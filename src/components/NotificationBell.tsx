@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Bell, CheckCheck, ListMusic, UserPlus, Users } from "lucide-react";
+import { Bell, CheckCheck, Disc3, ListMusic, UserPlus, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 
@@ -27,7 +27,8 @@ function relativeTime(ms: number): string {
 }
 
 export function NotificationBell() {
-  const { config, openUserProfile, setActiveView, showToast } = useMazziStore();
+  const { config, openUserProfile, openArtist, setActiveView, showToast } =
+    useMazziStore();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<NotifItem[]>([]);
@@ -137,6 +138,8 @@ export function NotificationBell() {
                     ? Users
                     : it.type === "collab_invite"
                     ? ListMusic
+                    : it.type === "new_release"
+                    ? Disc3
                     : UserPlus;
                 return (
                   <div
@@ -145,6 +148,11 @@ export function NotificationBell() {
                       setOpen(false);
                       if (it.type === "collab_invite") {
                         setActiveView("people");
+                      } else if (it.type === "new_release") {
+                        void openArtist({
+                          id: it.refId || null,
+                          name: it.actorName,
+                        });
                       } else {
                         openUserProfile(it.actorId);
                       }
