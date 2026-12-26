@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { CollabSection } from "../components/CollabSection";
 import { useMazziStore } from "../store/useMazziStore";
 import type { UserProfileSummary } from "../types/music";
 
@@ -342,6 +343,8 @@ export function PeopleView() {
           </div>
         )}
       </section>
+
+      <CollabSection users={users} />
     </div>
   );
 }

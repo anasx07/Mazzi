@@ -437,6 +437,99 @@ async fn server_set_follow_user(
 }
 
 #[tauri::command]
+async fn server_list_collab(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::list_collab(&state.http, &cfg).await
+}
+
+#[tauri::command]
+async fn server_create_collab(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    name: String,
+    description: Option<String>,
+    is_public: bool,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::create_collab(
+        &state.http,
+        &cfg,
+        &name,
+        description.as_deref().unwrap_or(""),
+        is_public,
+    )
+    .await
+}
+
+#[tauri::command]
+async fn server_get_collab(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    id: String,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::get_collab(&state.http, &cfg, &id).await
+}
+
+#[tauri::command]
+async fn server_update_collab(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    id: String,
+    is_public: Option<bool>,
+    name: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::update_collab(&state.http, &cfg, &id, is_public, name).await
+}
+
+#[tauri::command]
+async fn server_delete_collab(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    id: String,
+) -> Result<(), String> {
+    let cfg = storage::load_config(&app)?;
+    server::delete_collab(&state.http, &cfg, &id).await
+}
+
+#[tauri::command]
+async fn server_invite_collab_member(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    playlist_id: String,
+    user_id: String,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::invite_collab_member(&state.http, &cfg, &playlist_id, &user_id).await
+}
+
+#[tauri::command]
+async fn server_add_collab_track(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    playlist_id: String,
+    track: TrackMetadata,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::add_collab_track(&state.http, &cfg, &playlist_id, &track).await
+}
+
+#[tauri::command]
+async fn server_remove_collab_track(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    playlist_id: String,
+    track_id: String,
+) -> Result<serde_json::Value, String> {
+    let cfg = storage::load_config(&app)?;
+    server::remove_collab_track(&state.http, &cfg, &playlist_id, &track_id).await
+}
+
+#[tauri::command]
 async fn delete_local_file(path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
     if p.exists() {
@@ -507,6 +600,14 @@ pub fn run() {
             server_list_users,
             server_get_user_profile,
             server_set_follow_user,
+            server_list_collab,
+            server_create_collab,
+            server_get_collab,
+            server_update_collab,
+            server_delete_collab,
+            server_invite_collab_member,
+            server_add_collab_track,
+            server_remove_collab_track,
             delete_local_file,
             get_device_id,
             verify_local_paths,
