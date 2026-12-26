@@ -225,7 +225,7 @@ export function App() {
           className={`group/peek fixed right-0 top-1/2 -translate-y-1/2 z-30 h-16 w-4 hover:w-6 rounded-l-lg flex items-center justify-center transition-all duration-150 cursor-pointer ${
             queueOpen
               ? "bg-transparent hover:bg-[#1B1815]/95 text-transparent hover:text-white"
-              : "bg-[#1B1815]/85 hover:bg-[#26221D] ring-1 ring-white/10 text-zinc-400 hover:text-[#F59E0B]"
+              : "bg-[#1B1815]/85 hover:bg-[#26221D] ring-1 ring-white/10 text-zinc-400 hover:text-accent"
           }`}
         >
           {queueOpen ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}

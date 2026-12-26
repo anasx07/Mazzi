@@ -40,10 +40,10 @@ export function DownloadManager() {
       {/* Header */}
       <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Download size={16} className="text-[#F59E0B]" />
+          <Download size={16} className="text-accent" />
           <span className="text-sm font-bold text-white">Downloads</span>
           {active.length > 0 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] tabular-nums">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-accent/20 text-accent tabular-nums">
               {active.length} active
             </span>
           )}
@@ -121,7 +121,7 @@ export function DownloadManager() {
                     <>
                       <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
                         <div
-                          className="h-full bg-[#F59E0B] transition-all duration-150"
+                          className="h-full bg-accent transition-all duration-150"
                           style={{ width: `${Math.max(4, Math.round(item.percent))}%` }}
                         />
                       </div>
@@ -137,20 +137,20 @@ export function DownloadManager() {
                       {item.message}
                     </div>
                   ) : (
-                    <div className="text-[10px] text-[#F59E0B] truncate">
+                    <div className="text-[10px] text-accent truncate">
                       {item.message}
                     </div>
                   )}
                 </div>
 
                 {isActive ? (
-                  <Loader2 size={14} className="animate-spin text-[#F59E0B] shrink-0" />
+                  <Loader2 size={14} className="animate-spin text-accent shrink-0" />
                 ) : item.status === "error" ? (
                   meta ? (
                     <button
                       onClick={() => void downloadTrack(meta, false)}
                       title="Retry download"
-                      className="p-1.5 rounded-full bg-white/[0.08] hover:bg-[#F59E0B] hover:text-black text-amber-300 transition-colors cursor-pointer shrink-0"
+                      className="p-1.5 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-amber-300 transition-colors cursor-pointer shrink-0"
                     >
                       <RotateCcw size={12} />
                     </button>
@@ -158,7 +158,7 @@ export function DownloadManager() {
                     <AlertCircle size={14} className="text-red-400 shrink-0" />
                   )
                 ) : (
-                  <CheckCircle2 size={14} className="text-[#F59E0B] shrink-0" />
+                  <CheckCircle2 size={14} className="text-accent shrink-0" />
                 )}
               </div>
             );

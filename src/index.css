@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+}
+
 :root {
   --bg-canvas: #0a0908;
   --bg-panel: #141210;
@@ -7,6 +12,19 @@
   --bg-card-hover: #26221d;
   --accent: #f59e0b;
   --accent-hover: #fbbf24;
+  --accent-rgb: 245, 158, 11;
+}
+
+:root[data-theme="violet"] {
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-rgb: 139, 92, 246;
+}
+
+:root[data-theme="emerald"] {
+  --accent: #10b981;
+  --accent-hover: #34d399;
+  --accent-rgb: 16, 185, 129;
 }
 
 @layer base {
@@ -66,7 +84,7 @@
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.04) 25%,
-    rgba(245, 158, 11, 0.09) 50%,
+    rgba(var(--accent-rgb), 0.1) 50%,
     rgba(255, 255, 255, 0.04) 75%
   );
   background-size: 200% 100%;
@@ -95,7 +113,7 @@ input[type="range"].mazzi-slider {
 
 .group\/slider:hover input[type="range"].mazzi-slider,
 input[type="range"].mazzi-slider:hover {
-  --fill-color: #f59e0b;
+  --fill-color: var(--accent);
 }
 
 input[type="range"].mazzi-slider::-webkit-slider-thumb {
@@ -135,7 +153,7 @@ input[type="range"].mazzi-slider:disabled {
   display: inline-block;
   width: 2.5px;
   height: 13px;
-  background: #f59e0b;
+  background: var(--accent);
   border-radius: 999px;
   transform-origin: bottom;
   animation: eqBounce 0.85s ease-in-out infinite;

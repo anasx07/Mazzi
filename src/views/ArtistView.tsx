@@ -173,7 +173,7 @@ export function ArtistView() {
           onClick={handlePlayTop}
           disabled={artistProfile.topTracks.length === 0}
           title={`Play ${artistProfile.name}`}
-          className="w-14 h-14 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 transition-all cursor-pointer disabled:opacity-40"
+          className="w-14 h-14 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 transition-all cursor-pointer disabled:opacity-40"
         >
           <Play size={24} className="fill-black ml-0.5" />
         </button>
@@ -196,7 +196,7 @@ export function ArtistView() {
             }
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
               followingArtist
-                ? "bg-[#F59E0B]/20 hover:bg-[#F59E0B]/30 text-[#F59E0B] ring-1 ring-[#F59E0B]/40"
+                ? "bg-accent/20 hover:bg-accent/30 text-accent ring-1 ring-accent/40"
                 : "bg-white/[0.08] hover:bg-white/[0.14] text-white ring-1 ring-white/15"
             }`}
           >
@@ -262,7 +262,7 @@ export function ArtistView() {
                       ) : (
                         <span
                           className={`group-hover:hidden ${
-                            isCurrent ? "text-[#F59E0B] font-bold" : ""
+                            isCurrent ? "text-accent font-bold" : ""
                           }`}
                         >
                           {idx + 1}
@@ -286,7 +286,7 @@ export function ArtistView() {
                       <div className="min-w-0 flex-1">
                         <div
                           className={`text-sm font-semibold truncate ${
-                            isCurrent ? "text-[#F59E0B]" : "text-white"
+                            isCurrent ? "text-accent" : "text-white"
                           }`}
                         >
                           {track.title}
@@ -307,7 +307,7 @@ export function ArtistView() {
                         </span>
                       )}
                       {savedLocal ? (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] font-medium">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-medium">
                           Local
                         </span>
                       ) : (
@@ -315,7 +315,7 @@ export function ArtistView() {
                           disabled={Boolean(busy)}
                           onClick={() => void downloadTrack(track, true)}
                           title="Download & save to Liked Songs"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-[#F59E0B] hover:text-black text-[11px] font-medium text-zinc-300 opacity-0 group-hover:opacity-100 transition-all cursor-pointer disabled:opacity-70"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-[11px] font-medium text-zinc-300 opacity-0 group-hover:opacity-100 transition-all cursor-pointer disabled:opacity-70"
                         >
                           {busy ? (
                             <Loader2 size={11} className="animate-spin" />
@@ -334,13 +334,13 @@ export function ArtistView() {
                         title={liked ? "Unlike" : "Save to Liked Songs"}
                         className={`p-1.5 transition-opacity cursor-pointer ${
                           liked
-                            ? "text-[#F59E0B] opacity-100"
+                            ? "text-accent opacity-100"
                             : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
                         }`}
                       >
                         <Heart
                           size={15}
-                          className={liked ? "fill-[#F59E0B]" : ""}
+                          className={liked ? "fill-accent" : ""}
                         />
                       </button>
                       {track.durationMs > 0 && (
@@ -376,7 +376,7 @@ export function ArtistView() {
                       className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                       iconSize={28}
                     />
-                    <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
                       <Download size={16} />
                     </span>
                   </div>

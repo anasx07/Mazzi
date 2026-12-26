@@ -288,8 +288,8 @@ export function QueueDrawer() {
         onDoubleClick={() => setPanelWidth(MIN_WIDTH)}
         className={`absolute left-0 top-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
           isResizing
-            ? "bg-[#F59E0B]/70"
-            : "bg-transparent hover:bg-[#F59E0B]/45"
+            ? "bg-accent/70"
+            : "bg-transparent hover:bg-accent/45"
         }`}
       />
       {/* Header with Clean Segmented Tab Switcher */}
@@ -402,7 +402,7 @@ export function QueueDrawer() {
                   >
                     <Heart
                       size={18}
-                      className={isLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
+                      className={isLiked ? "fill-accent text-accent" : ""}
                     />
                   </button>
                 </div>
@@ -412,7 +412,7 @@ export function QueueDrawer() {
               <div className="flex flex-wrap items-center gap-2">
                 {isLocal ? (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-accent/15 text-accent">
                       <HardDrive size={11} /> Local Offline
                     </span>
                     {(() => {
@@ -474,7 +474,7 @@ export function QueueDrawer() {
                 <button
                   onClick={togglePlayPause}
                   title="Play / Pause"
-                  className="w-11 h-11 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all cursor-pointer"
                 >
                   {isLoadingStream ? (
                     <Loader2 size={18} className="animate-spin text-black" />
@@ -499,7 +499,7 @@ export function QueueDrawer() {
                   onClick={() => void downloadTrack(currentTrack, true)}
                   className="w-full py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Download size={14} className="text-[#F59E0B]" />
+                  <Download size={14} className="text-accent" />
                   Download
                 </button>
               )}
@@ -575,7 +575,7 @@ export function QueueDrawer() {
                         }}
                         className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
                           aboutFollowing
-                            ? "bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/40"
+                            ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                             : "bg-white/10 hover:bg-white/20 text-white"
                         }`}
                       >
@@ -590,7 +590,7 @@ export function QueueDrawer() {
               {liveFriends.length > 0 && (
                 <div className="pt-2 border-t border-white/[0.06] space-y-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    <Radio size={12} className="text-[#F59E0B]" />
+                    <Radio size={12} className="text-accent" />
                     <span>Friends Live</span>
                   </div>
                   <div className="space-y-1.5">
@@ -600,7 +600,7 @@ export function QueueDrawer() {
                         onClick={() => openUserProfile(f.id)}
                         className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
                       >
-                        <div className="w-7 h-7 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] text-xs font-extrabold flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-accent/20 text-accent text-xs font-extrabold flex items-center justify-center shrink-0">
                           {f.displayName.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -624,7 +624,7 @@ export function QueueDrawer() {
                     <span>Next in Queue</span>
                     <button
                       onClick={() => setTab("queue")}
-                      className="text-[#F59E0B] hover:underline capitalize font-semibold cursor-pointer"
+                      className="text-accent hover:underline capitalize font-semibold cursor-pointer"
                     >
                       Open queue
                     </button>
@@ -684,7 +684,7 @@ export function QueueDrawer() {
             </div>
           ) : lyricsLoading ? (
             <div className="h-full flex flex-col items-center justify-center gap-2.5 text-zinc-400">
-              <Loader2 size={22} className="animate-spin text-[#F59E0B]" />
+              <Loader2 size={22} className="animate-spin text-accent" />
               <span className="text-xs">Finding synced lyrics...</span>
             </div>
           ) : lyrics?.instrumental ? (
@@ -754,7 +754,7 @@ export function QueueDrawer() {
                   iconSize={16}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-[#F59E0B] truncate">
+                  <div className="text-xs font-bold text-accent truncate">
                     {currentTrack.title}
                   </div>
                   <div className="text-[11px] text-zinc-400 truncate mt-0.5">
@@ -829,8 +829,8 @@ export function QueueDrawer() {
                       }}
                       className={`group flex items-center gap-2 px-1.5 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors ${
                         isDragging ? "opacity-40" : ""
-                      } ${isDropBefore ? "border-t-2 border-[#F59E0B]" : ""} ${
-                        isDropAfter ? "border-b-2 border-[#F59E0B]" : ""
+                      } ${isDropBefore ? "border-t-2 border-accent" : ""} ${
+                        isDropAfter ? "border-b-2 border-accent" : ""
                       }`}
                     >
                       <GripVertical
@@ -856,7 +856,7 @@ export function QueueDrawer() {
                             {trackIsLocal && (
                               <HardDrive
                                 size={10}
-                                className="text-[#F59E0B] shrink-0"
+                                className="text-accent shrink-0"
                               />
                             )}
                             {onVps && (

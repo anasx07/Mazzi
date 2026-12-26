@@ -55,7 +55,7 @@ export function RadioView() {
         <div>No Radio Mix selected.</div>
         <button
           onClick={() => setActiveView("home")}
-          className="px-4 py-2 rounded-full bg-[#F59E0B] text-black text-xs font-bold cursor-pointer"
+          className="px-4 py-2 rounded-full bg-accent text-black text-xs font-bold cursor-pointer"
         >
           Back to Home
         </button>
@@ -127,13 +127,13 @@ export function RadioView() {
               className="w-40 h-40 rounded-full shadow-2xl shadow-black/60 ring-2 ring-white/15"
               iconSize={52}
             />
-            <span className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-lg">
+            <span className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg">
               <Radio size={18} />
             </span>
           </div>
 
           <div className="min-w-0 space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#F59E0B]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-accent">
               <Radio size={13} /> Radio Station
             </span>
             <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white truncate">
@@ -164,7 +164,7 @@ export function RadioView() {
           onClick={handlePlayAll}
           disabled={activeRadio.tracks.length === 0 || activeRadio.loading}
           title="Play all"
-          className="w-14 h-14 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 transition-all cursor-pointer disabled:opacity-40"
+          className="w-14 h-14 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 transition-all cursor-pointer disabled:opacity-40"
         >
           <Play size={24} className="fill-black ml-0.5" />
         </button>
@@ -184,7 +184,7 @@ export function RadioView() {
         >
           <RefreshCw
             size={14}
-            className={activeRadio.loading ? "animate-spin text-[#F59E0B]" : ""}
+            className={activeRadio.loading ? "animate-spin text-accent" : ""}
           />
           Refresh Mix
         </button>
@@ -192,7 +192,7 @@ export function RadioView() {
         <button
           onClick={() => void handleSaveNewPlaylist()}
           disabled={activeRadio.tracks.length === 0 || activeRadio.loading}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] ring-1 ring-[#F59E0B]/35 text-xs font-bold cursor-pointer disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent/15 hover:bg-accent/25 text-accent ring-1 ring-accent/35 text-xs font-bold cursor-pointer disabled:opacity-40"
         >
           <Plus size={14} /> Save as New Playlist
         </button>
@@ -284,7 +284,7 @@ export function RadioView() {
                     ) : (
                       <span
                         className={`group-hover:hidden tabular-nums ${
-                          isCurrent ? "text-[#F59E0B] font-bold" : ""
+                          isCurrent ? "text-accent font-bold" : ""
                         }`}
                       >
                         {idx + 1}
@@ -309,7 +309,7 @@ export function RadioView() {
                     <div className="min-w-0">
                       <div
                         className={`text-sm font-semibold truncate ${
-                          isCurrent ? "text-[#F59E0B]" : "text-white"
+                          isCurrent ? "text-accent" : "text-white"
                         }`}
                       >
                         {track.title}
@@ -334,13 +334,13 @@ export function RadioView() {
                       onClick={() => void toggleLikeTrack(track)}
                       className={`p-1.5 cursor-pointer transition-opacity ${
                         isLiked
-                          ? "opacity-100 text-[#F59E0B]"
+                          ? "opacity-100 text-accent"
                           : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-white"
                       }`}
                     >
                       <Heart
                         size={14}
-                        className={isLiked ? "fill-[#F59E0B]" : ""}
+                        className={isLiked ? "fill-accent" : ""}
                       />
                     </button>
                   </div>

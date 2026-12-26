@@ -109,7 +109,7 @@ export function TrackContextMenu() {
         }}
         className={itemClass}
       >
-        <Play size={14} className="text-[#F59E0B] fill-[#F59E0B]" /> Play
+        <Play size={14} className="text-accent fill-accent" /> Play
       </button>
 
       <button
@@ -174,7 +174,7 @@ export function TrackContextMenu() {
                 >
                   <span className="truncate">{pl.name}</span>
                   {alreadyIn && (
-                    <Check size={12} className="text-[#F59E0B] shrink-0" />
+                    <Check size={12} className="text-accent shrink-0" />
                   )}
                 </button>
               );
@@ -202,7 +202,7 @@ export function TrackContextMenu() {
       >
         <Heart
           size={14}
-          className={isLiked ? "fill-[#F59E0B] text-[#F59E0B]" : ""}
+          className={isLiked ? "fill-accent text-accent" : ""}
         />
         {isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
       </button>

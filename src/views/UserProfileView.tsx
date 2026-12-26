@@ -171,7 +171,7 @@ export function UserProfileView() {
       </button>
 
       {/* Profile Hero */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#F59E0B]/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+      <div className="rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
         {avatar ? (
           <img
             src={avatar}
@@ -179,7 +179,7 @@ export function UserProfileView() {
             className="w-24 h-24 rounded-full object-cover shadow-2xl ring-2 ring-white/10 shrink-0"
           />
         ) : (
-          <div className="w-24 h-24 rounded-full bg-[#F59E0B]/20 ring-2 ring-[#F59E0B]/30 text-[#F59E0B] text-4xl font-extrabold flex items-center justify-center shrink-0">
+          <div className="w-24 h-24 rounded-full bg-accent/20 ring-2 ring-accent/30 text-accent text-4xl font-extrabold flex items-center justify-center shrink-0">
             {profile.displayName.charAt(0).toUpperCase()}
           </div>
         )}
@@ -190,7 +190,7 @@ export function UserProfileView() {
               {profile.role}
             </span>
             {profile.isMutual && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] text-[10px] font-bold uppercase">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/20 text-accent text-[10px] font-bold uppercase">
                 <Check size={11} /> Mutual Friend
               </span>
             )}
@@ -211,7 +211,7 @@ export function UserProfileView() {
               following
             </span>
             <span className="inline-flex items-center gap-1">
-              <Upload size={12} className="text-[#F59E0B]" />{" "}
+              <Upload size={12} className="text-accent" />{" "}
               {profile.tracksUploaded} songs shared
             </span>
             <span className="inline-flex items-center gap-1">
@@ -220,7 +220,7 @@ export function UserProfileView() {
             </span>
           </div>
           {profile.liveNow && (
-            <div className="inline-flex items-center gap-1.5 text-xs text-[#F59E0B] bg-[#F59E0B]/10 px-3 py-1 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-xs text-accent bg-accent/10 px-3 py-1 rounded-full">
               <Radio size={13} />
               <span>
                 Listening now: <strong>{profile.liveNow.title}</strong> by{" "}
@@ -236,7 +236,7 @@ export function UserProfileView() {
             className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               profile.isFollowing
                 ? "bg-white/10 hover:bg-white/20 text-white"
-                : "bg-[#F59E0B] hover:bg-[#FBBF24] text-black"
+                : "bg-accent hover:bg-accent-hover text-black"
             }`}
           >
             {profile.isFollowing ? (
@@ -274,7 +274,7 @@ export function UserProfileView() {
             onClick={() => setTab(t.id)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
               tab === t.id
-                ? "bg-[#F59E0B] text-black"
+                ? "bg-accent text-black"
                 : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
             }`}
           >
@@ -316,7 +316,7 @@ export function UserProfileView() {
                     {av ? (
                       <img src={av} alt={u.displayName} className="w-10 h-10 rounded-full object-cover" />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] font-bold flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-accent/20 text-accent font-bold flex items-center justify-center">
                         {u.displayName.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -362,7 +362,7 @@ export function UserProfileView() {
                     {av ? (
                       <img src={av} alt={u.displayName} className="w-10 h-10 rounded-full object-cover" />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] font-bold flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-accent/20 text-accent font-bold flex items-center justify-center">
                         {u.displayName.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -462,7 +462,7 @@ export function UserProfileView() {
                       <Plus size={15} />
                     </button>
                   )}
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[#F59E0B] text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
                     <Play size={18} className="fill-black ml-0.5" />
                   </span>
                 </div>

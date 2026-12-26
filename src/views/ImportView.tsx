@@ -55,13 +55,13 @@ export function ImportView() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Paste playlist or album URL..."
-              className="w-full bg-[#26221D] rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-[#F59E0B]"
+              className="w-full bg-[#26221D] rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-accent"
             />
           </div>
           <button
             type="submit"
             disabled={isImporting}
-            className="px-6 py-2.5 rounded-full bg-[#F59E0B] text-black text-sm font-bold hover:bg-[#FBBF24] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
+            className="px-6 py-2.5 rounded-full bg-accent text-black text-sm font-bold hover:bg-accent-hover disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2"
           >
             {isImporting && <Loader2 size={15} className="animate-spin" />}
             Fetch
@@ -85,7 +85,7 @@ export function ImportView() {
               iconSize={48}
             />
             <div className="flex-1 min-w-0 space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F59E0B]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
                 {importPreview.sourceType}
               </span>
               <h2 className="text-3xl font-extrabold tracking-tight truncate">
@@ -110,7 +110,7 @@ export function ImportView() {
                   onClick={() =>
                     void saveImportedPlaylist(importPreview, cacheCovers)
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F59E0B] text-black text-sm font-bold hover:bg-[#FBBF24] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent text-black text-sm font-bold hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
                 >
                   {cachingProgress ? (
                     <>
@@ -128,7 +128,7 @@ export function ImportView() {
                   onClick={() => setCacheCovers((c) => !c)}
                   className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer transition-colors ${
                     cacheCovers
-                      ? "bg-[#F59E0B]/15 text-[#F59E0B]"
+                      ? "bg-accent/15 text-accent"
                       : "bg-white/[0.06] text-zinc-400 hover:text-white"
                   }`}
                 >

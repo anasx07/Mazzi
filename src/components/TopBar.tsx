@@ -215,7 +215,7 @@ export function TopBar() {
               }
             }}
             placeholder="What do you want to play?"
-            className="w-full bg-[#211D18] hover:bg-[#2A251E] focus:bg-[#2A251E] rounded-full pl-10 pr-16 py-2 text-sm text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-[#F59E0B]/40 transition-all"
+            className="w-full bg-[#211D18] hover:bg-[#2A251E] focus:bg-[#2A251E] rounded-full pl-10 pr-16 py-2 text-sm text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-accent/40 transition-all"
           />
           {searchQuery ? (
             <button
@@ -249,7 +249,7 @@ export function TopBar() {
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               engineHasError
                 ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
-                : "bg-[#F59E0B]/15 text-[#F59E0B] hover:bg-[#F59E0B]/25"
+                : "bg-accent/15 text-accent hover:bg-accent/25"
             }`}
           >
             {engineInstalling && <Loader2 size={12} className="animate-spin" />}
@@ -271,7 +271,7 @@ export function TopBar() {
             }
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
               serverConnected
-                ? "bg-[#F59E0B]/12 text-[#F59E0B] hover:bg-[#F59E0B]/20"
+                ? "bg-accent/12 text-accent hover:bg-accent/20"
                 : "bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
             }`}
           >
@@ -288,10 +288,10 @@ export function TopBar() {
           <button
             onClick={() => setActiveView("stats")}
             title={`${myProfile.displayName} — My Stats & Profile`}
-            className={`w-8 h-8 rounded-full overflow-hidden ring-2 transition-all cursor-pointer flex items-center justify-center bg-[#F59E0B]/20 text-[#F59E0B] text-xs font-extrabold ${
+            className={`w-8 h-8 rounded-full overflow-hidden ring-2 transition-all cursor-pointer flex items-center justify-center bg-accent/20 text-accent text-xs font-extrabold ${
               activeView === "stats"
-                ? "ring-[#F59E0B]"
-                : "ring-white/15 hover:ring-[#F59E0B]/70"
+                ? "ring-accent"
+                : "ring-white/15 hover:ring-accent/70"
             }`}
           >
             {myProfile.avatarUrl && config.serverUrl?.trim() ? (
@@ -317,7 +317,7 @@ export function TopBar() {
         >
           <Download size={15} />
           {activeDlCount > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#F59E0B] text-black text-[9px] font-bold flex items-center justify-center tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-accent text-black text-[9px] font-bold flex items-center justify-center tabular-nums">
               {activeDlCount}
             </span>
           ) : failedDlCount > 0 ? (

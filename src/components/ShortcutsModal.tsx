@@ -70,7 +70,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center">
               <Keyboard size={16} />
             </div>
             <div>
@@ -78,7 +78,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
                 Keyboard Shortcuts
               </h2>
               <p className="text-[11px] text-zinc-400">
-                Press <kbd className="text-[#F59E0B] font-semibold">?</kbd>{" "}
+                Press <kbd className="text-accent font-semibold">?</kbd>{" "}
                 anytime to toggle
               </p>
             </div>
@@ -113,7 +113,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
                           {idx > 0 && (
                             <span className="text-[10px] text-zinc-500">+</span>
                           )}
-                          <kbd className="min-w-[26px] h-6 px-2 rounded-md bg-[#141210] ring-1 ring-white/15 text-[11px] font-semibold text-[#F59E0B] inline-flex items-center justify-center shadow-inner">
+                          <kbd className="min-w-[26px] h-6 px-2 rounded-md bg-[#141210] ring-1 ring-white/15 text-[11px] font-semibold text-accent inline-flex items-center justify-center shadow-inner">
                             {k}
                           </kbd>
                         </span>

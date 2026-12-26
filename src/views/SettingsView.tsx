@@ -9,6 +9,7 @@ import {
   Keyboard,
   KeyRound,
   Loader2,
+  Palette,
   RefreshCw,
   RotateCcw,
   Save,
@@ -25,6 +26,12 @@ import { useMazziStore } from "../store/useMazziStore";
 import { useUpdaterStore } from "../store/useUpdaterStore";
 import type { MetadataSource } from "../types/music";
 import { formatBytes } from "../utils/format";
+import {
+  applyTheme,
+  getStoredTheme,
+  THEME_PRESETS,
+  type ThemeAccent,
+} from "../utils/theme";
 
 type SettingsTab = "all" | "general" | "server" | "downloader" | "updates";
 
@@ -45,7 +52,7 @@ function ToggleSwitch({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-        checked ? "bg-[#F59E0B]" : "bg-[#333333] hover:bg-[#3f3f3f]"
+        checked ? "bg-accent" : "bg-[#333333] hover:bg-[#3f3f3f]"
       }`}
     >
       <span
@@ -94,6 +101,7 @@ export function SettingsView() {
   } = useEngineStore();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("all");
+  const [themeAccent, setThemeAccent] = useState<ThemeAccent>(getStoredTheme);
   const [showAdvancedSpotify, setShowAdvancedSpotify] = useState(false);
   const [clientId, setClientId] = useState(config.clientId);
   const [clientSecret, setClientSecret] = useState(config.clientSecret);
@@ -388,6 +396,57 @@ export function SettingsView() {
         </div>
       </div>
 
+      {/* Appearance: Accent Theme Picker */}
+      {showSection("general") && (
+        <section className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+              <Palette size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-white">Accent Theme</h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Pick the highlight color used across buttons, badges, sliders &amp; equalizer bars.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {THEME_PRESETS.map((preset) => {
+              const active = themeAccent === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    setThemeAccent(preset.id);
+                    applyTheme(preset.id);
+                    showToast(`Theme switched to ${preset.name}`);
+                  }}
+                  className={`p-3.5 rounded-xl bg-[#211D18] hover:bg-[#2A251E] text-left transition-all cursor-pointer ring-1 flex items-center gap-3 ${
+                    active
+                      ? "ring-2 ring-accent bg-accent/10"
+                      : "ring-white/[0.06]"
+                  }`}
+                >
+                  <span
+                    className={`w-9 h-9 rounded-full bg-gradient-to-br ${preset.swatch} shrink-0 shadow-md ring-2 ring-black/40`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-white truncate">
+                      {preset.name}
+                    </div>
+                    <div className="text-[11px] text-zinc-400 truncate">
+                      {preset.description}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Advanced: Optional Spotify Web API (collapsed by default) */}
       {showSection("general") && (
         <section className="rounded-2xl bg-[#1B1815] overflow-hidden">
@@ -404,7 +463,7 @@ export function SettingsView() {
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
                   Advanced (Spotify URL Import)
                   {isConnected && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent">
                       Connected
                     </span>
                   )}
@@ -435,7 +494,7 @@ export function SettingsView() {
                   onClick={() =>
                     void openUrl("https://developer.spotify.com/dashboard")
                   }
-                  className="text-xs font-medium text-[#F59E0B] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="text-xs font-medium text-accent hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   Dashboard <ExternalLink size={12} />
                 </button>
@@ -469,7 +528,7 @@ export function SettingsView() {
               </div>
 
               {isConnected && (
-                <div className="flex items-center gap-2 text-xs text-[#F59E0B] bg-[#F59E0B]/10 rounded-xl px-3.5 py-2.5">
+                <div className="flex items-center gap-2 text-xs text-accent bg-accent/10 rounded-xl px-3.5 py-2.5">
                   <CheckCircle2 size={15} /> Connected to Official Spotify Web
                   API
                 </div>
@@ -485,7 +544,7 @@ export function SettingsView() {
                 <button
                   onClick={() => void handleSave()}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F59E0B] text-black text-sm font-bold hover:bg-[#FBBF24] hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent text-black text-sm font-bold hover:bg-accent-hover hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
                 >
                   {saving ? (
                     <Loader2 size={15} className="animate-spin" />
@@ -540,12 +599,12 @@ export function SettingsView() {
                     if (e.key === "Enter") void handleApplyInvite();
                   }}
                   placeholder="Paste mazzi:... invite code"
-                  className="flex-1 min-w-0 bg-[#1B1815] rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#F59E0B]"
+                  className="flex-1 min-w-0 bg-[#1B1815] rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-accent"
                 />
                 <button
                   onClick={() => void handleApplyInvite()}
                   disabled={applyingInvite || !inviteInput.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#FBBF24] text-black text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0 transition-colors"
                 >
                   {applyingInvite && (
                     <Loader2 size={13} className="animate-spin" />
@@ -583,7 +642,7 @@ export function SettingsView() {
             <div className="rounded-xl bg-[#211D18] divide-y divide-white/[0.06] overflow-hidden">
               <div className="flex items-center justify-between gap-4 px-4 py-3.5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <CloudUpload size={17} className="text-[#F59E0B] shrink-0" />
+                  <CloudUpload size={17} className="text-accent shrink-0" />
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-white">
                       Auto-upload after download
@@ -624,7 +683,7 @@ export function SettingsView() {
           </div>
 
           {serverConnected && serverHealth && (
-            <div className="flex items-center justify-between gap-2 text-xs text-[#F59E0B] bg-[#F59E0B]/10 rounded-xl px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 text-xs text-accent bg-accent/10 rounded-xl px-3.5 py-2.5">
               <span className="inline-flex items-center gap-2 font-medium">
                 <CheckCircle2 size={15} /> Connected · v{serverHealth.version}
               </span>
@@ -645,7 +704,7 @@ export function SettingsView() {
             <button
               onClick={() => void handleSaveServer()}
               disabled={savingServer}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F59E0B] text-black text-sm font-bold hover:bg-[#FBBF24] hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent text-black text-sm font-bold hover:bg-accent-hover hover:scale-[1.02] transition-all disabled:opacity-60 cursor-pointer"
             >
               {savingServer ? (
                 <Loader2 size={15} className="animate-spin" />
@@ -668,9 +727,9 @@ export function SettingsView() {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
             >
               {isSyncingServer ? (
-                <Loader2 size={15} className="animate-spin text-[#F59E0B]" />
+                <Loader2 size={15} className="animate-spin text-accent" />
               ) : (
-                <RefreshCw size={15} className="text-[#F59E0B]" />
+                <RefreshCw size={15} className="text-accent" />
               )}
               Sync Library
             </button>
@@ -683,7 +742,7 @@ export function SettingsView() {
         <section className="rounded-2xl bg-[#1B1815] p-6 space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                 <Download size={20} />
               </div>
               <div>
@@ -707,7 +766,7 @@ export function SettingsView() {
                     void startEngineInstall(missing);
                   }}
                   disabled={engineInstalling}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-black bg-[#F59E0B] hover:bg-[#FBBF24] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-black bg-accent hover:bg-accent-hover px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   <Download size={12} />
                   Install Engines
@@ -752,7 +811,7 @@ export function SettingsView() {
                 </div>
               </div>
               {downloaderStatus?.ytDlpAvailable ? (
-                <CheckCircle2 size={16} className="text-[#F59E0B] shrink-0" />
+                <CheckCircle2 size={16} className="text-accent shrink-0" />
               ) : (
                 <XCircle size={16} className="text-red-400 shrink-0" />
               )}
@@ -768,7 +827,7 @@ export function SettingsView() {
                 </div>
               </div>
               {downloaderStatus?.ffmpegAvailable ? (
-                <CheckCircle2 size={16} className="text-[#F59E0B] shrink-0" />
+                <CheckCircle2 size={16} className="text-accent shrink-0" />
               ) : (
                 <XCircle size={16} className="text-red-400 shrink-0" />
               )}
@@ -824,7 +883,7 @@ export function SettingsView() {
           <section className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                   <Sparkles size={20} />
                 </div>
                 <div>
@@ -843,7 +902,7 @@ export function SettingsView() {
                 {updateStatus === "available" && availableVersion && (
                   <button
                     onClick={() => void downloadAndInstall()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F59E0B] text-black text-xs font-bold hover:bg-[#FBBF24] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-black text-xs font-bold hover:bg-accent-hover cursor-pointer"
                   >
                     <Download size={13} /> Install v{availableVersion}
                   </button>
@@ -868,7 +927,7 @@ export function SettingsView() {
             </div>
 
             {updateStatus === "up-to-date" && (
-              <div className="text-xs text-[#F59E0B] bg-[#F59E0B]/10 rounded-xl px-3.5 py-2.5">
+              <div className="text-xs text-accent bg-accent/10 rounded-xl px-3.5 py-2.5">
                 You are running the latest version (v{currentVersion}).
               </div>
             )}
@@ -883,7 +942,7 @@ export function SettingsView() {
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-[#2a2a2a] overflow-hidden">
                   <div
-                    className="h-full bg-[#F59E0B] transition-all duration-150"
+                    className="h-full bg-accent transition-all duration-150"
                     style={{
                       width: `${Math.max(4, Math.round(progressPercent))}%`,
                     }}
@@ -893,7 +952,7 @@ export function SettingsView() {
             )}
 
             {updateStatus === "installing" && (
-              <div className="inline-flex items-center gap-2 text-xs text-[#F59E0B]">
+              <div className="inline-flex items-center gap-2 text-xs text-accent">
                 <Loader2 size={13} className="animate-spin" /> Installing update
                 &amp; relaunching...
               </div>
@@ -931,7 +990,7 @@ export function SettingsView() {
 
           <section className="rounded-2xl bg-[#1B1815] p-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                 <Keyboard size={20} />
               </div>
               <div>
@@ -940,7 +999,7 @@ export function SettingsView() {
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   View all playback, volume &amp; navigation shortcuts (press{" "}
-                  <kbd className="text-[#F59E0B] font-semibold">?</kbd>)
+                  <kbd className="text-accent font-semibold">?</kbd>)
                 </p>
               </div>
             </div>
@@ -948,7 +1007,7 @@ export function SettingsView() {
               onClick={() =>
                 window.dispatchEvent(new Event("mazzi:open-shortcuts"))
               }
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#26221D] hover:bg-[#F59E0B] hover:text-black text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#26221D] hover:bg-accent hover:text-black text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
             >
               <Keyboard size={14} /> View Shortcuts
             </button>
