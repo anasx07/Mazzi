@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
-import type { UserProfileSummary } from "../types/music";
+import type { ArtistProfile, UserProfileSummary } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
 import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
 import {
@@ -67,12 +67,15 @@ export function QueueDrawer() {
     serverTracks,
     preparingStreamId,
     config,
+    showToast,
   } = useMazziStore();
 
   const [tab, setTab] = useState<PanelTab>("now");
   const [panelWidth, setPanelWidth] = useState<number>(readInitialWidth);
   const [isResizing, setIsResizing] = useState(false);
   const [liveFriends, setLiveFriends] = useState<UserProfileSummary[]>([]);
+  const [aboutArtist, setAboutArtist] = useState<ArtistProfile | null>(null);
+  const [aboutFollowing, setAboutFollowing] = useState(false);
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [playbackSec, setPlaybackSec] = useState(0);
@@ -160,6 +163,41 @@ export function QueueDrawer() {
       currentTrack.coverUrl
     : null;
   const ambientRgb = useDominantColor(activeCover);
+
+  useEffect(() => {
+    if (!queueOpen || tab !== "now" || !currentTrack) {
+      setAboutArtist(null);
+      return;
+    }
+    let cancelled = false;
+    void invoke<ArtistProfile>("fetch_artist_profile", {
+      artistId: currentTrack.artistId ?? null,
+      artistName: currentTrack.artist,
+    })
+      .then((prof) => {
+        if (cancelled) return;
+        setAboutArtist(prof);
+        if (config.serverUrl?.trim()) {
+          void invoke<{ artists: { artistId: string }[] }>(
+            "server_list_followed_artists"
+          )
+            .then((res) => {
+              if (!cancelled) {
+                setAboutFollowing(
+                  (res.artists || []).some((a) => a.artistId === prof.id)
+                );
+              }
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAboutArtist(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [queueOpen, tab, currentTrack?.id, config.serverUrl]);
 
   useEffect(() => {
     if (!isResizing) return;
@@ -460,6 +498,88 @@ export function QueueDrawer() {
                   <Download size={14} className="text-[#F59E0B]" />
                   Download
                 </button>
+              )}
+
+              {/* About the Artist Card (Spotify-style) */}
+              {aboutArtist && (
+                <div className="rounded-xl bg-white/[0.04] ring-1 ring-white/[0.06] overflow-hidden">
+                  {aboutArtist.pictureUrl && (
+                    <button
+                      onClick={() =>
+                        void openArtist({
+                          id: aboutArtist.id,
+                          name: aboutArtist.name,
+                        })
+                      }
+                      className="relative w-full h-32 block overflow-hidden cursor-pointer group"
+                    >
+                      <img
+                        src={aboutArtist.pictureUrl}
+                        alt={aboutArtist.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      <span className="absolute top-2.5 left-3 text-[11px] font-bold text-white/90 drop-shadow">
+                        About the artist
+                      </span>
+                    </button>
+                  )}
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <button
+                      onClick={() =>
+                        void openArtist({
+                          id: aboutArtist.id,
+                          name: aboutArtist.name,
+                        })
+                      }
+                      className="min-w-0 text-left cursor-pointer group"
+                    >
+                      <div className="text-sm font-bold text-white group-hover:underline truncate">
+                        {aboutArtist.name}
+                      </div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5">
+                        {aboutArtist.fans >= 1_000_000
+                          ? `${(aboutArtist.fans / 1_000_000).toFixed(1)}M fans`
+                          : aboutArtist.fans >= 1_000
+                          ? `${Math.round(aboutArtist.fans / 1_000)}K fans`
+                          : `${aboutArtist.albumsCount} releases`}
+                      </div>
+                    </button>
+                    {config.serverUrl?.trim() && (
+                      <button
+                        onClick={async () => {
+                          const next = !aboutFollowing;
+                          try {
+                            await invoke("server_set_follow_artist", {
+                              artistId: aboutArtist.id,
+                              name: aboutArtist.name,
+                              pictureUrl: aboutArtist.pictureUrl,
+                              follow: next,
+                            });
+                            setAboutFollowing(next);
+                            window.dispatchEvent(
+                              new Event("mazzi:artist-follow-changed")
+                            );
+                            showToast(
+                              next
+                                ? `Following ${aboutArtist.name}`
+                                : `Unfollowed ${aboutArtist.name}`
+                            );
+                          } catch (e) {
+                            showToast(String(e));
+                          }
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                          aboutFollowing
+                            ? "bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/40"
+                            : "bg-white/10 hover:bg-white/20 text-white"
+                        }`}
+                      >
+                        {aboutFollowing ? "Following" : "Follow"}
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
 
               {/* Friends Live Activity */}

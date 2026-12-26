@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   BarChart3,
   Heart,
@@ -8,24 +9,63 @@ import {
   Search,
   Users,
   Volume2,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { CoverImage } from "./CoverImage";
 import { MazziLogo } from "./MazziLogo";
+
+interface FollowedArtistItem {
+  artistId: string;
+  name: string;
+  pictureUrl?: string;
+}
 
 export function Sidebar() {
   const {
     activeView,
     activePlaylistId,
+    activeArtistId,
     setActiveView,
+    openArtist,
     library,
+    config,
     createCustomPlaylist,
     currentTrack,
     isPlaying,
   } = useMazziStore();
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
+  const [libTab, setLibTab] = useState<"playlists" | "artists">("playlists");
+  const [libFilter, setLibFilter] = useState("");
+  const [showFilter, setShowFilter] = useState(false);
+  const [followedArtists, setFollowedArtists] = useState<FollowedArtistItem[]>(
+    []
+  );
+
+  const loadFollowedArtists = useCallback(async () => {
+    if (!config.serverUrl?.trim()) {
+      setFollowedArtists([]);
+      return;
+    }
+    try {
+      const res = await invoke<{ artists: FollowedArtistItem[] }>(
+        "server_list_followed_artists"
+      );
+      setFollowedArtists(res.artists || []);
+    } catch {
+      // silent if offline
+    }
+  }, [config.serverUrl]);
+
+  useEffect(() => {
+    void loadFollowedArtists();
+    const onChanged = () => void loadFollowedArtists();
+    window.addEventListener("mazzi:artist-follow-changed", onChanged);
+    return () =>
+      window.removeEventListener("mazzi:artist-follow-changed", onChanged);
+  }, [loadFollowedArtists]);
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -97,14 +137,77 @@ export function Sidebar() {
               Your Library
             </span>
           </div>
-          <button
-            onClick={() => setCreating((v) => !v)}
-            title="Create playlist"
-            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <Plus size={17} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                setShowFilter((v) => !v);
+                if (showFilter) setLibFilter("");
+              }}
+              title="Search in Your Library"
+              className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                showFilter
+                  ? "text-[#F59E0B] bg-[#F59E0B]/15"
+                  : "text-zinc-400 hover:text-white hover:bg-white/10"
+              }`}
+            >
+              <Search size={14} />
+            </button>
+            <button
+              onClick={() => setCreating((v) => !v)}
+              title="Create playlist"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <Plus size={17} />
+            </button>
+          </div>
         </div>
+
+        {/* Playlists | Artists Pills */}
+        <div className="flex items-center gap-1.5 px-1">
+          {(
+            [
+              { id: "playlists", label: "Playlists" },
+              {
+                id: "artists",
+                label: `Artists${
+                  followedArtists.length > 0 ? ` (${followedArtists.length})` : ""
+                }`,
+              },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.id}
+              onClick={() => setLibTab(pill.id)}
+              className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                libTab === pill.id
+                  ? "bg-white text-black"
+                  : "bg-white/[0.07] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+
+        {showFilter && (
+          <div className="px-1 relative">
+            <input
+              autoFocus
+              value={libFilter}
+              onChange={(e) => setLibFilter(e.target.value)}
+              placeholder={`Filter ${libTab}...`}
+              className="w-full bg-[#202020] rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+            />
+            {libFilter && (
+              <button
+                onClick={() => setLibFilter("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        )}
 
         {creating && (
           <div className="px-1 flex gap-1.5">
@@ -129,96 +232,170 @@ export function Sidebar() {
         )}
 
         <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
-          {/* Liked Songs */}
-          <button
-            onClick={() => setActiveView("liked")}
-            className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-              activeView === "liked"
-                ? "bg-white/[0.1] text-white"
-                : "text-zinc-300 hover:bg-white/[0.05]"
-            }`}
-          >
-            <div className="w-11 h-11 rounded-md bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shrink-0 shadow-md">
-              <Heart size={18} className="text-white fill-white" />
-            </div>
-            <div className="min-w-0">
-              <div
-                className={`text-sm font-semibold truncate ${
-                  activeView === "liked" ? "text-[#F59E0B]" : "text-white"
-                }`}
-              >
-                Liked Songs
-              </div>
-              <div className="text-xs text-zinc-400 mt-0.5">
-                Playlist · {library.savedTracks.length} songs
-              </div>
-            </div>
-          </button>
-
-          {/* Playlists */}
-          {library.playlists.length === 0 ? (
-            <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-2.5">
-              <div className="text-xs font-bold text-white">
-                Build your library
-              </div>
-              <p className="text-[11px] text-zinc-400 leading-relaxed">
-                Create a playlist or import one from Deezer, Apple Music, or
-                Spotify.
-              </p>
-              <button
-                onClick={() => setActiveView("import")}
-                className="px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold hover:scale-105 transition-transform cursor-pointer"
-              >
-                Import Playlist
-              </button>
-            </div>
+          {libTab === "artists" ? (
+            (() => {
+              const q = libFilter.trim().toLowerCase();
+              const visibleArtists = q
+                ? followedArtists.filter((a) =>
+                    a.name.toLowerCase().includes(q)
+                  )
+                : followedArtists;
+              if (visibleArtists.length === 0) {
+                return (
+                  <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-1.5 text-center">
+                    <div className="text-xs font-bold text-white">
+                      {q ? "No matching artists" : "No followed artists yet"}
+                    </div>
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                      Open any artist profile and click Follow to pin them here
+                      and get Release Radar alerts.
+                    </p>
+                  </div>
+                );
+              }
+              return visibleArtists.map((a) => {
+                const active =
+                  activeView === "artist" && activeArtistId === a.artistId;
+                return (
+                  <button
+                    key={a.artistId}
+                    onClick={() =>
+                      void openArtist({ id: a.artistId, name: a.name })
+                    }
+                    className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                      active
+                        ? "bg-white/[0.1] text-white"
+                        : "text-zinc-300 hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <CoverImage
+                      remoteUrl={a.pictureUrl ?? null}
+                      localPath={null}
+                      alt={a.name}
+                      className="w-11 h-11 rounded-full shadow-sm"
+                      iconSize={16}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className={`text-sm font-semibold truncate ${
+                          active ? "text-[#F59E0B]" : "text-white"
+                        }`}
+                      >
+                        {a.name}
+                      </div>
+                      <div className="text-xs text-zinc-400 mt-0.5">Artist</div>
+                    </div>
+                  </button>
+                );
+              });
+            })()
           ) : (
-            library.playlists.map((pl) => {
-              const active =
-                activeView === "playlist" && activePlaylistId === pl.id;
-              const isPlayingHere = Boolean(
-                isPlaying &&
-                  currentTrack &&
-                  pl.tracks.some((t) => t.id === currentTrack.id)
-              );
-              return (
+            <>
+              {/* Liked Songs */}
+              {(!libFilter.trim() ||
+                "liked songs".includes(libFilter.trim().toLowerCase())) && (
                 <button
-                  key={pl.id}
-                  onClick={() => setActiveView("playlist", pl.id)}
+                  onClick={() => setActiveView("liked")}
                   className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                    active
+                    activeView === "liked"
                       ? "bg-white/[0.1] text-white"
                       : "text-zinc-300 hover:bg-white/[0.05]"
                   }`}
                 >
-                  <CoverImage
-                    localPath={pl.localCoverPath}
-                    remoteUrl={pl.coverUrl}
-                    alt={pl.name}
-                    className="w-11 h-11 rounded-md shadow-sm"
-                    iconSize={16}
-                  />
-                  <div className="min-w-0 flex-1">
+                  <div className="w-11 h-11 rounded-md bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shrink-0 shadow-md">
+                    <Heart size={18} className="text-white fill-white" />
+                  </div>
+                  <div className="min-w-0">
                     <div
                       className={`text-sm font-semibold truncate ${
-                        active || isPlayingHere ? "text-[#F59E0B]" : "text-white"
+                        activeView === "liked" ? "text-[#F59E0B]" : "text-white"
                       }`}
                     >
-                      {pl.name}
+                      Liked Songs
                     </div>
-                    <div className="text-xs text-zinc-400 truncate capitalize mt-0.5">
-                      {pl.sourceType} · {pl.tracks.length} songs
+                    <div className="text-xs text-zinc-400 mt-0.5">
+                      Playlist · {library.savedTracks.length} songs
                     </div>
                   </div>
-                  {isPlayingHere && (
-                    <Volume2
-                      size={15}
-                      className="text-[#F59E0B] shrink-0 mr-1"
-                    />
-                  )}
                 </button>
-              );
-            })
+              )}
+
+              {/* Playlists */}
+              {library.playlists.length === 0 ? (
+                <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-2.5">
+                  <div className="text-xs font-bold text-white">
+                    Build your library
+                  </div>
+                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    Create a playlist or import one from Deezer, Apple Music, or
+                    Spotify.
+                  </p>
+                  <button
+                    onClick={() => setActiveView("import")}
+                    className="px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold hover:scale-105 transition-transform cursor-pointer"
+                  >
+                    Import Playlist
+                  </button>
+                </div>
+              ) : (
+                library.playlists
+                  .filter(
+                    (pl) =>
+                      !libFilter.trim() ||
+                      pl.name
+                        .toLowerCase()
+                        .includes(libFilter.trim().toLowerCase())
+                  )
+                  .map((pl) => {
+                    const active =
+                      activeView === "playlist" && activePlaylistId === pl.id;
+                    const isPlayingHere = Boolean(
+                      isPlaying &&
+                        currentTrack &&
+                        pl.tracks.some((t) => t.id === currentTrack.id)
+                    );
+                    return (
+                      <button
+                        key={pl.id}
+                        onClick={() => setActiveView("playlist", pl.id)}
+                        className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          active
+                            ? "bg-white/[0.1] text-white"
+                            : "text-zinc-300 hover:bg-white/[0.05]"
+                        }`}
+                      >
+                        <CoverImage
+                          localPath={pl.localCoverPath}
+                          remoteUrl={pl.coverUrl}
+                          alt={pl.name}
+                          className="w-11 h-11 rounded-md shadow-sm"
+                          iconSize={16}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-sm font-semibold truncate ${
+                              active || isPlayingHere
+                                ? "text-[#F59E0B]"
+                                : "text-white"
+                            }`}
+                          >
+                            {pl.name}
+                          </div>
+                          <div className="text-xs text-zinc-400 truncate capitalize mt-0.5">
+                            {pl.sourceType} · {pl.tracks.length} songs
+                          </div>
+                        </div>
+                        {isPlayingHere && (
+                          <Volume2
+                            size={15}
+                            className="text-[#F59E0B] shrink-0 mr-1"
+                          />
+                        )}
+                      </button>
+                    );
+                  })
+              )}
+            </>
           )}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ChevronLeft,
@@ -17,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
+import type { UserProfileSummary } from "../types/music";
 import { NotificationBell } from "./NotificationBell";
 
 export function TopBar() {
@@ -24,6 +26,7 @@ export function TopBar() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userEditedRef = useRef(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [myProfile, setMyProfile] = useState<UserProfileSummary | null>(null);
 
   useEffect(() => {
     const win = getCurrentWindow();
@@ -57,6 +60,16 @@ export function TopBar() {
     downloadManagerOpen,
     toggleDownloadManager,
   } = useMazziStore();
+
+  useEffect(() => {
+    if (!config.serverUrl?.trim()) {
+      setMyProfile(null);
+      return;
+    }
+    void invoke<UserProfileSummary>("server_get_my_profile")
+      .then((p) => setMyProfile(p))
+      .catch(() => {});
+  }, [config.serverUrl, config.serverApiKey]);
 
   const {
     targets: engineTargets,
@@ -256,6 +269,28 @@ export function TopBar() {
         )}
 
         <NotificationBell />
+
+        {myProfile && (
+          <button
+            onClick={() => setActiveView("stats")}
+            title={`${myProfile.displayName} — My Stats & Profile`}
+            className={`w-8 h-8 rounded-full overflow-hidden ring-2 transition-all cursor-pointer flex items-center justify-center bg-[#F59E0B]/20 text-[#F59E0B] text-xs font-extrabold ${
+              activeView === "stats"
+                ? "ring-[#F59E0B]"
+                : "ring-white/15 hover:ring-[#F59E0B]/70"
+            }`}
+          >
+            {myProfile.avatarUrl && config.serverUrl?.trim() ? (
+              <img
+                src={`${config.serverUrl.trim().replace(/\/+$/, "")}${myProfile.avatarUrl}`}
+                alt={myProfile.displayName}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              myProfile.displayName.charAt(0).toUpperCase()
+            )}
+          </button>
+        )}
 
         <button
           onClick={toggleDownloadManager}

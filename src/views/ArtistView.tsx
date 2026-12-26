@@ -82,6 +82,7 @@ export function ArtistView() {
         follow: next,
       });
       setFollowingArtist(next);
+      window.dispatchEvent(new Event("mazzi:artist-follow-changed"));
       showToast(
         next
           ? `Following ${artistProfile.name} — you'll be notified on new releases!`
