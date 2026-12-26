@@ -165,6 +165,58 @@ async fn get_json(http: &Client, url: &str) -> Result<Value, String> {
         .map_err(|e| format!("Failed to parse API response: {e}"))
 }
 
+pub async fn deezer_fetch_track_artists(
+    http: &Client,
+    track_id: &str,
+) -> Result<Vec<(String, String)>, String> {
+    let raw = track_id
+        .trim()
+        .strip_prefix("dz_")
+        .unwrap_or(track_id.trim());
+    if raw.is_empty() || !raw.chars().all(|c| c.is_ascii_digit()) {
+        return Ok(Vec::new());
+    }
+    let url = format!("https://api.deezer.com/track/{raw}");
+    let json = get_json(http, &url).await?;
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+
+    if let Some(arr) = json.get("contributors").and_then(|v| v.as_array()) {
+        for c in arr {
+            let role = c.get("role").and_then(|v| v.as_str()).unwrap_or("");
+            if !role.is_empty()
+                && !role.eq_ignore_ascii_case("main")
+                && !role.eq_ignore_ascii_case("featured")
+            {
+                continue;
+            }
+            if let (Some(id), Some(name)) = (
+                c.get("id").and_then(|v| v.as_u64()),
+                c.get("name").and_then(|v| v.as_str()),
+            ) {
+                let clean = name.trim();
+                if !clean.is_empty() && seen.insert(clean.to_lowercase()) {
+                    out.push((format!("dz_{id}"), clean.to_string()));
+                }
+            }
+        }
+    }
+    if out.is_empty() {
+        if let Some(a) = json.get("artist") {
+            if let (Some(id), Some(name)) = (
+                a.get("id").and_then(|v| v.as_u64()),
+                a.get("name").and_then(|v| v.as_str()),
+            ) {
+                let clean = name.trim();
+                if !clean.is_empty() {
+                    out.push((format!("dz_{id}"), clean.to_string()));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, String> {
     let encoded = urlencoding::encode(query.trim());
     let track_url = format!("https://api.deezer.com/search/track?q={encoded}&limit=20");
@@ -188,7 +240,7 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
         return Err(format!("Deezer error: {msg}"));
     }
 
-    let tracks = tracks_json
+    let mut tracks: Vec<TrackMetadata> = tracks_json
         .get("data")
         .and_then(|d| d.as_array())
         .map(|arr| {
@@ -235,6 +287,29 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                 .collect()
         })
         .unwrap_or_default();
+
+    // Enrich top 6 search results in parallel with Deezer contributors (e.g. "Stormy, Tif")
+    let enrich_count = tracks.len().min(6);
+    let mut handles = Vec::with_capacity(enrich_count);
+    for (idx, tr) in tracks.iter().take(enrich_count).enumerate() {
+        let http_clone = http.clone();
+        let tid = tr.id.clone();
+        handles.push(tokio::spawn(async move {
+            let credits = deezer_fetch_track_artists(&http_clone, &tid).await;
+            (idx, credits)
+        }));
+    }
+    for h in handles {
+        if let Ok((idx, Ok(credits))) = h.await {
+            if credits.len() > 1 {
+                tracks[idx].artist = credits
+                    .iter()
+                    .map(|(_, name)| name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+            }
+        }
+    }
 
     let artists = artists_res
         .ok()

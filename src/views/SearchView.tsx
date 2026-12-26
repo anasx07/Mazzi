@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
+import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import { formatDurationMs } from "../utils/format";
@@ -108,17 +109,14 @@ export function SearchView() {
                   <span className="px-2 py-0.5 rounded-full bg-black/50 text-zinc-200 font-semibold">
                     Song
                   </span>
-                  <button
-                    onClick={() =>
-                      void openArtist({
-                        id: topTrack.artistId,
-                        name: topTrack.artist,
-                      })
-                    }
-                    className="truncate hover:underline hover:text-white cursor-pointer"
-                  >
-                    {topTrack.artist}
-                  </button>
+                  <ArtistLinks
+                    artist={topTrack.artist}
+                    artistId={topTrack.artistId}
+                    trackId={topTrack.id}
+                    enrich
+                    onOpenArtist={openArtist}
+                    className="block max-w-full"
+                  />
                 </div>
               </div>
               <div className="absolute bottom-5 right-5 flex items-center gap-2">
@@ -190,17 +188,13 @@ export function SearchView() {
                         >
                           {track.title}
                         </button>
-                        <button
-                          onClick={() =>
-                            void openArtist({
-                              id: track.artistId,
-                              name: track.artist,
-                            })
-                          }
-                          className="block max-w-full text-left text-xs text-zinc-400 hover:text-white hover:underline truncate cursor-pointer"
-                        >
-                          {track.artist}
-                        </button>
+                        <ArtistLinks
+                          artist={track.artist}
+                          artistId={track.artistId}
+                          trackId={track.id}
+                          onOpenArtist={openArtist}
+                          className="block max-w-full text-xs text-zinc-400"
+                        />
                       </div>
                     </div>
 

@@ -1,0 +1,148 @@
+import { invoke } from "@tauri-apps/api/core";
+import { Fragment, useEffect, useMemo, useState } from "react";
+
+export interface ArtistCredit {
+  id: string | null;
+  name: string;
+}
+
+const contributorCache = new Map<string, ArtistCredit[]>();
+const pendingRequests = new Map<string, Promise<ArtistCredit[]>>();
+
+function fetchTrackContributors(trackId: string): Promise<ArtistCredit[]> {
+  const cached = contributorCache.get(trackId);
+  if (cached) return Promise.resolve(cached);
+  const existing = pendingRequests.get(trackId);
+  if (existing) return existing;
+
+  const promise = invoke<{ id: string; name: string }[]>(
+    "deezer_get_track_artists",
+    { trackId }
+  )
+    .then((items) => {
+      const normalized = items.map((i) => ({ id: i.id || null, name: i.name }));
+      contributorCache.set(trackId, normalized);
+      return normalized;
+    })
+    .catch(() => {
+      contributorCache.set(trackId, []);
+      return [] as ArtistCredit[];
+    })
+    .finally(() => {
+      pendingRequests.delete(trackId);
+    });
+
+  pendingRequests.set(trackId, promise);
+  return promise;
+}
+
+export function splitArtistNames(
+  artist: string,
+  primaryArtistId?: string | null
+): ArtistCredit[] {
+  const raw = artist.trim();
+  if (!raw) return [];
+
+  const parts = raw
+    .split(/\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\s+x\s+)\s*/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const unique: ArtistCredit[] = [];
+  const seen = new Set<string>();
+  for (const name of parts) {
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push({
+      id: unique.length === 0 ? primaryArtistId ?? null : null,
+      name,
+    });
+  }
+  return unique.length > 0
+    ? unique
+    : [{ id: primaryArtistId ?? null, name: raw }];
+}
+
+interface ArtistLinksProps {
+  artist: string;
+  artistId?: string | null;
+  trackId?: string;
+  enrich?: boolean;
+  onOpenArtist: (opts: { id?: string | null; name: string }) => void | Promise<void>;
+  className?: string;
+  linkClassName?: string;
+}
+
+export function ArtistLinks({
+  artist,
+  artistId,
+  trackId,
+  enrich = false,
+  onOpenArtist,
+  className = "",
+  linkClassName = "hover:text-white hover:underline cursor-pointer transition-colors",
+}: ArtistLinksProps) {
+  const baseCredits = useMemo(
+    () => splitArtistNames(artist, artistId),
+    [artist, artistId]
+  );
+
+  const [enriched, setEnriched] = useState<ArtistCredit[] | null>(() => {
+    if (!enrich || !trackId || !trackId.startsWith("dz_")) return null;
+    const cached = contributorCache.get(trackId);
+    return cached && cached.length > 0 ? cached : null;
+  });
+
+  useEffect(() => {
+    if (!enrich || !trackId || !trackId.startsWith("dz_")) {
+      setEnriched(null);
+      return;
+    }
+    const cached = contributorCache.get(trackId);
+    if (cached && cached.length > 0) {
+      setEnriched(cached);
+      return;
+    }
+    let active = true;
+    void fetchTrackContributors(trackId).then((items) => {
+      if (active && items.length > 0) {
+        setEnriched(items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [enrich, trackId]);
+
+  const credits =
+    enriched && enriched.length >= baseCredits.length ? enriched : baseCredits;
+
+  return (
+    <span className={`truncate ${className}`}>
+      {credits.map((c, idx) => (
+        <Fragment key={`${c.name}-${idx}`}>
+          {idx > 0 && <span className="text-zinc-500">, </span>}
+          <span
+            role="link"
+            tabIndex={0}
+            onClick={(e) => {
+              e.stopPropagation();
+              void onOpenArtist({ id: c.id, name: c.name });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                void onOpenArtist({ id: c.id, name: c.name });
+              }
+            }}
+            className={linkClassName}
+          >
+            {c.name}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
