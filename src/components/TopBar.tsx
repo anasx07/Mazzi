@@ -66,9 +66,23 @@ export function TopBar() {
       setMyProfile(null);
       return;
     }
-    void invoke<UserProfileSummary>("server_get_my_profile")
-      .then((p) => setMyProfile(p))
-      .catch(() => {});
+    const fetchProfile = () => {
+      void invoke<UserProfileSummary>("server_get_my_profile")
+        .then((p) => setMyProfile(p))
+        .catch(() => {});
+    };
+    fetchProfile();
+    const onProfileUpdated = (e: Event) => {
+      const updated = (e as CustomEvent<UserProfileSummary>).detail;
+      if (updated) {
+        setMyProfile(updated);
+      } else {
+        fetchProfile();
+      }
+    };
+    window.addEventListener("mazzi:profile-updated", onProfileUpdated);
+    return () =>
+      window.removeEventListener("mazzi:profile-updated", onProfileUpdated);
   }, [config.serverUrl, config.serverApiKey]);
 
   const {
