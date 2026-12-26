@@ -27,6 +27,9 @@ export function App() {
     checkDownloaderStatus,
     initDownloadListener,
     togglePlayPause,
+    playNext,
+    playPrevious,
+    setVolume,
     toast,
   } = useMazziStore();
   const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
@@ -83,7 +86,7 @@ export function App() {
     checkForUpdates,
   ]);
 
-  // Global keyboard shortcuts: Space (play/pause), Ctrl+K (search), M (mute)
+  // Global keyboard shortcuts: Space, Ctrl+K, M, ArrowLeft/Right (seek ±5s), ArrowUp/Down (vol ±5%), Shift+N/P
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -91,6 +94,7 @@ export function App() {
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable);
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -106,11 +110,29 @@ export function App() {
         togglePlayPause();
       } else if (e.key.toLowerCase() === "m") {
         window.dispatchEvent(new Event("mazzi:toggle-mute"));
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("mazzi:seek-delta", { detail: -5 }));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("mazzi:seek-delta", { detail: 5 }));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setVolume(Math.min(1, useMazziStore.getState().volume + 0.05));
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setVolume(Math.max(0, useMazziStore.getState().volume - 0.05));
+      } else if (e.shiftKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        playNext();
+      } else if (e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        playPrevious();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [togglePlayPause]);
+  }, [togglePlayPause, playNext, playPrevious, setVolume]);
 
   // Disable browser default right-click menu (keep it inside text inputs for Copy/Paste)
   useEffect(() => {

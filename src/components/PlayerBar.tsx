@@ -116,13 +116,28 @@ export function PlayerBar() {
         setIsPlaying(true);
       }
     };
+    const onSeekDelta = (e: Event) => {
+      const el = audioRef.current;
+      const delta = (e as CustomEvent<number>).detail;
+      if (!el || typeof delta !== "number" || !Number.isFinite(delta)) return;
+      if (el.getAttribute("src")) {
+        const next = Math.max(
+          0,
+          Math.min(el.duration || Infinity, el.currentTime + delta)
+        );
+        el.currentTime = next;
+        setCurrentTime(next);
+      }
+    };
     window.addEventListener("mazzi:toggle-mute", onToggleMute);
     window.addEventListener("mazzi:restart-track", onRestartTrack);
     window.addEventListener("mazzi:seek-to", onSeekTo);
+    window.addEventListener("mazzi:seek-delta", onSeekDelta);
     return () => {
       window.removeEventListener("mazzi:toggle-mute", onToggleMute);
       window.removeEventListener("mazzi:restart-track", onRestartTrack);
       window.removeEventListener("mazzi:seek-to", onSeekTo);
+      window.removeEventListener("mazzi:seek-delta", onSeekDelta);
     };
   }, [setIsPlaying]);
 
