@@ -243,3 +243,22 @@ pub struct HomeFeed {
     pub top_playlists: Vec<SpotifyPlaylistSummary>,
     pub top_albums: Vec<SpotifyAlbumSummary>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeedArtistInfo {
+    pub id: String,
+    pub name: String,
+    pub score: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ForYouFeed {
+    #[serde(default)]
+    pub seed_artists: Vec<SeedArtistInfo>,
+    #[serde(default)]
+    pub tracks: Vec<TrackMetadata>,
+    #[serde(default)]
+    pub generated_at: u64,
+}

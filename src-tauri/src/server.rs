@@ -2,7 +2,8 @@ use reqwest::{multipart, Client, RequestBuilder};
 use std::path::Path;
 
 use crate::models::{
-    LibraryState, ServerHealth, ServerTrackInfo, ServerUploadResult, SpotifyConfig, TrackMetadata,
+    ForYouFeed, LibraryState, ServerHealth, ServerTrackInfo, ServerUploadResult, SpotifyConfig,
+    TrackMetadata,
 };
 
 fn normalize_base_url(raw: &str) -> Result<String, String> {
@@ -240,4 +241,182 @@ pub async fn fetch_audio_quality(http: &Client, cfg: &SpotifyConfig) -> String {
         .map(|s| s.audio_quality)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| "high".to_string())
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TasteTrackWire {
+    id: String,
+    title: String,
+    artist: String,
+    #[serde(default)]
+    artist_id: Option<String>,
+    #[serde(default)]
+    album: String,
+    #[serde(default)]
+    duration_ms: u64,
+    #[serde(default)]
+    cover_url: Option<String>,
+    #[serde(default)]
+    spotify_url: Option<String>,
+}
+
+impl From<TasteTrackWire> for TrackMetadata {
+    fn from(w: TasteTrackWire) -> Self {
+        TrackMetadata {
+            id: w.id,
+            title: w.title,
+            artist: w.artist,
+            artist_id: w.artist_id.filter(|s| !s.is_empty()),
+            album: if w.album.is_empty() {
+                "Single".to_string()
+            } else {
+                w.album
+            },
+            duration_ms: w.duration_ms,
+            cover_url: w.cover_url.filter(|s| !s.is_empty()),
+            local_cover_path: None,
+            local_audio_path: None,
+            release_date: None,
+            spotify_url: w.spotify_url.filter(|s| !s.is_empty()),
+            is_liked: false,
+            added_at: 0,
+        }
+    }
+}
+
+pub async fn record_taste_event(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    track: &TrackMetadata,
+    event: &str,
+) -> Result<(), String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let payload = serde_json::json!({
+        "trackId": track.id,
+        "title": track.title,
+        "artist": track.artist,
+        "artistId": track.artist_id.clone().unwrap_or_default(),
+        "album": track.album,
+        "coverUrl": track.cover_url.clone().unwrap_or_default(),
+        "durationMs": track.duration_ms,
+        "event": event,
+    });
+    let resp = with_auth(http.post(format!("{base}/api/taste/event")), &cfg.server_api_key)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to send taste event: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Server returned HTTP {}", resp.status()));
+    }
+    Ok(())
+}
+
+pub async fn fetch_recent_tracks(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    limit: u32,
+) -> Result<Vec<TrackMetadata>, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/taste/recent?limit={limit}")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch recent tracks: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Server returned HTTP {}", resp.status()));
+    }
+    #[derive(serde::Deserialize)]
+    struct Resp {
+        #[serde(default)]
+        tracks: Vec<TasteTrackWire>,
+    }
+    let parsed: Resp = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid recent tracks JSON: {e}"))?;
+    Ok(parsed.tracks.into_iter().map(Into::into).collect())
+}
+
+pub async fn fetch_for_you(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    limit: u32,
+) -> Result<ForYouFeed, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/taste/for-you?limit={limit}")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch For You feed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Server returned HTTP {}", resp.status()));
+    }
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct WireFeed {
+        #[serde(default)]
+        seed_artists: Vec<crate::models::SeedArtistInfo>,
+        #[serde(default)]
+        tracks: Vec<TasteTrackWire>,
+        #[serde(default)]
+        generated_at: u64,
+    }
+    let parsed: WireFeed = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid For You JSON: {e}"))?;
+    Ok(ForYouFeed {
+        seed_artists: parsed.seed_artists,
+        tracks: parsed.tracks.into_iter().map(Into::into).collect(),
+        generated_at: parsed.generated_at,
+    })
+}
+
+pub async fn fetch_radio_tracks(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    artist_id: Option<&str>,
+    artist_name: Option<&str>,
+    exclude: &[String],
+    limit: u32,
+) -> Result<Vec<TrackMetadata>, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let mut url = format!("{base}/api/radio?limit={limit}");
+    if let Some(id) = artist_id {
+        if !id.trim().is_empty() {
+            url.push_str(&format!("&artistId={}", urlencoding::encode(id.trim())));
+        }
+    }
+    if let Some(name) = artist_name {
+        if !name.trim().is_empty() {
+            url.push_str(&format!("&artistName={}", urlencoding::encode(name.trim())));
+        }
+    }
+    if !exclude.is_empty() {
+        let joined = exclude.join(",");
+        url.push_str(&format!("&exclude={}", urlencoding::encode(&joined)));
+    }
+    let resp = with_auth(http.get(&url), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch radio tracks: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Server returned HTTP {}", resp.status()));
+    }
+    #[derive(serde::Deserialize)]
+    struct Resp {
+        #[serde(default)]
+        tracks: Vec<TasteTrackWire>,
+    }
+    let parsed: Resp = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid radio JSON: {e}"))?;
+    Ok(parsed.tracks.into_iter().map(Into::into).collect())
 }

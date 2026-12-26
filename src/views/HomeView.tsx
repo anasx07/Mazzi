@@ -25,9 +25,11 @@ function getGreeting(): string {
 
 function CarouselSection({
   title,
+  subtitle,
   children,
 }: {
   title: string;
+  subtitle?: string;
   children: React.ReactNode;
 }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -43,8 +45,15 @@ function CarouselSection({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold tracking-tight text-white">{title}</h2>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold tracking-tight text-white">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="text-xs text-zinc-400 mt-0.5 truncate">{subtitle}</p>
+          )}
+        </div>
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => scrollBy(-1)}
@@ -76,8 +85,11 @@ export function HomeView() {
   const {
     library,
     homeFeed,
+    recentTracks,
+    forYouFeed,
     isLoadingHome,
     loadHomeFeed,
+    loadTasteFeeds,
     setActiveView,
     playTrack,
     openArtist,
@@ -245,7 +257,10 @@ export function HomeView() {
           {getGreeting()}
         </h1>
         <button
-          onClick={() => void loadHomeFeed()}
+          onClick={() => {
+            void loadHomeFeed();
+            void loadTasteFeeds();
+          }}
           disabled={isLoadingHome}
           title="Refresh charts"
           className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
@@ -583,6 +598,34 @@ export function HomeView() {
             </section>
           )}
         </div>
+      )}
+
+      {/* Made For You (VPS Taste Engine) */}
+      {forYouFeed.tracks.length > 0 && (
+        <CarouselSection
+          title="Made For You"
+          subtitle={
+            forYouFeed.seedArtists.length > 0
+              ? `Based on ${forYouFeed.seedArtists
+                  .slice(0, 3)
+                  .map((a) => a.name)
+                  .join(", ")}`
+              : undefined
+          }
+        >
+          {forYouFeed.tracks.slice(0, 14).map((t) =>
+            renderTrackCard(t, forYouFeed.tracks)
+          )}
+        </CarouselSection>
+      )}
+
+      {/* Recently Played (VPS Synced) */}
+      {recentTracks.length > 0 && (
+        <CarouselSection title="Recently Played">
+          {recentTracks.slice(0, 12).map((t) =>
+            renderTrackCard(t, recentTracks)
+          )}
+        </CarouselSection>
       )}
 
       {/* Trending Now Carousel */}

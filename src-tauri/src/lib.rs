@@ -6,8 +6,9 @@ mod spotify;
 mod storage;
 
 use models::{
-    ArtistProfile, CacheStats, DownloaderStatus, HomeFeed, LibraryState, PlaylistMetadata,
-    SearchResults, ServerHealth, ServerTrackInfo, ServerUploadResult, SpotifyConfig, TrackMetadata,
+    ArtistProfile, CacheStats, DownloaderStatus, ForYouFeed, HomeFeed, LibraryState,
+    PlaylistMetadata, SearchResults, ServerHealth, ServerTrackInfo, ServerUploadResult,
+    SpotifyConfig, TrackMetadata,
 };
 use spotify::{extract_spotify_id, SpotifyClientState};
 use tauri::{AppHandle, State};
@@ -238,6 +239,58 @@ async fn server_list_tracks(
 }
 
 #[tauri::command]
+async fn server_record_taste_event(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    track: TrackMetadata,
+    event: String,
+) -> Result<(), String> {
+    let cfg = storage::load_config(&app)?;
+    server::record_taste_event(&state.http, &cfg, &track, &event).await
+}
+
+#[tauri::command]
+async fn server_fetch_recent(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    limit: Option<u32>,
+) -> Result<Vec<TrackMetadata>, String> {
+    let cfg = storage::load_config(&app)?;
+    server::fetch_recent_tracks(&state.http, &cfg, limit.unwrap_or(20)).await
+}
+
+#[tauri::command]
+async fn server_fetch_for_you(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    limit: Option<u32>,
+) -> Result<ForYouFeed, String> {
+    let cfg = storage::load_config(&app)?;
+    server::fetch_for_you(&state.http, &cfg, limit.unwrap_or(20)).await
+}
+
+#[tauri::command]
+async fn server_fetch_radio(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    artist_id: Option<String>,
+    artist_name: Option<String>,
+    exclude: Option<Vec<String>>,
+    limit: Option<u32>,
+) -> Result<Vec<TrackMetadata>, String> {
+    let cfg = storage::load_config(&app)?;
+    server::fetch_radio_tracks(
+        &state.http,
+        &cfg,
+        artist_id.as_deref(),
+        artist_name.as_deref(),
+        exclude.as_deref().unwrap_or(&[]),
+        limit.unwrap_or(15),
+    )
+    .await
+}
+
+#[tauri::command]
 async fn delete_local_file(path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
     if p.exists() {
@@ -277,6 +330,10 @@ pub fn run() {
             server_pull_library,
             server_upload_track,
             server_list_tracks,
+            server_record_taste_event,
+            server_fetch_recent,
+            server_fetch_for_you,
+            server_fetch_radio,
             delete_local_file,
         ])
         .run(tauri::generate_context!())
