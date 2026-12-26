@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronDown,
   Clock3,
   Cloud,
   Download,
@@ -17,7 +18,7 @@ import {
   Unlink,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
@@ -71,6 +72,28 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   const [renameDraft, setRenameDraft] = useState("");
   const [filterQuery, setFilterQuery] = useState("");
   const [sortBy, setSortBy] = useState<PlaylistSort>("custom");
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    if (sortOpen) document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [sortOpen]);
+
+  const sortOptions: { value: PlaylistSort; label: string }[] = [
+    { value: "custom", label: "Custom order" },
+    { value: "title", label: "Title (A–Z)" },
+    { value: "artist", label: "Artist (A–Z)" },
+    { value: "duration", label: "Duration" },
+    { value: "source", label: "Local / VPS first" },
+  ];
+  const activeSortLabel =
+    sortOptions.find((o) => o.value === sortBy)?.label ?? "Custom order";
 
   useEffect(() => {
     setFilterQuery("");
@@ -650,18 +673,48 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                 </button>
               )}
             </div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as PlaylistSort)}
-              aria-label="Sort playlist"
-              className="bg-white/[0.06] hover:bg-white/[0.1] rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 outline-none cursor-pointer"
-            >
-              <option value="custom" className="bg-[#1B1815]">Custom order</option>
-              <option value="title" className="bg-[#1B1815]">Title (A–Z)</option>
-              <option value="artist" className="bg-[#1B1815]">Artist (A–Z)</option>
-              <option value="duration" className="bg-[#1B1815]">Duration</option>
-              <option value="source" className="bg-[#1B1815]">Local / VPS first</option>
-            </select>
+            <div ref={sortRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setSortOpen((v) => !v)}
+                aria-label="Sort playlist"
+                className="inline-flex items-center gap-2 bg-white/[0.06] hover:bg-white/[0.11] rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-200 hover:text-white outline-none transition-colors cursor-pointer"
+              >
+                <span>{activeSortLabel}</span>
+                <ChevronDown
+                  size={13}
+                  className={`text-zinc-400 transition-transform duration-150 ${
+                    sortOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {sortOpen && (
+                <div className="absolute right-0 top-9 w-48 p-1.5 rounded-xl bg-[#1B1815] ring-1 ring-white/[0.1] shadow-2xl shadow-black/60 z-40">
+                  {sortOptions.map((opt) => {
+                    const selected = sortBy === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setSortOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left ${
+                          selected
+                            ? "bg-[#F59E0B]/15 text-[#F59E0B]"
+                            : "text-zinc-200 hover:bg-white/[0.08] hover:text-white"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {selected && <Check size={13} className="shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
