@@ -26,7 +26,6 @@ export function TrackContextMenu() {
     addTrackToPlaylist,
     removeTrackFromPlaylist,
     library,
-    serverTracks,
   } = useMazziStore();
 
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -79,7 +78,6 @@ export function TrackContextMenu() {
 
   const { track, queue, playlistId } = contextMenu;
   const isLiked = library.savedTracks.some((t) => t.id === track.id);
-  const onVps = Boolean(serverTracks[track.id]);
   const playlists = [...library.playlists].sort((a, b) => {
     if (a.sourceType === "custom" && b.sourceType !== "custom") return -1;
     if (a.sourceType !== "custom" && b.sourceType === "custom") return 1;
@@ -218,7 +216,7 @@ export function TrackContextMenu() {
           className={itemClass}
         >
           <Download size={14} />
-          {onVps ? "Save Offline (from VPS)" : "Download Audio"}
+          Download
         </button>
       )}
 

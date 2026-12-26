@@ -455,7 +455,7 @@ export function QueueDrawer() {
                   className="w-full py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Download size={14} className="text-[#F59E0B]" />
-                  {serverTrack ? "Save Offline Copy" : "Download Audio"}
+                  Download
                 </button>
               )}
 
