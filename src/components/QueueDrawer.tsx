@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   Cloud,
   Download,
@@ -5,15 +6,19 @@ import {
   Heart,
   ListMusic,
   Loader2,
+  Maximize2,
   Mic2,
+  Minimize2,
   Pause,
   Play,
+  Radio,
   SkipBack,
   SkipForward,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
+import type { UserProfileSummary } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
 import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
 import {
@@ -38,18 +43,42 @@ export function QueueDrawer() {
     playPrevious,
     playTrack,
     openArtist,
+    openUserProfile,
     removeFromQueue,
     toggleLikeTrack,
     downloadTrack,
     library,
     serverTracks,
+    config,
   } = useMazziStore();
 
   const [tab, setTab] = useState<PanelTab>("now");
+  const [expanded, setExpanded] = useState(false);
+  const [liveFriends, setLiveFriends] = useState<UserProfileSummary[]>([]);
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [playbackSec, setPlaybackSec] = useState(0);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!queueOpen || tab !== "now" || !config.serverUrl?.trim()) return;
+    let active = true;
+    const loadLive = () => {
+      void invoke<{ users: UserProfileSummary[] }>("server_list_users")
+        .then((res) => {
+          if (!active) return;
+          const live = (res.users || []).filter((u) => !u.isMe && u.liveNow);
+          setLiveFriends(live);
+        })
+        .catch(() => {});
+    };
+    loadLive();
+    const timer = setInterval(loadLive, 20_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [queueOpen, tab, config.serverUrl]);
 
   useEffect(() => {
     const onTime = (e: Event) => {
@@ -127,23 +156,28 @@ export function QueueDrawer() {
 
   return (
     <aside
-      className="w-[312px] shrink-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-colors"
+      className={`${
+        expanded && tab === "lyrics" ? "w-[480px]" : "w-[312px]"
+      } shrink-0 rounded-xl bg-[#121212] ring-1 ring-white/[0.04] flex flex-col overflow-hidden transition-all duration-200`}
       style={
         (tab === "now" || tab === "lyrics") && currentTrack
           ? {
-              background: `linear-gradient(180deg, rgba(${ambientRgb}, 0.22) 0%, #121212 42%, #121212 100%)`,
+              background:
+                tab === "lyrics"
+                  ? `linear-gradient(180deg, rgba(${ambientRgb}, 0.34) 0%, rgba(${ambientRgb}, 0.14) 55%, #121212 100%)`
+                  : `linear-gradient(180deg, rgba(${ambientRgb}, 0.24) 0%, #121212 42%, #121212 100%)`,
             }
           : undefined
       }
     >
-      {/* Header with Tab Switcher */}
-      <div className="h-16 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-white/[0.06]">
-        <div className="inline-flex items-center p-0.5 rounded-lg bg-black/40">
+      {/* Header with Clean Segmented Tab Switcher */}
+      <div className="h-14 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-white/[0.06]">
+        <div className="inline-flex items-center p-0.5 rounded-lg bg-white/[0.06]">
           <button
             onClick={() => setTab("now")}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors cursor-pointer ${
               tab === "now"
-                ? "bg-white/[0.12] text-white"
+                ? "bg-white/15 text-white shadow-sm"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
@@ -151,24 +185,24 @@ export function QueueDrawer() {
           </button>
           <button
             onClick={() => setTab("queue")}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors cursor-pointer inline-flex items-center gap-1 ${
               tab === "queue"
-                ? "bg-white/[0.12] text-white"
+                ? "bg-white/15 text-white shadow-sm"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
             <span>Queue</span>
             {upNext.length > 0 && (
-              <span className="text-[10px] tabular-nums text-zinc-300 bg-white/10 px-1.5 rounded-full">
+              <span className="text-[10px] tabular-nums text-zinc-200 bg-white/15 px-1.5 rounded-full">
                 {upNext.length}
               </span>
             )}
           </button>
           <button
             onClick={() => setTab("lyrics")}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors cursor-pointer ${
               tab === "lyrics"
-                ? "bg-white/[0.12] text-white"
+                ? "bg-white/15 text-white shadow-sm"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
@@ -176,13 +210,24 @@ export function QueueDrawer() {
           </button>
         </div>
 
-        <button
-          onClick={() => setQueueOpen(false)}
-          title="Close panel"
-          className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-        >
-          <X size={16} />
-        </button>
+        <div className="flex items-center gap-1">
+          {tab === "lyrics" && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              title={expanded ? "Compact lyrics" : "Expand cinema lyrics"}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 outline-none transition-colors cursor-pointer"
+            >
+              {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
+          )}
+          <button
+            onClick={() => setQueueOpen(false)}
+            title="Close panel"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 outline-none transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
       </div>
 
       {/* Tab Content */}
@@ -330,6 +375,37 @@ export function QueueDrawer() {
                 </button>
               )}
 
+              {/* Friends Live Activity */}
+              {liveFriends.length > 0 && (
+                <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    <Radio size={12} className="text-[#1DB954]" />
+                    <span>Friends Live</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {liveFriends.slice(0, 3).map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => openUserProfile(f.id)}
+                        className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-left transition-colors cursor-pointer"
+                      >
+                        <div className="w-7 h-7 rounded-full bg-[#1DB954]/20 text-[#1DB954] text-xs font-extrabold flex items-center justify-center shrink-0">
+                          {f.displayName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold text-white truncate">
+                            {f.displayName}
+                          </div>
+                          <div className="text-[11px] text-zinc-400 truncate">
+                            {f.liveNow?.title} · {f.liveNow?.artist}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Up Next Preview */}
               {upNext.length > 0 && (
                 <div className="mt-auto pt-2 border-t border-white/[0.06] space-y-2">
@@ -378,7 +454,15 @@ export function QueueDrawer() {
           )}
         </div>
       ) : tab === "lyrics" ? (
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
+        <div
+          className="flex-1 overflow-y-auto px-5 py-4"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, black 7%, black 90%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, black 7%, black 90%, transparent 100%)",
+          }}
+        >
           {!currentTrack ? (
             <div className="h-full flex flex-col items-center justify-center text-center gap-2 text-zinc-500">
               <Mic2 size={32} className="opacity-40" />
@@ -399,7 +483,7 @@ export function QueueDrawer() {
               </span>
             </div>
           ) : lyrics && lyrics.synced.length > 0 ? (
-            <div className="py-16 space-y-3">
+            <div className="py-6 space-y-3.5">
               {lyrics.synced.map((line, i) => {
                 const isActive = i === activeLyricIdx;
                 const isPast = i < activeLyricIdx;
@@ -414,12 +498,18 @@ export function QueueDrawer() {
                         })
                       )
                     }
-                    className={`block w-full text-left leading-snug transition-all duration-200 cursor-pointer ${
+                    className={`block w-full text-left leading-snug outline-none transition-all duration-300 cursor-pointer ${
                       isActive
-                        ? "text-white text-lg font-extrabold scale-[1.01] origin-left"
+                        ? expanded
+                          ? "text-white text-2xl font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_18px_rgba(255,255,255,0.28)]"
+                          : "text-white text-[18px] font-extrabold scale-[1.02] origin-left drop-shadow-[0_0_14px_rgba(255,255,255,0.24)]"
                         : isPast
-                        ? "text-zinc-500 hover:text-zinc-200 text-[15px] font-semibold"
-                        : "text-zinc-400/80 hover:text-white text-[15px] font-semibold"
+                        ? expanded
+                          ? "text-white/25 hover:text-white/70 text-lg font-semibold"
+                          : "text-white/25 hover:text-white/70 text-[14px] font-semibold"
+                        : expanded
+                        ? "text-white/60 hover:text-white text-lg font-semibold"
+                        : "text-white/60 hover:text-white text-[14px] font-semibold"
                     }`}
                   >
                     {line.text}
@@ -428,7 +518,11 @@ export function QueueDrawer() {
               })}
             </div>
           ) : lyrics?.plain ? (
-            <div className="py-2 whitespace-pre-wrap text-[14px] leading-relaxed font-medium text-zinc-300">
+            <div
+              className={`py-4 whitespace-pre-wrap leading-relaxed font-medium text-white/80 ${
+                expanded ? "text-base" : "text-[14px]"
+              }`}
+            >
               {lyrics.plain}
             </div>
           ) : (
