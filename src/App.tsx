@@ -5,6 +5,7 @@ import { PlayerBar } from "./components/PlayerBar";
 import { QueueDrawer } from "./components/QueueDrawer";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
+import { TrackContextMenu } from "./components/TrackContextMenu";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useEngineStore } from "./store/useEngineStore";
 import { useMazziStore } from "./store/useMazziStore";
@@ -153,6 +154,7 @@ export function App() {
       <UpdateBanner />
       <DownloadManager />
       <EngineSetupDialog />
+      <TrackContextMenu />
       <TopBar />
       <div className="flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />

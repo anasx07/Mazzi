@@ -26,6 +26,7 @@ export function ArtistView() {
     isLoadingArtist,
     artistError,
     openArtist,
+    openTrackContextMenu,
     playTrack,
     currentTrack,
     isPlaying,
@@ -164,6 +165,11 @@ export function ArtistView() {
                 return (
                   <div
                     key={track.id}
+                    onContextMenu={(e) =>
+                      openTrackContextMenu(e, track, {
+                        queue: artistProfile.topTracks,
+                      })
+                    }
                     className={`group flex items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
                       isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
                     }`}
