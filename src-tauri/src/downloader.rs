@@ -576,7 +576,9 @@ pub async fn download_track(
         None
     };
 
-    let run_ytdlp = |query: String, filter: Option<String>| {
+    let run_ytdlp = |query: String,
+                     filter: Option<String>,
+                     extractor_args: Option<&'static str>| {
         let program = program.clone();
         let prefix_args = prefix_args.clone();
         let format = format.to_string();
@@ -598,6 +600,9 @@ pub async fn download_track(
             }
             if let Some(ref f) = filter {
                 cmd.args(["--match-filter", f, "--max-downloads", "1"]);
+            }
+            if let Some(ea) = extractor_args {
+                cmd.args(["--extractor-args", ea]);
             }
             if format == "m4a" {
                 // Prefer native M4A/AAC stream (avoids slow re-encode) and move moov atom to front for instant streaming
@@ -702,12 +707,25 @@ pub async fn download_track(
         }
     };
 
-    let (status, last_stderr) = run_ytdlp(smart_query, duration_filter.clone()).await?;
+    let (status, last_stderr) = run_ytdlp(smart_query, duration_filter.clone(), None).await?;
     // yt-dlp returns exit code 101 when --max-downloads limit is reached (expected success).
     let smart_ok = (status.success() || status.code() == Some(101)) && final_path.exists();
 
     let (status, last_stderr) = if !smart_ok && duration_filter.is_some() {
-        run_ytdlp(fallback_query, None).await?
+        run_ytdlp(fallback_query.clone(), None, None).await?
+    } else {
+        (status, last_stderr)
+    };
+
+    // Retry with alternate YouTube player clients when YouTube returns "The page needs to be reloaded."
+    let reload_err = last_stderr.to_lowercase().contains("page needs to be reloaded");
+    let (status, last_stderr) = if !status.success() && status.code() != Some(101) && reload_err {
+        run_ytdlp(
+            fallback_query,
+            None,
+            Some("youtube:player_client=tv,web_embedded,android"),
+        )
+        .await?
     } else {
         (status, last_stderr)
     };
@@ -715,6 +733,8 @@ pub async fn download_track(
     if !status.success() && status.code() != Some(101) {
         let msg = if last_stderr.is_empty() {
             format!("yt-dlp exited with status {status}")
+        } else if last_stderr.to_lowercase().contains("page needs to be reloaded") {
+            "YouTube rejected request (page needs reload). Open Settings → Downloader → Update yt-dlp.".to_string()
         } else {
             last_stderr
         };
