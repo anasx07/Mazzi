@@ -527,7 +527,7 @@ export function SettingsView() {
 
           <div className="space-y-3">
             {/* 1-Click Invite Code */}
-            <div className="rounded-xl bg-[#202020] p-3.5 space-y-2">
+            <div className="rounded-xl bg-[#211D18] p-3.5 space-y-2">
               <label className="block text-xs font-semibold text-white">
                 Quick Connect with Invite Code
               </label>
@@ -579,7 +579,7 @@ export function SettingsView() {
               />
             </div>
 
-            <div className="rounded-xl bg-[#202020] divide-y divide-white/[0.06] overflow-hidden">
+            <div className="rounded-xl bg-[#211D18] divide-y divide-white/[0.06] overflow-hidden">
               <div className="flex items-center justify-between gap-4 px-4 py-3.5">
                 <div className="flex items-center gap-3 min-w-0">
                   <CloudUpload size={17} className="text-[#F59E0B] shrink-0" />
@@ -741,7 +741,7 @@ export function SettingsView() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl bg-[#202020] px-4 py-3 flex items-center justify-between gap-2">
+            <div className="rounded-xl bg-[#211D18] px-4 py-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white">yt-dlp</div>
                 <div className="text-[11px] text-zinc-400 truncate mt-0.5">
@@ -757,7 +757,7 @@ export function SettingsView() {
               )}
             </div>
 
-            <div className="rounded-xl bg-[#202020] px-4 py-3 flex items-center justify-between gap-2">
+            <div className="rounded-xl bg-[#211D18] px-4 py-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white">FFmpeg</div>
                 <div className="text-[11px] text-zinc-400 truncate mt-0.5">

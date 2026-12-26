@@ -231,7 +231,7 @@ export function PeopleView() {
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 maxLength={40}
-                className="mt-1 w-full bg-[#202020] rounded-lg px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+                className="mt-1 w-full bg-[#211D18] rounded-lg px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
               />
             </div>
             <div>
@@ -243,7 +243,7 @@ export function PeopleView() {
                 onChange={(e) => setDraftBio(e.target.value)}
                 maxLength={180}
                 placeholder="What are you listening to?"
-                className="mt-1 w-full bg-[#202020] rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
+                className="mt-1 w-full bg-[#211D18] rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-white/10 focus:ring-[#F59E0B]"
               />
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer sm:col-span-2">

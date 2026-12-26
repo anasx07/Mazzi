@@ -124,7 +124,7 @@ export function EngineSetupDialog() {
             return (
               <div
                 key={eng}
-                className="rounded-xl bg-[#202020] p-3.5 space-y-2"
+                className="rounded-xl bg-[#211D18] p-3.5 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
