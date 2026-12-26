@@ -277,6 +277,15 @@ pub async fn download_track(
             if let Some(ref f) = filter {
                 cmd.args(["--match-filter", f, "--max-downloads", "1"]);
             }
+            if format == "m4a" {
+                // Prefer native M4A/AAC stream (avoids slow re-encode) and move moov atom to front for instant streaming
+                cmd.args([
+                    "-f",
+                    "bestaudio[ext=m4a]/bestaudio",
+                    "--postprocessor-args",
+                    "ffmpeg:-movflags +faststart",
+                ]);
+            }
             cmd.args([
                 "--no-playlist",
                 "--extract-audio",
