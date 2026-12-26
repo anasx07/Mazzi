@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Avatar } from "../components/Avatar";
 import { CollabSection } from "../components/CollabSection";
 import { CoverImage } from "../components/CoverImage";
 import { SaharaSelect } from "../components/SaharaSelect";
@@ -27,41 +28,7 @@ import type {
 type CommunityTab = "friends" | "community";
 type PlaylistSort = "likes" | "recent" | "tracks" | "title";
 
-function resolveAvatar(
-  serverUrl: string | undefined,
-  avatarUrl?: string
-): string | null {
-  if (!avatarUrl || !serverUrl?.trim()) return null;
-  if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
-    return avatarUrl;
-  }
-  return `${serverUrl.trim().replace(/\/+$/, "")}${avatarUrl}`;
-}
-
-function AvatarCircle({
-  name,
-  src,
-}: {
-  name: string;
-  src: string | null;
-}) {
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={name}
-        className="w-11 h-11 rounded-full object-cover ring-1 ring-white/10 shrink-0"
-      />
-    );
-  }
-  return (
-    <div className="w-11 h-11 rounded-full bg-accent/20 ring-1 ring-accent/30 text-accent text-base font-extrabold flex items-center justify-center shrink-0">
-      {name.charAt(0).toUpperCase()}
-    </div>
-  );
-}
-
-export function PeopleView() {
+export function CommunityView() {
   const {
     config,
     library,
@@ -310,9 +277,11 @@ export function PeopleView() {
       className="rounded-2xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
     >
       <div className="flex items-start gap-3">
-        <AvatarCircle
+        <Avatar
           name={u.displayName}
-          src={resolveAvatar(config.serverUrl, u.avatarUrl)}
+          serverUrl={config.serverUrl}
+          avatarUrl={u.avatarUrl}
+          size="md"
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">

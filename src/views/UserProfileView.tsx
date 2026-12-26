@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Avatar, resolveAvatarUrl } from "../components/Avatar";
 import { CoverImage } from "../components/CoverImage";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { UserProfileViewSkeleton } from "../components/Skeletons";
@@ -32,14 +33,6 @@ import type {
   UserProfileSummary,
 } from "../types/music";
 import { formatDurationMs } from "../utils/format";
-
-function resolveAvatar(serverUrl: string | undefined, avatarUrl?: string): string | null {
-  if (!avatarUrl || !serverUrl?.trim()) return null;
-  if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
-    return avatarUrl;
-  }
-  return `${serverUrl.trim().replace(/\/+$/, "")}${avatarUrl}`;
-}
 
 export function UserProfileView() {
   const {
@@ -247,8 +240,6 @@ export function UserProfileView() {
     );
   }
 
-  const avatar = resolveAvatar(config.serverUrl, profile.avatarUrl);
-
   return (
     <div className="p-6 max-w-6xl mx-auto flex flex-col gap-6 pb-16">
       <button
@@ -262,17 +253,13 @@ export function UserProfileView() {
       <div className="rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 space-y-5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
           <div className="relative group shrink-0">
-            {avatar ? (
-              <img
-                src={avatar}
-                alt={profile.displayName}
-                className="w-24 h-24 rounded-full object-cover shadow-2xl ring-2 ring-white/10"
-              />
-            ) : (
-              <div className="w-24 h-24 rounded-full bg-accent/20 ring-2 ring-accent/30 text-accent text-4xl font-extrabold flex items-center justify-center">
-                {profile.displayName.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <Avatar
+              name={profile.displayName}
+              serverUrl={config.serverUrl}
+              avatarUrl={profile.avatarUrl}
+              size="lg"
+              ringClassName="ring-2 ring-white/10 shadow-2xl"
+            />
             {profile.isMe && (
               <button
                 onClick={() => void handlePickAvatar()}
@@ -509,7 +496,7 @@ export function UserProfileView() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {profile.followers.map((u) => {
-                const av = resolveAvatar(config.serverUrl, u.avatarUrl);
+                const av = resolveAvatarUrl(config.serverUrl, u.avatarUrl);
                 return (
                   <button
                     key={u.id}
@@ -555,7 +542,7 @@ export function UserProfileView() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {profile.following.map((u) => {
-                const av = resolveAvatar(config.serverUrl, u.avatarUrl);
+                const av = resolveAvatarUrl(config.serverUrl, u.avatarUrl);
                 return (
                   <button
                     key={u.id}

@@ -13,19 +13,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import type { CollabPlaylistDTO, UserProfileSummary } from "../types/music";
 import { formatDurationMs } from "../utils/format";
+import { Avatar, resolveAvatarUrl } from "./Avatar";
 import { CoverImage } from "./CoverImage";
 import { SaharaSelect } from "./SaharaSelect";
-
-function resolveAvatar(
-  serverUrl: string | undefined,
-  avatarUrl?: string
-): string | null {
-  if (!avatarUrl || !serverUrl?.trim()) return null;
-  if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
-    return avatarUrl;
-  }
-  return `${serverUrl.trim().replace(/\/+$/, "")}${avatarUrl}`;
-}
 
 function MiniAvatar({
   name,
@@ -34,23 +24,15 @@ function MiniAvatar({
   name: string;
   src: string | null;
 }) {
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={name}
-        title={name}
-        className="w-6 h-6 rounded-full object-cover ring-2 ring-[#1B1815] shrink-0"
-      />
-    );
-  }
   return (
-    <div
+    <Avatar
+      name={name}
+      serverUrl={src ? "http://_" : undefined}
+      avatarUrl={src}
+      size="xs"
       title={name}
-      className="w-6 h-6 rounded-full bg-accent/25 ring-2 ring-[#1B1815] text-[10px] font-bold text-accent flex items-center justify-center shrink-0"
-    >
-      {(name || "?").charAt(0).toUpperCase()}
-    </div>
+      ringClassName="ring-2 ring-[#1B1815]"
+    />
   );
 }
 
@@ -271,7 +253,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                     <MiniAvatar
                       key={m.id}
                       name={m.displayName}
-                      src={resolveAvatar(config.serverUrl, m.avatarUrl)}
+                      src={resolveAvatarUrl(config.serverUrl, m.avatarUrl)}
                     />
                   ))}
                 </div>
@@ -386,7 +368,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                     <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-400 shrink-0">
                       <MiniAvatar
                         name={entry.addedByName}
-                        src={resolveAvatar(
+                        src={resolveAvatarUrl(
                           config.serverUrl,
                           entry.addedByAvatar
                         )}
@@ -454,7 +436,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                     <MiniAvatar
                       key={m.id}
                       name={m.displayName}
-                      src={resolveAvatar(config.serverUrl, m.avatarUrl)}
+                      src={resolveAvatarUrl(config.serverUrl, m.avatarUrl)}
                     />
                   ))}
                 </div>

@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
 import type { UserProfileSummary } from "../types/music";
+import { Avatar } from "./Avatar";
 import { NotificationBell } from "./NotificationBell";
 
 export function TopBar() {
@@ -51,6 +52,8 @@ export function TopBar() {
     goBack,
     goForward,
     setActiveView,
+    openUserProfile,
+    activeUserId,
     searchQuery,
     setSearchQuery,
     runSearch,
@@ -286,23 +289,21 @@ export function TopBar() {
 
         {myProfile && (
           <button
-            onClick={() => setActiveView("stats")}
-            title={`${myProfile.displayName} — My Stats & Profile`}
-            className={`w-8 h-8 rounded-full overflow-hidden ring-2 transition-all cursor-pointer flex items-center justify-center bg-accent/20 text-accent text-xs font-extrabold ${
-              activeView === "stats"
+            onClick={() => openUserProfile(myProfile.id)}
+            title={`${myProfile.displayName} — My Profile`}
+            className={`rounded-full overflow-hidden ring-2 transition-all cursor-pointer ${
+              activeView === "profile" && activeUserId === myProfile.id
                 ? "ring-accent"
                 : "ring-white/15 hover:ring-accent/70"
             }`}
           >
-            {myProfile.avatarUrl && config.serverUrl?.trim() ? (
-              <img
-                src={`${config.serverUrl.trim().replace(/\/+$/, "")}${myProfile.avatarUrl}`}
-                alt={myProfile.displayName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              myProfile.displayName.charAt(0).toUpperCase()
-            )}
+            <Avatar
+              name={myProfile.displayName}
+              serverUrl={config.serverUrl}
+              avatarUrl={myProfile.avatarUrl}
+              size="sm"
+              ringClassName=""
+            />
           </button>
         )}
 
