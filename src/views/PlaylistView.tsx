@@ -17,7 +17,8 @@ import {
   Unlink,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
@@ -168,6 +169,23 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     }
     return list;
   }, [playlist, filterQuery, sortBy, serverTracks]);
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [listOffsetTop, setListOffsetTop] = useState(0);
+  const shouldVirtualize = filteredTracks.length >= 50;
+
+  useLayoutEffect(() => {
+    if (!shouldVirtualize || !listRef.current) return;
+    setListOffsetTop(listRef.current.offsetTop);
+  }, [shouldVirtualize, activePlaylistId, mode, filteredTracks.length]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: shouldVirtualize ? filteredTracks.length : 0,
+    getScrollElement: () => document.getElementById("mazzi-main-scroll"),
+    estimateSize: () => 56,
+    overscan: 10,
+    scrollMargin: listOffsetTop,
+  });
 
   if (!playlist) {
     return (
@@ -752,6 +770,33 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         ) : filteredTracks.length === 0 ? (
           <div className="rounded-xl bg-[#1B1815] p-12 mt-4 text-center text-sm text-zinc-400">
             No songs matching &ldquo;{filterQuery}&rdquo;.
+          </div>
+        ) : shouldVirtualize ? (
+          <div
+            ref={listRef}
+            className="relative w-full"
+            style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+          >
+            {rowVirtualizer.getVirtualItems().map((vItem) => {
+              const track = filteredTracks[vItem.index];
+              if (!track) return null;
+              return (
+                <div
+                  key={vItem.key}
+                  data-index={vItem.index}
+                  ref={rowVirtualizer.measureElement}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: "100%",
+                    transform: `translateY(${vItem.start - rowVirtualizer.options.scrollMargin}px)`,
+                  }}
+                >
+                  {renderTrackRow(track, vItem.index)}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="space-y-0.5">

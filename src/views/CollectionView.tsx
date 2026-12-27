@@ -9,6 +9,8 @@ import {
   Play,
   Shuffle,
 } from "lucide-react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useLayoutEffect, useRef, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
@@ -59,6 +61,23 @@ export function CollectionView() {
   );
 
   const ambientRgb = useDominantColor(importPreview?.coverUrl ?? null);
+  const previewTracks = importPreview?.tracks ?? [];
+  const shouldVirtualize = previewTracks.length >= 50;
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [listOffsetTop, setListOffsetTop] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!shouldVirtualize || !listRef.current) return;
+    setListOffsetTop(listRef.current.offsetTop);
+  }, [shouldVirtualize, importPreview?.id, previewTracks.length]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: shouldVirtualize ? previewTracks.length : 0,
+    getScrollElement: () => document.getElementById("mazzi-main-scroll"),
+    estimateSize: () => 56,
+    overscan: 10,
+    scrollMargin: listOffsetTop,
+  });
 
   if (isImporting) {
     return (
@@ -201,8 +220,11 @@ export function CollectionView() {
           </span>
         </div>
 
-        <div className="space-y-0.5">
-          {importPreview.tracks.map((track, idx) => {
+        {(() => {
+          const renderRow = (
+            track: (typeof importPreview.tracks)[number],
+            idx: number
+          ) => {
             const isCurrent = currentTrack?.id === track.id;
             const isActivelyPlaying = isCurrent && isPlaying;
             const savedTrack = library.savedTracks.find(
@@ -358,8 +380,45 @@ export function CollectionView() {
                 </span>
               </div>
             );
-          })}
-        </div>
+          };
+
+          if (shouldVirtualize) {
+            return (
+              <div
+                ref={listRef}
+                className="relative w-full"
+                style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+              >
+                {rowVirtualizer.getVirtualItems().map((vItem) => {
+                  const track = importPreview.tracks[vItem.index];
+                  if (!track) return null;
+                  return (
+                    <div
+                      key={vItem.key}
+                      data-index={vItem.index}
+                      ref={rowVirtualizer.measureElement}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        transform: `translateY(${vItem.start - rowVirtualizer.options.scrollMargin}px)`,
+                      }}
+                    >
+                      {renderRow(track, vItem.index)}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-0.5">
+              {importPreview.tracks.map(renderRow)}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
