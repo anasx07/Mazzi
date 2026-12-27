@@ -22,6 +22,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
 import { useEngineStore } from "../store/useEngineStore";
+import { ToggleSwitch } from "../components/ToggleSwitch";
 import { useMazziStore } from "../store/useMazziStore";
 import { useUpdaterStore } from "../store/useUpdaterStore";
 import type { MetadataSource } from "../types/music";
@@ -35,35 +36,6 @@ import {
 import { useShallow } from "zustand/react/shallow";
 
 type SettingsTab = "all" | "general" | "server" | "downloader" | "updates";
-
-function ToggleSwitch({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-        checked ? "bg-accent" : "bg-[#333333] hover:bg-[#3f3f3f]"
-      }`}
-    >
-      <span
-        className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-          checked ? "translate-x-6" : "translate-x-1"
-        }`}
-      />
-    </button>
-  );
-}
 
 export function SettingsView() {
   const {
@@ -428,7 +400,7 @@ export function SettingsView() {
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   active
                     ? "bg-white text-black"
-                    : "bg-[#26221D] text-zinc-300 hover:bg-[#2a2a2a] hover:text-white"
+                    : "bg-[#26221D] text-zinc-300 hover:bg-[#2E2822] hover:text-white"
                 }`}
               >
                 {tab.label}
@@ -608,7 +580,7 @@ export function SettingsView() {
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     placeholder="Enter Spotify Client ID"
-                    className="w-full bg-[#26221D] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                    className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
                   />
                 </div>
 
@@ -621,7 +593,7 @@ export function SettingsView() {
                     value={clientSecret}
                     onChange={(e) => setClientSecret(e.target.value)}
                     placeholder="Enter Spotify Client Secret"
-                    className="w-full bg-[#26221D] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                    className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
                   />
                 </div>
               </div>
@@ -655,7 +627,7 @@ export function SettingsView() {
                 <button
                   onClick={() => void handleTest()}
                   disabled={testing}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
                 >
                   {testing && <Loader2 size={15} className="animate-spin" />}
                   Test Connection
@@ -721,7 +693,7 @@ export function SettingsView() {
                 value={serverUrl}
                 onChange={(e) => setServerUrl(e.target.value)}
                 placeholder="https://mazzi-music.duckdns.org"
-                className="w-full bg-[#26221D] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
             </div>
 
@@ -734,7 +706,7 @@ export function SettingsView() {
                 value={serverApiKey}
                 onChange={(e) => setServerApiKey(e.target.value)}
                 placeholder="mz_... or server API key"
-                className="w-full bg-[#26221D] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
             </div>
 
@@ -815,7 +787,7 @@ export function SettingsView() {
             <button
               onClick={() => void handleTestServer()}
               disabled={testingServer || !serverUrl.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
             >
               {testingServer && <Loader2 size={15} className="animate-spin" />}
               Test Connection
@@ -823,7 +795,7 @@ export function SettingsView() {
             <button
               onClick={() => void handleSyncServer()}
               disabled={isSyncingServer || !serverUrl.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#2e2e2e] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
             >
               {isSyncingServer ? (
                 <Loader2 size={15} className="animate-spin text-accent" />
@@ -875,7 +847,7 @@ export function SettingsView() {
                 <button
                   onClick={() => void updateYtdlp()}
                   disabled={isUpdatingYtdlp}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#26221D] hover:bg-[#2e2e2e] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#26221D] hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   {isUpdatingYtdlp ? (
                     <Loader2 size={12} className="animate-spin" />
@@ -888,7 +860,7 @@ export function SettingsView() {
               <button
                 onClick={() => void handleRecheckDeps()}
                 disabled={checkingDeps}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#26221D] hover:bg-[#2e2e2e] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#26221D] hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
               >
                 <RefreshCw
                   size={12}
@@ -944,12 +916,12 @@ export function SettingsView() {
                 placeholder={
                   downloaderStatus?.defaultDownloadDir || "~/Music/Mazzi"
                 }
-                className="flex-1 bg-[#26221D] hover:bg-[#2a2a2a] focus:bg-[#2a2a2a] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                className="flex-1 bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
               <button
                 onClick={() => void handleBrowseDownloadDir()}
                 disabled={savingDownloadDir}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#26221D] hover:bg-[#2e2e2e] text-xs font-semibold text-white cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#26221D] hover:bg-[#362F28] text-xs font-semibold text-white cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
               >
                 <FolderOpen size={14} /> Browse
               </button>
@@ -958,7 +930,7 @@ export function SettingsView() {
                   onClick={() => void handleResetDownloadDir()}
                   disabled={savingDownloadDir}
                   title="Reset to default folder"
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#26221D] hover:bg-[#2e2e2e] text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#26221D] hover:bg-[#362F28] text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
                 >
                   <RotateCcw size={13} />
                 </button>
@@ -1013,7 +985,7 @@ export function SettingsView() {
                     updateStatus === "downloading" ||
                     updateStatus === "installing"
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#26221D] hover:bg-[#2e2e2e] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#26221D] hover:bg-[#362F28] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   {updateStatus === "checking" ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -1039,7 +1011,7 @@ export function SettingsView() {
                     {Math.round(progressPercent)}%
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[#2a2a2a] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[#2E2822] overflow-hidden">
                   <div
                     className="h-full bg-accent transition-all duration-150"
                     style={{

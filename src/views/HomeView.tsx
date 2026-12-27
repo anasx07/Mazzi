@@ -446,7 +446,7 @@ export function HomeView() {
         <section
           className="relative overflow-hidden rounded-2xl ring-1 ring-white/[0.08] p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
           style={{
-            background: `linear-gradient(135deg, rgba(${ambientRgb}, 0.34) 0%, rgba(18, 18, 18, 0.92) 68%)`,
+            background: `linear-gradient(135deg, rgba(${ambientRgb}, 0.34) 0%, rgba(20, 18, 16, 0.92) 68%)`,
           }}
         >
           <div className="space-y-3 min-w-0 flex-1 z-10">
@@ -807,11 +807,11 @@ export function HomeView() {
         >
           {radioSeeds.map((seed, idx) => {
             const gradients = [
-              "from-amber-500/40 via-[#1B1815] to-[#141210]",
+              "from-accent/40 via-[#1B1815] to-[#141210]",
               "from-orange-500/35 via-[#1B1815] to-[#141210]",
-              "from-yellow-500/30 via-[#1B1815] to-[#141210]",
+              "from-accent/30 via-[#1B1815] to-[#141210]",
               "from-rose-500/30 via-[#1B1815] to-[#141210]",
-              "from-amber-600/35 via-[#1B1815] to-[#141210]",
+              "from-accent/35 via-[#1B1815] to-[#141210]",
               "from-sky-500/30 via-[#1B1815] to-[#141210]",
             ];
             const busy = startingRadio === seed.name;

@@ -269,7 +269,7 @@ export function StatsView() {
           {/* Hero Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {/* Profile + Listening Time */}
-            <div className="md:col-span-2 rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141414] ring-1 ring-white/[0.08] p-5 flex flex-col justify-between gap-4">
+            <div className="md:col-span-2 rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-5 flex flex-col justify-between gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export function StatsView() {
                     {stats.listening.uniqueArtists} artists
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/15 text-accent text-xs font-bold">
                   <Flame size={14} />
                   <span>{stats.listening.streakDays}d streak</span>
                 </div>
@@ -455,7 +455,7 @@ export function StatsView() {
                     Friends sharing the most tracks
                   </p>
                 </div>
-                <Trophy size={16} className="text-amber-400" />
+                <Trophy size={16} className="text-accent" />
               </div>
               {stats.leaderboard.length === 0 ? (
                 <div className="text-xs text-zinc-500 py-6 text-center">
