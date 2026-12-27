@@ -296,6 +296,9 @@ const initialPlayer = loadPlayerState();
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let radioRefreshSeq = 0;
+let artistRequestSeq = 0;
+let searchRequestSeq = 0;
 let batchDownloadCancelled = false;
 
 const PENDING_TEMP_DELETES_KEY = "mazzi.pendingTempDeletes";
@@ -373,6 +376,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   refreshActiveRadio: async () => {
     const cur = get().activeRadio;
     if (!cur) return;
+    const reqId = ++radioRefreshSeq;
     set({ activeRadio: { ...cur, loading: true } });
     try {
       const exclude = cur.tracks.map((t) => t.id);
@@ -382,10 +386,13 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         exclude,
         limit: 20,
       });
+      if (reqId !== radioRefreshSeq) return;
+      const latest = get().activeRadio;
+      if (!latest || latest.artistName !== cur.artistName) return;
       set({
         activeRadio: {
-          ...cur,
-          tracks: tracks.length > 0 ? tracks : cur.tracks,
+          ...latest,
+          tracks: tracks.length > 0 ? tracks : latest.tracks,
           loading: false,
         },
       });
@@ -395,7 +402,11 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
           : "No fresh tracks found right now"
       );
     } catch (e) {
-      set({ activeRadio: { ...cur, loading: false } });
+      if (reqId !== radioRefreshSeq) return;
+      const latest = get().activeRadio;
+      if (latest && latest.artistName === cur.artistName) {
+        set({ activeRadio: { ...latest, loading: false } });
+      }
       get().showToast(String(e));
     }
   },
@@ -515,6 +526,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   openArtist: async ({ id, name }) => {
     const cleanName = name.trim();
     if (!id && !cleanName) return;
+    const reqId = ++artistRequestSeq;
     set((state) => {
       const sameEntry =
         state.activeView === "artist" &&
@@ -553,6 +565,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         artistId: id ?? null,
         artistName: cleanName || null,
       });
+      if (reqId !== artistRequestSeq) return;
       set({
         artistProfile: profile,
         activeArtistId: profile.id,
@@ -560,6 +573,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         isLoadingArtist: false,
       });
     } catch (e) {
+      if (reqId !== artistRequestSeq) return;
       set({ artistError: String(e), isLoadingArtist: false });
     }
   },
@@ -746,8 +760,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   runSearch: async (q, sourceOverride) => {
     const query = (q ?? get().searchQuery).trim();
     const source = sourceOverride ?? get().searchSource;
+    const reqId = ++searchRequestSeq;
     if (!query) {
-      set({ searchResults: emptySearch, searchError: null });
+      set({ searchResults: emptySearch, searchError: null, isSearching: false });
       return;
     }
     set({ isSearching: true, searchError: null, searchQuery: query });
@@ -756,8 +771,10 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         query,
         source,
       });
+      if (reqId !== searchRequestSeq) return;
       set({ searchResults: results, isSearching: false });
     } catch (e) {
+      if (reqId !== searchRequestSeq) return;
       set({ searchError: String(e), isSearching: false });
     }
   },
@@ -859,9 +876,11 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       savedTracks: nextSaved,
     });
 
-    if (get().currentTrack?.id === track.id) {
-      set({ currentTrack: { ...track, isLiked: !exists } });
-    }
+    set((state) =>
+      state.currentTrack?.id === track.id
+        ? { currentTrack: { ...state.currentTrack, isLiked: !exists } }
+        : state
+    );
     get().recordTasteEvent(track, exists ? "unlike" : "like");
     get().showToast(exists ? "Removed from Liked Songs" : "Added to Liked Songs");
     if (!exists && !track.localAudioPath && get().autoDownloadIds.includes("liked")) {
@@ -1734,15 +1753,27 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         exclude,
         limit: 10,
       });
-      if (radioTracks.length > 0) {
-        const nextQueue = [...queue, ...radioTracks];
+      if (get().currentTrack?.id !== seedTrack.id) {
         set({ isLoadingRadio: false });
-        get().playTrack(radioTracks[0], nextQueue);
+        return;
+      }
+      if (radioTracks.length > 0) {
+        const currentQueue = get().queue;
+        const existingIds = new Set(currentQueue.map((t) => t.id));
+        const fresh = radioTracks.filter((t) => !existingIds.has(t.id));
+        const nextQueue = [...currentQueue, ...(fresh.length > 0 ? fresh : radioTracks)];
+        const startTrack = fresh.length > 0 ? fresh[0] : radioTracks[0];
+        set({ isLoadingRadio: false });
+        get().playTrack(startTrack, nextQueue);
         get().showToast(`Radio · Playing similar to ${seedTrack.artist}`);
       } else {
         set({ isLoadingRadio: false, isPlaying: false });
       }
     } catch {
+      if (get().currentTrack?.id !== seedTrack.id) {
+        set({ isLoadingRadio: false });
+        return;
+      }
       set({ isLoadingRadio: false, isPlaying: false });
     }
   },
