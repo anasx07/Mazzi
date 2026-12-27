@@ -11,13 +11,31 @@ fn morocco_cache() -> &'static Mutex<Option<(Instant, Vec<TrackMetadata>)>> {
     MOROCCO_CACHE.get_or_init(|| Mutex::new(None))
 }
 
-fn primary_artist_clean(raw: &str) -> String {
-    let mut s = raw.trim().to_string();
-    for sep in [",", "&", "×", " feat.", " ft."] {
-        if let Some(idx) = s.to_lowercase().find(sep) {
-            if idx > 0 {
-                s.truncate(idx);
+fn find_case_insensitive_char_boundary(haystack: &str, needle: &str) -> Option<usize> {
+    for (byte_idx, _) in haystack.char_indices() {
+        if byte_idx == 0 {
+            continue;
+        }
+        let mut h_chars = haystack[byte_idx..].chars().flat_map(char::to_lowercase);
+        let mut matched = true;
+        for nc in needle.chars().flat_map(char::to_lowercase) {
+            if h_chars.next() != Some(nc) {
+                matched = false;
+                break;
             }
+        }
+        if matched {
+            return Some(byte_idx);
+        }
+    }
+    None
+}
+
+fn primary_artist_clean(raw: &str) -> String {
+    let mut s = raw.trim();
+    for sep in [",", "&", "×", " feat.", " ft."] {
+        if let Some(idx) = find_case_insensitive_char_boundary(s, sep) {
+            s = &s[..idx];
         }
     }
     s.trim().to_string()
@@ -120,7 +138,7 @@ pub fn detect_url_provider(input: &str) -> Option<(String, String, String)> {
         for kind in ["playlist", "album"] {
             let marker = format!("/{kind}/");
             if let Some(idx) = lower.find(&marker) {
-                let after = &trimmed[idx + marker.len()..];
+                let after = &lower[idx + marker.len()..];
                 let id: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
                 if !id.is_empty() {
                     return Some(("deezer".to_string(), kind.to_string(), id));
@@ -132,7 +150,7 @@ pub fn detect_url_provider(input: &str) -> Option<(String, String, String)> {
     // Apple Music / iTunes album URL
     if lower.contains("music.apple.com") || lower.contains("itunes.apple.com") {
         if let Some(idx) = lower.rfind('/') {
-            let tail = &trimmed[idx + 1..];
+            let tail = &lower[idx + 1..];
             let id: String = tail
                 .trim_start_matches("id")
                 .chars()
