@@ -174,7 +174,10 @@ interface MazziStore {
   refreshServerTracks: () => Promise<void>;
   syncLibraryWithServer: () => Promise<void>;
   uploadTrackToServer: (track: TrackMetadata, filePath: string) => Promise<ServerUploadResult | null>;
-  prepareTrackForVpsStream: (track: TrackMetadata) => Promise<void>;
+  prepareTrackForVpsStream: (
+    track: TrackMetadata,
+    opts?: { silent?: boolean }
+  ) => Promise<void>;
 
   // Taste Engine & Radio (VPS SQLite)
   recentTracks: TrackMetadata[];
@@ -1556,13 +1559,16 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
   },
 
-  prepareTrackForVpsStream: async (track) => {
+  prepareTrackForVpsStream: async (track, opts) => {
     const cfg = get().config;
     if (!cfg.serverUrl?.trim()) return;
     if (get().preparingStreamId === track.id) return;
 
+    const silent = Boolean(opts?.silent);
     set({ preparingStreamId: track.id });
-    get().showToast(`Preparing "${track.title}"...`);
+    if (!silent) {
+      get().showToast(`Preparing "${track.title}"...`);
+    }
 
     try {
       // 1. Download on PC home IP via yt-dlp + ffmpeg
@@ -1577,7 +1583,8 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
 
       // 2. PLAY LOCAL IMMEDIATELY — don't block playback on the VPS upload!
       set((state) => ({
-        preparingStreamId: null,
+        preparingStreamId:
+          state.preparingStreamId === track.id ? null : state.preparingStreamId,
         tempLocalAudio: {
           ...state.tempLocalAudio,
           [track.id]: filePath,
@@ -1638,12 +1645,22 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
             }
           }
         } catch {
-          // Non-fatal background upload failure — local playback continues seamlessly
+          // Upload failed: keep temp file playable for now, but schedule cleanup
+          // once playback moves on so it does not leak disk space permanently.
+          if (get().config.deleteLocalAfterUpload !== false) {
+            pendingTempDeletes.set(track.id, filePath);
+            savePendingTempDeletes(pendingTempDeletes);
+          }
         }
       })();
     } catch (e) {
-      set({ preparingStreamId: null });
-      get().showToast(`Stream prep failed: ${String(e)}`);
+      set((state) => ({
+        preparingStreamId:
+          state.preparingStreamId === track.id ? null : state.preparingStreamId,
+      }));
+      if (!silent || get().currentTrack?.id === track.id) {
+        get().showToast(`Stream prep failed: ${String(e)}`);
+      }
     }
   },
 
