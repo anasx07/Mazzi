@@ -259,6 +259,7 @@ export function FullScreenPlayer() {
             <div className="space-y-1.5">
               <input
                 type="range"
+                aria-label="Seek track position"
                 min={0}
                 max={maxSec}
                 step={0.5}
@@ -283,6 +284,8 @@ export function FullScreenPlayer() {
             <div className="flex items-center justify-between px-2">
               <button
                 onClick={toggleShuffle}
+                aria-label={shuffle ? "Disable shuffle" : "Enable shuffle"}
+                title={shuffle ? "Disable shuffle" : "Enable shuffle"}
                 className={`p-2 cursor-pointer transition-colors ${
                   shuffle ? "text-accent" : "text-white/60 hover:text-white"
                 }`}
@@ -291,12 +294,16 @@ export function FullScreenPlayer() {
               </button>
               <button
                 onClick={playPrevious}
+                aria-label="Previous track"
+                title="Previous track"
                 className="p-2 text-white/80 hover:text-white cursor-pointer"
               >
                 <SkipBack size={24} className="fill-current" />
               </button>
               <button
                 onClick={togglePlayPause}
+                aria-label={isPlaying ? "Pause" : "Play"}
+                title={isPlaying ? "Pause" : "Play"}
                 className="w-14 h-14 rounded-full bg-white hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-2xl transition-transform cursor-pointer"
               >
                 {isLoadingStream ? (
@@ -309,12 +316,16 @@ export function FullScreenPlayer() {
               </button>
               <button
                 onClick={playNext}
+                aria-label="Next track"
+                title="Next track"
                 className="p-2 text-white/80 hover:text-white cursor-pointer"
               >
                 <SkipForward size={24} className="fill-current" />
               </button>
               <button
                 onClick={cycleRepeat}
+                aria-label={`Repeat: ${repeat}`}
+                title={`Repeat: ${repeat}`}
                 className={`p-2 cursor-pointer transition-colors ${
                   repeat !== "off"
                     ? "text-accent"

@@ -342,7 +342,7 @@ export function ArtistView() {
                           disabled={Boolean(busy)}
                           onClick={() => void downloadTrack(track, true)}
                           title="Download & save to Liked Songs"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-[11px] font-medium text-zinc-300 opacity-0 group-hover:opacity-100 transition-all cursor-pointer disabled:opacity-70"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-[11px] font-medium text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer disabled:opacity-70"
                         >
                           {busy ? (
                             <Loader2 size={11} className="animate-spin" />
@@ -354,7 +354,7 @@ export function ArtistView() {
                       <AddToPlaylistMenu
                         track={track}
                         iconSize={15}
-                        className="opacity-0 group-hover:opacity-100"
+                        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                       />
                       <button
                         onClick={() => void toggleLikeTrack(track)}
@@ -362,7 +362,7 @@ export function ArtistView() {
                         className={`p-1.5 transition-opacity cursor-pointer ${
                           liked
                             ? "text-accent opacity-100"
-                            : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
+                            : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                         }`}
                       >
                         <Heart

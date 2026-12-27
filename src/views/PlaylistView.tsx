@@ -397,7 +397,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   void clearLocalAudioForTrack(track.id, playlist.id)
                 }
                 title="Unlink local file"
-                className="p-1 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                className="p-1 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
               >
                 <Unlink size={13} />
               </button>
@@ -453,8 +453,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                       : dl?.status === "error"
                       ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
                       : onVps
-                      ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100"
-                      : "bg-accent/15 hover:bg-accent text-accent hover:text-black font-semibold opacity-0 group-hover:opacity-100"
+                      ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                      : "bg-accent/15 hover:bg-accent text-accent hover:text-black font-semibold opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                   }`}
                 >
                   {busy ? (
@@ -482,7 +482,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           <AddToPlaylistMenu
             track={track}
             iconSize={15}
-            className="opacity-0 group-hover:opacity-100"
+            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
           />
 
           <button
@@ -490,7 +490,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             className={`p-1.5 transition-opacity cursor-pointer ${
               isLiked
                 ? "text-accent opacity-100"
-                : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
+                : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
             }`}
           >
             <Heart size={15} className={isLiked ? "fill-accent" : ""} />
@@ -500,7 +500,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             <button
               onClick={() => void removeTrackFromPlaylist(playlist.id, track.id)}
               title="Remove from playlist"
-              className="p-1.5 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              className="p-1.5 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
             >
               <X size={14} />
             </button>

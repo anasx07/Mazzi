@@ -351,14 +351,14 @@ export function RadioView() {
                     <AddToPlaylistMenu
                       track={track}
                       iconSize={14}
-                      className="opacity-0 group-hover:opacity-100"
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                     />
                     <button
                       onClick={() => void toggleLikeTrack(track)}
                       className={`p-1.5 cursor-pointer transition-opacity ${
                         isLiked
                           ? "opacity-100 text-accent"
-                          : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-white"
+                          : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-zinc-400 hover:text-white"
                       }`}
                     >
                       <Heart
