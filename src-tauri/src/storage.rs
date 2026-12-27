@@ -2,23 +2,55 @@ use reqwest::Client;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock, RwLock};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
 use crate::models::{CacheStats, LibraryState, SpotifyConfig};
 
+static CONFIG_CACHE: OnceLock<RwLock<Option<SpotifyConfig>>> = OnceLock::new();
+static WRITE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+
+fn config_cache() -> &'static RwLock<Option<SpotifyConfig>> {
+    CONFIG_CACHE.get_or_init(|| RwLock::new(None))
+}
+
+fn write_lock() -> &'static Mutex<()> {
+    WRITE_LOCK.get_or_init(|| Mutex::new(()))
+}
+
+struct TempCleanup(Option<PathBuf>);
+impl Drop for TempCleanup {
+    fn drop(&mut self) {
+        if let Some(ref p) = self.0 {
+            let _ = fs::remove_file(p);
+        }
+    }
+}
+
 fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
+    let _guard = write_lock()
+        .lock()
+        .map_err(|_| "Storage write lock poisoned".to_string())?;
     let parent = path
         .parent()
         .ok_or_else(|| format!("Invalid target path: {}", path.display()))?;
     fs::create_dir_all(parent).map_err(|e| format!("Failed to create parent dir: {e}"))?;
 
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     let tmp_name = format!(
-        ".{}.tmp",
+        ".{}.{}.{}.tmp",
         path.file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("data")
+            .unwrap_or("data"),
+        std::process::id(),
+        nanos
     );
     let tmp_path = parent.join(tmp_name);
+    let mut cleanup = TempCleanup(Some(tmp_path.clone()));
 
     {
         let mut file = File::create(&tmp_path)
@@ -29,10 +61,10 @@ fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
             .map_err(|e| format!("Failed to sync temp file {}: {e}", tmp_path.display()))?;
     }
 
-    fs::rename(&tmp_path, path).map_err(|e| {
-        let _ = fs::remove_file(&tmp_path);
-        format!("Failed to atomically replace {}: {e}", path.display())
-    })
+    fs::rename(&tmp_path, path)
+        .map_err(|e| format!("Failed to atomically replace {}: {e}", path.display()))?;
+    cleanup.0 = None;
+    Ok(())
 }
 
 fn app_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -51,19 +83,33 @@ fn covers_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 pub fn load_config(app: &AppHandle) -> Result<SpotifyConfig, String> {
-    let path = app_dir(app)?.join("settings.json");
-    if !path.exists() {
-        return Ok(SpotifyConfig::default());
+    if let Ok(guard) = config_cache().read() {
+        if let Some(ref cached) = *guard {
+            return Ok(cached.clone());
+        }
     }
-    let raw = fs::read_to_string(&path).map_err(|e| format!("Failed to read settings: {e}"))?;
-    serde_json::from_str(&raw).map_err(|e| format!("Failed to parse settings: {e}"))
+    let path = app_dir(app)?.join("settings.json");
+    let cfg = if !path.exists() {
+        SpotifyConfig::default()
+    } else {
+        let raw = fs::read_to_string(&path).map_err(|e| format!("Failed to read settings: {e}"))?;
+        serde_json::from_str(&raw).map_err(|e| format!("Failed to parse settings: {e}"))?
+    };
+    if let Ok(mut guard) = config_cache().write() {
+        *guard = Some(cfg.clone());
+    }
+    Ok(cfg)
 }
 
 pub fn save_config(app: &AppHandle, config: &SpotifyConfig) -> Result<(), String> {
     let path = app_dir(app)?.join("settings.json");
     let raw =
         serde_json::to_string_pretty(config).map_err(|e| format!("Failed to serialize: {e}"))?;
-    atomic_write(&path, raw.as_bytes())
+    atomic_write(&path, raw.as_bytes())?;
+    if let Ok(mut guard) = config_cache().write() {
+        *guard = Some(config.clone());
+    }
+    Ok(())
 }
 
 pub fn load_library(app: &AppHandle) -> Result<LibraryState, String> {
