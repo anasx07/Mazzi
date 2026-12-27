@@ -1059,6 +1059,15 @@ pub async fn download_track_from_server(
     let mut file = tokio::fs::File::create(&tmp_path)
         .await
         .map_err(|e| format!("Failed to create temp file: {e}"))?;
+    struct TempFileGuard(Option<std::path::PathBuf>);
+    impl Drop for TempFileGuard {
+        fn drop(&mut self) {
+            if let Some(ref p) = self.0 {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+    }
+    let mut tmp_guard = TempFileGuard(Some(tmp_path.clone()));
     let mut downloaded: u64 = 0;
 
     while let Some(chunk) = resp
@@ -1066,10 +1075,9 @@ pub async fn download_track_from_server(
         .await
         .map_err(|e| format!("VPS download interrupted: {e}"))?
     {
-        if let Err(e) = file.write_all(&chunk).await {
-            let _ = tokio::fs::remove_file(&tmp_path).await;
-            return Err(format!("Failed writing audio chunk: {e}"));
-        }
+        file.write_all(&chunk)
+            .await
+            .map_err(|e| format!("Failed writing audio chunk: {e}"))?;
         downloaded += chunk.len() as u64;
         if total > 0 {
             let pct = ((downloaded as f64 / total as f64) * 100.0).clamp(0.0, 99.0) as f32;
@@ -1091,10 +1099,10 @@ pub async fn download_track_from_server(
         .map_err(|e| format!("Failed to flush file: {e}"))?;
     drop(file);
 
-    tokio::fs::rename(&tmp_path, &final_path).await.map_err(|e| {
-        let _ = std::fs::remove_file(&tmp_path);
-        format!("Failed to finalize saved file: {e}")
-    })?;
+    tokio::fs::rename(&tmp_path, &final_path)
+        .await
+        .map_err(|e| format!("Failed to finalize saved file: {e}"))?;
+    tmp_guard.0 = None;
 
     let path_str = final_path.to_string_lossy().to_string();
     let _ = app.emit(
