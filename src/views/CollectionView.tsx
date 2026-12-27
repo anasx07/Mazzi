@@ -339,7 +339,7 @@ export function CollectionView() {
                         void downloadTrack(track, true);
                       }}
                       title="Download"
-                      className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-accent cursor-pointer transition-opacity disabled:opacity-100"
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 p-1 text-zinc-400 hover:text-accent cursor-pointer transition-opacity disabled:opacity-100"
                     >
                       {busy ? (
                         <Loader2 size={13} className="animate-spin text-accent" />
@@ -351,7 +351,7 @@ export function CollectionView() {
                   <AddToPlaylistMenu
                     track={track}
                     iconSize={15}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
                   />
                   <button
                     onClick={(e) => {
@@ -362,7 +362,7 @@ export function CollectionView() {
                     className={`p-1 cursor-pointer transition-colors ${
                       isLiked
                         ? "text-accent"
-                        : "text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100"
+                        : "text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                     }`}
                   >
                     <Heart
