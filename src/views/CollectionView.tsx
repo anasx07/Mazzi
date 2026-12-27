@@ -21,6 +21,7 @@ import {
   stripHtml,
 } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
+import { useShallow } from "zustand/react/shallow";
 
 export function CollectionView() {
   const {
@@ -38,7 +39,24 @@ export function CollectionView() {
     downloads,
     downloadTrack,
     serverTracks,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      importPreview: s.importPreview,
+      isImporting: s.isImporting,
+      importError: s.importError,
+      saveImportedPlaylist: s.saveImportedPlaylist,
+      library: s.library,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      playTrack: s.playTrack,
+      openArtist: s.openArtist,
+      openTrackContextMenu: s.openTrackContextMenu,
+      toggleLikeTrack: s.toggleLikeTrack,
+      downloads: s.downloads,
+      downloadTrack: s.downloadTrack,
+      serverTracks: s.serverTracks,
+    }))
+  );
 
   const ambientRgb = useDominantColor(importPreview?.coverUrl ?? null);
 

@@ -35,6 +35,7 @@ import {
   resolveImageSrc,
   stripHtml,
 } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 type PlaylistSort = "custom" | "title" | "artist" | "duration" | "source";
 
@@ -68,7 +69,34 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     serverTracks,
     preparingStreamId,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      library: s.library,
+      activePlaylistId: s.activePlaylistId,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      playTrack: s.playTrack,
+      openArtist: s.openArtist,
+      openTrackContextMenu: s.openTrackContextMenu,
+      toggleLikeTrack: s.toggleLikeTrack,
+      clearLocalAudioForTrack: s.clearLocalAudioForTrack,
+      removePlaylist: s.removePlaylist,
+      removeTrackFromPlaylist: s.removeTrackFromPlaylist,
+      reorderPlaylistTracks: s.reorderPlaylistTracks,
+      renamePlaylist: s.renamePlaylist,
+      togglePlaylistVisibility: s.togglePlaylistVisibility,
+      autoDownloadIds: s.autoDownloadIds,
+      togglePlaylistAutoDownload: s.togglePlaylistAutoDownload,
+      downloads: s.downloads,
+      isBatchDownloading: s.isBatchDownloading,
+      downloadTrack: s.downloadTrack,
+      downloadPlaylistMissing: s.downloadPlaylistMissing,
+      cancelBatchDownload: s.cancelBatchDownload,
+      serverTracks: s.serverTracks,
+      preparingStreamId: s.preparingStreamId,
+      showToast: s.showToast,
+    }))
+  );
 
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");

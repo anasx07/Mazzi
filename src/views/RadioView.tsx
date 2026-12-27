@@ -17,6 +17,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs, formatTotalDuration } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
+import { useShallow } from "zustand/react/shallow";
 
 export function RadioView() {
   const {
@@ -33,7 +34,23 @@ export function RadioView() {
     saveImportedPlaylist,
     addTracksToPlaylistDedup,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      activeRadio: s.activeRadio,
+      refreshActiveRadio: s.refreshActiveRadio,
+      setActiveView: s.setActiveView,
+      playTrack: s.playTrack,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      openArtist: s.openArtist,
+      openTrackContextMenu: s.openTrackContextMenu,
+      library: s.library,
+      toggleLikeTrack: s.toggleLikeTrack,
+      saveImportedPlaylist: s.saveImportedPlaylist,
+      addTracksToPlaylistDedup: s.addTracksToPlaylistDedup,
+      showToast: s.showToast,
+    }))
+  );
 
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);

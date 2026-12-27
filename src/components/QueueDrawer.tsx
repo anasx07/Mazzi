@@ -27,6 +27,7 @@ import {
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import { useShallow } from "zustand/react/shallow";
 
 type PanelTab = "now" | "queue" | "lyrics";
 
@@ -73,7 +74,27 @@ export function QueueDrawer() {
     preparingStreamId,
     config,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      queueOpen: s.queueOpen,
+      setQueueOpen: s.setQueueOpen,
+      currentTrack: s.currentTrack,
+      queue: s.queue,
+      playTrack: s.playTrack,
+      openArtist: s.openArtist,
+      openUserProfile: s.openUserProfile,
+      removeFromQueue: s.removeFromQueue,
+      reorderUpNext: s.reorderUpNext,
+      toggleLikeTrack: s.toggleLikeTrack,
+      downloadTrack: s.downloadTrack,
+      downloads: s.downloads,
+      library: s.library,
+      serverTracks: s.serverTracks,
+      preparingStreamId: s.preparingStreamId,
+      config: s.config,
+      showToast: s.showToast,
+    }))
+  );
 
   const [tab, setTab] = useState<PanelTab>("now");
   const [panelWidth, setPanelWidth] = useState<number>(readInitialWidth);

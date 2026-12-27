@@ -2,6 +2,7 @@ import { Download, Loader2, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { useUpdaterStore } from "../store/useUpdaterStore";
 import { formatBytes } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 export function UpdateBanner() {
   const {
@@ -16,7 +17,21 @@ export function UpdateBanner() {
     error,
     downloadAndInstall,
     dismissBanner,
-  } = useUpdaterStore();
+  } = useUpdaterStore(
+    useShallow((s) => ({
+      status: s.status,
+      currentVersion: s.currentVersion,
+      availableVersion: s.availableVersion,
+      releaseNotes: s.releaseNotes,
+      downloadedBytes: s.downloadedBytes,
+      totalBytes: s.totalBytes,
+      progressPercent: s.progressPercent,
+      bannerDismissed: s.bannerDismissed,
+      error: s.error,
+      downloadAndInstall: s.downloadAndInstall,
+      dismissBanner: s.dismissBanner,
+    }))
+  );
 
   const [showNotes, setShowNotes] = useState(false);
 

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useMazziStore } from "../store/useMazziStore";
 import { CoverImage } from "./CoverImage";
+import { useShallow } from "zustand/react/shallow";
 
 export function DownloadManager() {
   const {
@@ -21,7 +22,19 @@ export function DownloadManager() {
     retryFailedDownloads,
     clearFinishedDownloads,
     cancelBatchDownload,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      downloadManagerOpen: s.downloadManagerOpen,
+      setDownloadManagerOpen: s.setDownloadManagerOpen,
+      downloads: s.downloads,
+      downloadTrackMeta: s.downloadTrackMeta,
+      isBatchDownloading: s.isBatchDownloading,
+      downloadTrack: s.downloadTrack,
+      retryFailedDownloads: s.retryFailedDownloads,
+      clearFinishedDownloads: s.clearFinishedDownloads,
+      cancelBatchDownload: s.cancelBatchDownload,
+    }))
+  );
 
   if (!downloadManagerOpen) return null;
 

@@ -18,6 +18,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
+import { useShallow } from "zustand/react/shallow";
 
 function formatFans(fans: number): string {
   if (fans >= 1_000_000) return `${(fans / 1_000_000).toFixed(1)}M`;
@@ -44,7 +45,27 @@ export function ArtistView() {
     setActiveView,
     config,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      artistProfile: s.artistProfile,
+      isLoadingArtist: s.isLoadingArtist,
+      artistError: s.artistError,
+      openArtist: s.openArtist,
+      openTrackContextMenu: s.openTrackContextMenu,
+      playTrack: s.playTrack,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      library: s.library,
+      toggleLikeTrack: s.toggleLikeTrack,
+      serverTracks: s.serverTracks,
+      downloads: s.downloads,
+      downloadTrack: s.downloadTrack,
+      fetchImportPreview: s.fetchImportPreview,
+      setActiveView: s.setActiveView,
+      config: s.config,
+      showToast: s.showToast,
+    }))
+  );
 
   const [followingArtist, setFollowingArtist] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);

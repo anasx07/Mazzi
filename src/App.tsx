@@ -24,6 +24,7 @@ import { SearchView } from "./views/SearchView";
 import { SettingsView } from "./views/SettingsView";
 import { StatsView } from "./views/StatsView";
 import { UserProfileView } from "./views/UserProfileView";
+import { useShallow } from "zustand/react/shallow";
 
 export function App() {
   const {
@@ -41,10 +42,36 @@ export function App() {
     queueOpen,
     toggleQueue,
     toast,
-  } = useMazziStore();
-  const { loadCurrentVersion, checkForUpdates } = useUpdaterStore();
-  const { initListener: initEngineListener, autoInstallIfMissing } =
-    useEngineStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      activeView: s.activeView,
+      loadConfig: s.loadConfig,
+      loadLibrary: s.loadLibrary,
+      loadHomeFeed: s.loadHomeFeed,
+      refreshCacheStats: s.refreshCacheStats,
+      checkDownloaderStatus: s.checkDownloaderStatus,
+      initDownloadListener: s.initDownloadListener,
+      togglePlayPause: s.togglePlayPause,
+      playNext: s.playNext,
+      playPrevious: s.playPrevious,
+      setVolume: s.setVolume,
+      queueOpen: s.queueOpen,
+      toggleQueue: s.toggleQueue,
+      toast: s.toast,
+    }))
+  );
+  const { loadCurrentVersion, checkForUpdates } = useUpdaterStore(
+    useShallow((s) => ({
+      loadCurrentVersion: s.loadCurrentVersion,
+      checkForUpdates: s.checkForUpdates,
+    }))
+  );
+  const { initListener: initEngineListener, autoInstallIfMissing } = useEngineStore(
+    useShallow((s) => ({
+      initListener: s.initListener,
+      autoInstallIfMissing: s.autoInstallIfMissing,
+    }))
+  );
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {

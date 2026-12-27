@@ -32,6 +32,7 @@ import {
   THEME_PRESETS,
   type ThemeAccent,
 } from "../utils/theme";
+import { useShallow } from "zustand/react/shallow";
 
 type SettingsTab = "all" | "general" | "server" | "downloader" | "updates";
 
@@ -85,7 +86,29 @@ export function SettingsView() {
     testServerConnection,
     syncLibraryWithServer,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      config: s.config,
+      isConnected: s.isConnected,
+      connectionError: s.connectionError,
+      saveConfig: s.saveConfig,
+      testConnection: s.testConnection,
+      cacheStats: s.cacheStats,
+      refreshCacheStats: s.refreshCacheStats,
+      clearCache: s.clearCache,
+      downloaderStatus: s.downloaderStatus,
+      checkDownloaderStatus: s.checkDownloaderStatus,
+      serverHealth: s.serverHealth,
+      serverConnected: s.serverConnected,
+      prefetchCount: s.prefetchCount,
+      setPrefetchCount: s.setPrefetchCount,
+      serverError: s.serverError,
+      isSyncingServer: s.isSyncingServer,
+      testServerConnection: s.testServerConnection,
+      syncLibraryWithServer: s.syncLibraryWithServer,
+      showToast: s.showToast,
+    }))
+  );
   const {
     currentVersion,
     status: updateStatus,
@@ -94,13 +117,30 @@ export function SettingsView() {
     progressPercent,
     checkForUpdates,
     downloadAndInstall,
-  } = useUpdaterStore();
+  } = useUpdaterStore(
+    useShallow((s) => ({
+      currentVersion: s.currentVersion,
+      status: s.status,
+      availableVersion: s.availableVersion,
+      error: s.error,
+      progressPercent: s.progressPercent,
+      checkForUpdates: s.checkForUpdates,
+      downloadAndInstall: s.downloadAndInstall,
+    }))
+  );
   const {
     startInstall: startEngineInstall,
     updateYtdlp,
     isInstalling: engineInstalling,
     isUpdatingYtdlp,
-  } = useEngineStore();
+  } = useEngineStore(
+    useShallow((s) => ({
+      startInstall: s.startInstall,
+      updateYtdlp: s.updateYtdlp,
+      isInstalling: s.isInstalling,
+      isUpdatingYtdlp: s.isUpdatingYtdlp,
+    }))
+  );
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("all");
   const [themeAccent, setThemeAccent] = useState<ThemeAccent>(getStoredTheme);

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMazziStore } from "../store/useMazziStore";
 import type { TrackMetadata } from "../types/music";
+import { useShallow } from "zustand/react/shallow";
 
 interface AddToPlaylistMenuProps {
   track: TrackMetadata;
@@ -20,7 +21,14 @@ export function AddToPlaylistMenu({
     addTrackToPlaylist,
     removeTrackFromPlaylist,
     createCustomPlaylist,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      library: s.library,
+      addTrackToPlaylist: s.addTrackToPlaylist,
+      removeTrackFromPlaylist: s.removeTrackFromPlaylist,
+      createCustomPlaylist: s.createCustomPlaylist,
+    }))
+  );
 
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);

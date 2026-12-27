@@ -19,6 +19,7 @@ import { formatDurationSecs, resolveImageSrc } from "../utils/format";
 import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
 import { CoverImage } from "./CoverImage";
 import { MazziLogo } from "./MazziLogo";
+import { useShallow } from "zustand/react/shallow";
 
 export function FullScreenPlayer() {
   const {
@@ -35,7 +36,23 @@ export function FullScreenPlayer() {
     library,
     toggleLikeTrack,
     openArtist,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      preparingStreamId: s.preparingStreamId,
+      togglePlayPause: s.togglePlayPause,
+      playNext: s.playNext,
+      playPrevious: s.playPrevious,
+      shuffle: s.shuffle,
+      repeat: s.repeat,
+      toggleShuffle: s.toggleShuffle,
+      cycleRepeat: s.cycleRepeat,
+      library: s.library,
+      toggleLikeTrack: s.toggleLikeTrack,
+      openArtist: s.openArtist,
+    }))
+  );
 
   const [open, setOpen] = useState(false);
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);

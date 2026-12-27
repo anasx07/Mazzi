@@ -24,6 +24,7 @@ import type {
 } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationMs, resolveImageSrc } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -113,7 +114,31 @@ export function HomeView() {
     config,
     saveImportedPlaylist,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      library: s.library,
+      homeFeed: s.homeFeed,
+      recentTracks: s.recentTracks,
+      forYouFeed: s.forYouFeed,
+      isLoadingHome: s.isLoadingHome,
+      loadHomeFeed: s.loadHomeFeed,
+      loadTasteFeeds: s.loadTasteFeeds,
+      setActiveView: s.setActiveView,
+      playTrack: s.playTrack,
+      openArtist: s.openArtist,
+      openUserProfile: s.openUserProfile,
+      openRadioMix: s.openRadioMix,
+      openTrackContextMenu: s.openTrackContextMenu,
+      toggleLikeTrack: s.toggleLikeTrack,
+      fetchImportPreview: s.fetchImportPreview,
+      serverTracks: s.serverTracks,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+      config: s.config,
+      saveImportedPlaylist: s.saveImportedPlaylist,
+      showToast: s.showToast,
+    }))
+  );
 
   const [community, setCommunity] = useState<CommunityFeedResponse | null>(null);
   const [radioSeeds, setRadioSeeds] = useState<

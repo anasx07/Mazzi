@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
+import { useShallow } from "zustand/react/shallow";
 
 export function TrackContextMenu() {
   const {
@@ -26,7 +27,21 @@ export function TrackContextMenu() {
     addTrackToPlaylist,
     removeTrackFromPlaylist,
     library,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      contextMenu: s.contextMenu,
+      closeContextMenu: s.closeContextMenu,
+      playTrack: s.playTrack,
+      playNextInQueue: s.playNextInQueue,
+      addToQueue: s.addToQueue,
+      openArtist: s.openArtist,
+      toggleLikeTrack: s.toggleLikeTrack,
+      downloadTrack: s.downloadTrack,
+      addTrackToPlaylist: s.addTrackToPlaylist,
+      removeTrackFromPlaylist: s.removeTrackFromPlaylist,
+      library: s.library,
+    }))
+  );
 
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [coords, setCoords] = useState<{ left: number; top: number }>({
