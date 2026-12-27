@@ -710,6 +710,14 @@ pub fn run() {
             deezer_get_track_artists,
             server_toggle_playlist_like,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Mazzi");
+        .build(tauri::generate_context!())
+        .expect("error while building Mazzi")
+        .run(|_app_handle, event| {
+            if matches!(
+                event,
+                tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }
+            ) {
+                downloader::kill_active_processes();
+            }
+        });
 }
