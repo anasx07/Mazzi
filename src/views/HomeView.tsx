@@ -343,7 +343,7 @@ export function HomeView() {
 
           {onVps && (
             <span
-              title="Ready to stream from VPS"
+              title="Ready to stream from Mazzi Server"
               className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/70 backdrop-blur-sm text-sky-400 flex items-center justify-center"
             >
               <Cloud size={12} />
@@ -583,13 +583,34 @@ export function HomeView() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="w-[182px] shrink-0 p-3.5 rounded-xl bg-[#1B1815] animate-pulse space-y-3"
+                className="w-[182px] shrink-0 p-3.5 rounded-xl bg-[#1B1815] mazzi-shimmer space-y-3"
               >
                 <div className="w-full aspect-square rounded-lg bg-white/10" />
                 <div className="h-3.5 w-3/4 rounded bg-white/10" />
                 <div className="h-3 w-1/2 rounded bg-white/10" />
               </div>
             ))}
+          </div>
+        )}
+
+      {/* Offline / Empty Charts Fallback */}
+      {!isLoadingHome &&
+        homeFeed.trendingTracks.length === 0 &&
+        homeFeed.moroccoTracks.length === 0 &&
+        homeFeed.topPlaylists.length === 0 && (
+          <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-8 text-center space-y-3">
+            <p className="text-sm font-semibold text-white">
+              Could not load charts right now
+            </p>
+            <p className="text-xs text-zinc-400">
+              You may be offline or the catalog service is temporarily unreachable.
+            </p>
+            <button
+              onClick={() => void loadHomeFeed()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold cursor-pointer transition-colors"
+            >
+              <RefreshCw size={13} /> Retry
+            </button>
           </div>
         )}
 
@@ -875,7 +896,7 @@ export function HomeView() {
       {community && community.mostPlayed.length > 0 && (
         <CarouselSection
           title="Most Played on Mazzi"
-          subtitle="Instant playback — already cached on your VPS"
+          subtitle="Instant playback — already cached on Mazzi Server"
         >
           {community.mostPlayed.map((ct, idx) => {
             const queue = community.mostPlayed.map(toMeta);

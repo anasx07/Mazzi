@@ -105,6 +105,17 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
   const [sortBy, setSortBy] = useState<PlaylistSort>("custom");
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dropIdx, setDropIdx] = useState<number | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [activePlaylistId, mode]);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const t = setTimeout(() => setConfirmDelete(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmDelete]);
 
   const sortOptions: { value: PlaylistSort; label: string }[] = [
     { value: "custom", label: "Custom order" },
@@ -708,11 +719,22 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
         {mode === "playlist" && (
           <button
-            onClick={() => void removePlaylist(playlist.id)}
-            title="Delete playlist"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-red-500/20 text-xs font-medium text-zinc-400 hover:text-red-300 cursor-pointer transition-colors"
+            onClick={() => {
+              if (!confirmDelete) {
+                setConfirmDelete(true);
+                return;
+              }
+              setConfirmDelete(false);
+              void removePlaylist(playlist.id);
+            }}
+            title={confirmDelete ? "Click again to confirm deletion" : "Delete playlist"}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+              confirmDelete
+                ? "bg-red-500/25 text-red-200 ring-1 ring-red-400/50 hover:bg-red-500/35"
+                : "bg-white/[0.04] hover:bg-red-500/20 text-zinc-400 hover:text-red-300"
+            }`}
           >
-            <Trash2 size={14} /> Delete
+            <Trash2 size={14} /> {confirmDelete ? "Confirm delete?" : "Delete"}
           </button>
         )}
 

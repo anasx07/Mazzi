@@ -338,7 +338,7 @@ export function StatsView() {
                   </span>
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
-                  {formatBytes(stats.contribution.bytesUploaded)} shared to VPS
+                  {formatBytes(stats.contribution.bytesUploaded)} shared to Mazzi Server
                 </div>
               </div>
               <div className="flex items-center gap-1.5 text-xs text-accent font-semibold bg-accent/10 px-2.5 py-1.5 rounded-lg w-fit">
