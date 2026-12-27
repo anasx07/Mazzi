@@ -1,8 +1,74 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Mutex as StdMutex, OnceLock};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
+use tokio::sync::Semaphore;
+
+const MAX_CONCURRENT_DOWNLOADS: usize = 3;
+static DOWNLOAD_SEMAPHORE: OnceLock<Semaphore> = OnceLock::new();
+static ACTIVE_PIDS: OnceLock<StdMutex<HashSet<u32>>> = OnceLock::new();
+
+fn download_semaphore() -> &'static Semaphore {
+    DOWNLOAD_SEMAPHORE.get_or_init(|| Semaphore::new(MAX_CONCURRENT_DOWNLOADS))
+}
+
+fn active_pids() -> &'static StdMutex<HashSet<u32>> {
+    ACTIVE_PIDS.get_or_init(|| StdMutex::new(HashSet::new()))
+}
+
+struct PidGuard(Option<u32>);
+
+impl PidGuard {
+    fn track(pid: Option<u32>) -> Self {
+        if let Some(id) = pid {
+            if let Ok(mut set) = active_pids().lock() {
+                set.insert(id);
+            }
+        }
+        Self(pid)
+    }
+}
+
+impl Drop for PidGuard {
+    fn drop(&mut self) {
+        if let Some(id) = self.0.take() {
+            if let Ok(mut set) = active_pids().lock() {
+                set.remove(&id);
+            }
+        }
+    }
+}
+
+/// Kill any active yt-dlp/ffmpeg child processes when the app exits.
+pub fn kill_active_processes() {
+    let pids: Vec<u32> = active_pids()
+        .lock()
+        .map(|mut set| set.drain().collect())
+        .unwrap_or_default();
+    for pid in pids {
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            let _ = std::process::Command::new("taskkill")
+                .args(["/F", "/T", "/PID", &pid.to_string()])
+                .creation_flags(CREATE_NO_WINDOW)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = std::process::Command::new("kill")
+                .args(["-TERM", &pid.to_string()])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+    }
+}
 
 use crate::models::{DownloadProgress, DownloaderStatus, SpotifyConfig, TrackMetadata};
 
@@ -355,7 +421,8 @@ pub async fn install_ffmpeg(app: &AppHandle, http: &reqwest::Client) -> Result<(
     let mut cmd = Command::new("powershell");
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
     apply_no_window(&mut cmd);
 
     let output = cmd
@@ -635,12 +702,14 @@ pub async fn download_track(
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
             apply_no_window(&mut cmd);
 
             let mut child = cmd
                 .spawn()
                 .map_err(|e| format!("Failed to launch yt-dlp: {e}"))?;
+            let _pid_guard = PidGuard::track(child.id());
 
             let stdout = child.stdout.take();
             let stderr = child.stderr.take();
@@ -706,6 +775,11 @@ pub async fn download_track(
             Ok::<_, String>((status, last_stderr))
         }
     };
+
+    let _dl_permit = download_semaphore()
+        .acquire()
+        .await
+        .map_err(|_| "Download queue closed".to_string())?;
 
     let (status, last_stderr) = run_ytdlp(smart_query, duration_filter.clone(), None).await?;
     // yt-dlp returns exit code 101 when --max-downloads limit is reached (expected success).

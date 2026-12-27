@@ -3,7 +3,7 @@ use base64::Engine;
 use reqwest::Client;
 use serde::Deserialize;
 use serde_json::Value;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
 
 use crate::models::{
@@ -11,10 +11,24 @@ use crate::models::{
     TrackMetadata,
 };
 
-#[derive(Default)]
 pub struct SpotifyClientState {
     cache: Mutex<Option<CachedToken>>,
     pub http: Client,
+}
+
+impl Default for SpotifyClientState {
+    fn default() -> Self {
+        let http = Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .read_timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(120))
+            .build()
+            .unwrap_or_default();
+        Self {
+            cache: Mutex::new(None),
+            http,
+        }
+    }
 }
 
 #[derive(Clone)]
