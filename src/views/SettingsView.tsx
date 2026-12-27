@@ -651,7 +651,7 @@ export function SettingsView() {
               </h2>
               <p className="text-xs text-zinc-400 mt-0.5">
                 Sync playlists across devices and stream audio from your private
-                Mazzi VPS.
+                Mazzi Server.
               </p>
             </div>
           </div>
@@ -739,7 +739,7 @@ export function SettingsView() {
                       Delete local copy after streaming upload
                     </div>
                     <div className="text-[11px] text-zinc-400 mt-0.5">
-                      Keep Play-mode tracks on VPS only; explicit Downloads
+                      Keep Play-mode tracks on Mazzi Server only; explicit Downloads
                       always stay offline
                     </div>
                   </div>

@@ -52,16 +52,29 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
   const [newPublic, setNewPublic] = useState(false);
   const [creating, setCreating] = useState(false);
   const [inviteUserId, setInviteUserId] = useState("");
+  const [listError, setListError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [active?.id]);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const t = setTimeout(() => setConfirmDelete(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmDelete]);
 
   const loadList = useCallback(async () => {
     if (!config.serverUrl?.trim()) return;
+    setListError(null);
     try {
       const res = await invoke<{ playlists: CollabPlaylistDTO[] }>(
         "server_list_collab"
       );
       setPlaylists(res.playlists || []);
-    } catch {
-      // silent if offline or older server
+    } catch (e) {
+      setListError(String(e));
     }
   }, [config.serverUrl]);
 
@@ -230,6 +243,19 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
         </form>
       </div>
 
+      {listError && (
+        <div className="rounded-xl bg-red-500/10 ring-1 ring-red-400/30 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200">
+          <span className="truncate">Could not load collab playlists: {listError}</span>
+          <button
+            type="button"
+            onClick={() => void loadList()}
+            className="px-3 py-1 rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-100 font-semibold shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {active ? (
         <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.08] p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -291,11 +317,23 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                     {active.isPublic ? "Make Private" : "Make Public"}
                   </button>
                   <button
-                    onClick={() => void handleDelete()}
-                    className="p-2 rounded-full bg-red-500/15 hover:bg-red-500/25 text-red-300 cursor-pointer"
-                    title="Delete playlist"
+                    onClick={() => {
+                      if (!confirmDelete) {
+                        setConfirmDelete(true);
+                        return;
+                      }
+                      setConfirmDelete(false);
+                      void handleDelete();
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full cursor-pointer transition-colors ${
+                      confirmDelete
+                        ? "px-3 py-1.5 bg-red-500/30 text-red-100 ring-1 ring-red-400/50 text-xs font-semibold"
+                        : "p-2 bg-red-500/15 hover:bg-red-500/25 text-red-300"
+                    }`}
+                    title={confirmDelete ? "Click again to confirm deletion" : "Delete playlist"}
                   >
                     <Trash2 size={14} />
+                    {confirmDelete && <span>Confirm?</span>}
                   </button>
                 </>
               )}

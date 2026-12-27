@@ -76,8 +76,8 @@ export function NotificationBell() {
       await invoke("server_mark_notifications_read", { id: null });
       setUnread(0);
       setItems((prev) => prev.map((it) => ({ ...it, isRead: true })));
-    } catch {
-      // ignore
+    } catch (e) {
+      showToast(`Failed to mark notifications read: ${String(e)}`);
     }
   };
 
