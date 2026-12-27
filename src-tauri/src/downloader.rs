@@ -499,7 +499,7 @@ fn sanitize_filename(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for c in input.chars() {
         match c {
-            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => out.push(' '),
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' | '%' => out.push(' '),
             c if c.is_control() => {}
             _ => out.push(c),
         }
@@ -513,6 +513,38 @@ fn sanitize_filename(input: &str) -> String {
     } else {
         trimmed.to_string()
     }
+}
+
+const ALLOWED_AUDIO_EXTS: &[&str] = &["m4a", "mp3", "opus", "flac", "aac", "ogg", "wav", "webm"];
+
+pub fn is_allowed_audio_ext(ext: &str) -> bool {
+    ALLOWED_AUDIO_EXTS.contains(&ext.trim().trim_start_matches('.').to_lowercase().as_str())
+}
+
+/// Canonicalize `raw_path` and ensure it is an allowed audio file inside the active download dir.
+pub fn validate_confined_audio_path(
+    app: &AppHandle,
+    cfg: &SpotifyConfig,
+    raw_path: &str,
+) -> Result<PathBuf, String> {
+    let target = Path::new(raw_path);
+    let ext = target
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    if !is_allowed_audio_ext(ext) {
+        return Err("Unsupported audio file extension".to_string());
+    }
+    let canon_dir = resolve_download_dir(app, cfg)
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve download directory: {e}"))?;
+    let canon_target = target
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve audio file path: {e}"))?;
+    if !canon_target.starts_with(&canon_dir) || !canon_target.is_file() {
+        return Err("Access denied: file is outside the configured download directory".to_string());
+    }
+    Ok(canon_target)
 }
 
 fn sanitize_id(id: &str) -> String {
@@ -612,8 +644,10 @@ pub async fn download_track(
         },
     );
 
-    let output_template = out_dir
-        .join(format!("{stem}.%(ext)s"))
+    let escaped_dir = out_dir.to_string_lossy().replace('%', "%%");
+    let escaped_stem = stem.replace('%', "%%");
+    let output_template = PathBuf::from(escaped_dir)
+        .join(format!("{escaped_stem}.%(ext)s"))
         .to_string_lossy()
         .to_string();
     let audio_quality_arg = if format == "mp3" && bitrate_kbps >= 320 {
