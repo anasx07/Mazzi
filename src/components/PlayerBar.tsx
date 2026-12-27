@@ -31,13 +31,21 @@ import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
 
+let cachedDeviceId: string | null = null;
 let cachedDeviceIdPromise: Promise<string> | null = null;
 function getDeviceId(): Promise<string> {
   if (!cachedDeviceIdPromise) {
-    cachedDeviceIdPromise = invoke<string>("get_device_id").catch(() => "");
+    cachedDeviceIdPromise = invoke<string>("get_device_id")
+      .catch(() => "")
+      .then((id) => {
+        cachedDeviceId = id || "";
+        return cachedDeviceId;
+      });
   }
   return cachedDeviceIdPromise;
 }
+// Eagerly resolve deviceId on module load so it is ready before playback starts.
+void getDeviceId();
 
 function buildStreamUrl(
   baseUrl: string,
@@ -95,17 +103,27 @@ export function PlayerBar() {
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
   const [forceVpsFallback, setForceVpsFallback] = useState(false);
-  const [deviceId, setDeviceId] = useState("");
+  const [deviceId, setDeviceId] = useState<string>(cachedDeviceId ?? "");
+  const [deviceIdReady, setDeviceIdReady] = useState<boolean>(
+    cachedDeviceId !== null
+  );
 
   useEffect(() => {
+    if (deviceIdReady) return;
+    let active = true;
     void getDeviceId().then((id) => {
-      if (id) setDeviceId(id);
+      if (!active) return;
+      setDeviceId(id);
+      setDeviceIdReady(true);
     });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [deviceIdReady]);
 
   const serverTrack = currentTrack ? serverTracks[currentTrack.id] : undefined;
   const vpsStreamUrl =
-    serverTrack && config.serverUrl?.trim()
+    deviceIdReady && serverTrack && config.serverUrl?.trim()
       ? buildStreamUrl(
           config.serverUrl,
           serverTrack.streamUrl,
