@@ -64,7 +64,7 @@ function buildStreamUrl(
 export function PlayerBar() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const preloadRef = useRef<HTMLAudioElement | null>(null);
-  const prefetchedForRef = useRef<string | null>(null);
+  const prefetchedForRef = useRef<Set<string>>(new Set());
   const {
     currentTrack,
     queue,
@@ -234,7 +234,7 @@ export function PlayerBar() {
   }, [audioSrc, isPlaying, setIsPlaying]);
 
   useEffect(() => {
-    prefetchedForRef.current = null;
+    prefetchedForRef.current.clear();
     setForceVpsFallback(false);
   }, [currentTrack?.id]);
 
@@ -363,25 +363,37 @@ export function PlayerBar() {
     }
   }, [currentTrack, duration, currentTime]);
 
+  const passedPrefetchDelay = currentTime >= 5;
+
   // Dual-<audio> preload for next track + sequential background pre-warming (respects Shuffle & prefetchCount)
   useEffect(() => {
-    if (!currentTrack || !isPlaying || repeat === "one" || prefetchCount <= 0) {
+    if (
+      !currentTrack ||
+      !isPlaying ||
+      !passedPrefetchDelay ||
+      repeat === "one" ||
+      prefetchCount <= 0
+    ) {
       return;
     }
-    if (currentTime < 5) return;
 
     const idx = queue.findIndex((t) => t.id === currentTrack.id);
     if (idx === -1 || queue.length <= 1) return;
 
-    // Collect up to `prefetchCount` upcoming tracks (wrapping if repeat === "all")
+    // Collect up to `prefetchCount` unique upcoming tracks (wrapping if repeat === "all")
     const upcoming: typeof queue = [];
+    const seen = new Set<string>([currentTrack.id]);
     for (let offset = 1; offset <= prefetchCount; offset++) {
       const targetIdx = idx + offset;
-      if (targetIdx < queue.length) {
-        upcoming.push(queue[targetIdx]);
-      } else if (repeat === "all") {
-        const wrappedIdx = targetIdx % queue.length;
-        if (wrappedIdx !== idx) upcoming.push(queue[wrappedIdx]);
+      const candidate =
+        targetIdx < queue.length
+          ? queue[targetIdx]
+          : repeat === "all"
+            ? queue[targetIdx % queue.length]
+            : undefined;
+      if (candidate && !seen.has(candidate.id)) {
+        seen.add(candidate.id);
+        upcoming.push(candidate);
       }
     }
     if (upcoming.length === 0) return;
@@ -395,7 +407,7 @@ export function PlayerBar() {
     );
     const nextOnVps = serverTracks[nextTrack.id];
     const nextVpsUrl =
-      nextOnVps && baseUrl
+      deviceIdReady && nextOnVps && baseUrl
         ? buildStreamUrl(
             baseUrl,
             nextOnVps.streamUrl,
@@ -412,23 +424,22 @@ export function PlayerBar() {
       }
     }
 
-    // 2. Sequentially pre-warm the first uncached track inside the `prefetchCount` window
+    // 2. Sequentially pre-warm the first uncached, unattempted track inside the `prefetchCount` window
     if (!baseUrl || preparingStreamId) return;
     const firstUncached = upcoming.find(
       (t) =>
         !t.localAudioPath &&
         !tempLocalAudio[t.id] &&
-        !serverTracks[t.id]
+        !serverTracks[t.id] &&
+        !prefetchedForRef.current.has(t.id)
     );
     if (!firstUncached) return;
 
-    const attemptKey = `${currentTrack.id}::${firstUncached.id}`;
-    if (prefetchedForRef.current === attemptKey) return;
-    prefetchedForRef.current = attemptKey;
-    void prepareTrackForVpsStream(firstUncached);
+    prefetchedForRef.current.add(firstUncached.id);
+    void prepareTrackForVpsStream(firstUncached, { silent: true });
   }, [
     currentTrack,
-    currentTime,
+    passedPrefetchDelay,
     isPlaying,
     repeat,
     prefetchCount,
@@ -438,6 +449,7 @@ export function PlayerBar() {
     config.serverUrl,
     config.serverApiKey,
     deviceId,
+    deviceIdReady,
     preparingStreamId,
     prepareTrackForVpsStream,
   ]);
