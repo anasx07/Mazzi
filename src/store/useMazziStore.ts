@@ -1806,6 +1806,10 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   removeFromQueue: (trackId) =>
     set((state) => ({
       queue: state.queue.filter((t) => t.id !== trackId),
+      originalQueue:
+        state.originalQueue.length > 0
+          ? state.originalQueue.filter((t) => t.id !== trackId)
+          : state.originalQueue,
     })),
 
   reorderUpNext: (fromIndex, toIndex) =>
@@ -1999,6 +2003,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       currentTrack,
       repeat,
       serverTracks,
+      tempLocalAudio,
       config,
       autoplayEnabled,
       serverConnected,
@@ -2007,13 +2012,20 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     const hasServer = Boolean(config.serverUrl?.trim());
     const playable = hasServer
       ? queue
-      : queue.filter((t) => Boolean(t.localAudioPath) || Boolean(serverTracks[t.id]));
+      : queue.filter(
+          (t) =>
+            Boolean(t.localAudioPath) ||
+            Boolean(tempLocalAudio[t.id]) ||
+            Boolean(serverTracks[t.id])
+        );
     const list = playable.length > 0 ? playable : queue;
     const idx = list.findIndex((t) => t.id === currentTrack.id);
 
     const restartCurrent = () => {
       const canPlay =
-        Boolean(currentTrack.localAudioPath) || Boolean(serverTracks[currentTrack.id]);
+        Boolean(currentTrack.localAudioPath) ||
+        Boolean(tempLocalAudio[currentTrack.id]) ||
+        Boolean(serverTracks[currentTrack.id]);
       if (canPlay) {
         set({ isPlaying: true });
         window.dispatchEvent(new Event("mazzi:restart-track"));
@@ -2040,12 +2052,24 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   playPrevious: () => {
-    const { queue, currentTrack, repeat, serverTracks, config } = get();
+    const {
+      queue,
+      currentTrack,
+      repeat,
+      serverTracks,
+      tempLocalAudio,
+      config,
+    } = get();
     if (!queue.length || !currentTrack) return;
     const hasServer = Boolean(config.serverUrl?.trim());
     const playable = hasServer
       ? queue
-      : queue.filter((t) => Boolean(t.localAudioPath) || Boolean(serverTracks[t.id]));
+      : queue.filter(
+          (t) =>
+            Boolean(t.localAudioPath) ||
+            Boolean(tempLocalAudio[t.id]) ||
+            Boolean(serverTracks[t.id])
+        );
     const list = playable.length > 0 ? playable : queue;
     const idx = list.findIndex((t) => t.id === currentTrack.id);
 
@@ -2055,7 +2079,9 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       get().playTrack(list[list.length - 1], queue);
     } else {
       const canPlay =
-        Boolean(currentTrack.localAudioPath) || Boolean(serverTracks[currentTrack.id]);
+        Boolean(currentTrack.localAudioPath) ||
+        Boolean(tempLocalAudio[currentTrack.id]) ||
+        Boolean(serverTracks[currentTrack.id]);
       if (canPlay) {
         set({ isPlaying: true });
         window.dispatchEvent(new Event("mazzi:restart-track"));
@@ -2069,7 +2095,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   contextMenu: null,
 
   playNextInQueue: (track) => {
-    const { queue, currentTrack } = get();
+    const { queue, originalQueue, shuffle, currentTrack } = get();
     if (!currentTrack) {
       get().playTrack(track, [track]);
       return;
@@ -2081,17 +2107,29 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     const newIdx = filtered.findIndex((t) => t.id === currentTrack.id);
     const nextQueue = [...filtered];
     nextQueue.splice(newIdx + 1, 0, track);
-    set({ queue: nextQueue });
+    const nextOriginalQueue =
+      shuffle && originalQueue.length > 0 && !originalQueue.some((t) => t.id === track.id)
+        ? [...originalQueue, track]
+        : originalQueue;
+    set({ queue: nextQueue, originalQueue: nextOriginalQueue });
     get().showToast(`"${track.title}" will play next`);
   },
 
   addToQueue: (track) => {
-    const { queue, currentTrack } = get();
+    const { queue, originalQueue, shuffle, currentTrack } = get();
     if (!currentTrack) {
       get().playTrack(track, [track]);
       return;
     }
-    set({ queue: [...queue, track] });
+    if (queue.some((t) => t.id === track.id)) {
+      get().showToast(`"${track.title}" is already in queue`);
+      return;
+    }
+    const nextOriginalQueue =
+      shuffle && originalQueue.length > 0 && !originalQueue.some((t) => t.id === track.id)
+        ? [...originalQueue, track]
+        : originalQueue;
+    set({ queue: [...queue, track], originalQueue: nextOriginalQueue });
     get().showToast(`Added "${track.title}" to queue`);
   },
 
