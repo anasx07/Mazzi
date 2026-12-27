@@ -108,6 +108,8 @@ export function QueueDrawer() {
   const [playbackSec, setPlaybackSec] = useState(0);
   const [queueDragIdx, setQueueDragIdx] = useState<number | null>(null);
   const [queueDropIdx, setQueueDropIdx] = useState<number | null>(null);
+  const panelWidthRef = useRef<number>(panelWidth);
+  panelWidthRef.current = panelWidth;
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
@@ -132,16 +134,17 @@ export function QueueDrawer() {
   }, [queueOpen, tab, config.serverUrl]);
 
   useEffect(() => {
+    if (!queueOpen || tab !== "lyrics") return;
     const onTime = (e: Event) => {
       const sec = (e as CustomEvent<number>).detail;
       if (typeof sec === "number") setPlaybackSec(sec);
     };
     window.addEventListener("mazzi:time-update", onTime);
     return () => window.removeEventListener("mazzi:time-update", onTime);
-  }, []);
+  }, [queueOpen, tab]);
 
   useEffect(() => {
-    if (tab !== "lyrics" || !currentTrack) return;
+    if (!queueOpen || tab !== "lyrics" || !currentTrack) return;
     let cancelled = false;
     setLyricsLoading(true);
     setLyrics(null);
@@ -160,7 +163,7 @@ export function QueueDrawer() {
     return () => {
       cancelled = true;
     };
-  }, [tab, currentTrack?.id]);
+  }, [queueOpen, tab, currentTrack?.id]);
 
   const activeLyricIdx =
     lyrics && lyrics.synced.length > 0
@@ -191,7 +194,7 @@ export function QueueDrawer() {
     ? resolveImageSrc(currentTrack.localCoverPath, currentTrack.coverUrl) ??
       currentTrack.coverUrl
     : null;
-  const ambientRgb = useDominantColor(activeCover);
+  const ambientRgb = useDominantColor(queueOpen ? activeCover : null);
 
   useEffect(() => {
     const onFollowChanged = () => {
@@ -203,6 +206,7 @@ export function QueueDrawer() {
   }, []);
 
   useEffect(() => {
+    if (!queueOpen || tab !== "now") return;
     if (!currentTrack) {
       setAboutArtist(null);
       setAboutArtistLoading(false);
@@ -269,7 +273,7 @@ export function QueueDrawer() {
     return () => {
       cancelled = true;
     };
-  }, [currentTrack?.id, currentTrack?.artistId, currentTrack?.artist, config.serverUrl]);
+  }, [queueOpen, tab, currentTrack?.id, currentTrack?.artistId, currentTrack?.artist, config.serverUrl]);
 
   useEffect(() => {
     if (!isResizing) return;
@@ -282,12 +286,18 @@ export function QueueDrawer() {
         dynamicMax,
         Math.max(MIN_WIDTH, window.innerWidth - e.clientX - 8)
       );
+      panelWidthRef.current = next;
       setPanelWidth(next);
     };
     const onUp = () => {
       setIsResizing(false);
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
+      try {
+        localStorage.setItem(WIDTH_STORAGE_KEY, String(panelWidthRef.current));
+      } catch {
+        // ignore
+      }
     };
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
@@ -300,14 +310,6 @@ export function QueueDrawer() {
       document.body.style.userSelect = "";
     };
   }, [isResizing]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(WIDTH_STORAGE_KEY, String(panelWidth));
-    } catch {
-      // ignore
-    }
-  }, [panelWidth]);
 
   if (!queueOpen) return null;
 
@@ -357,7 +359,15 @@ export function QueueDrawer() {
           e.preventDefault();
           setIsResizing(true);
         }}
-        onDoubleClick={() => setPanelWidth(MIN_WIDTH)}
+        onDoubleClick={() => {
+          panelWidthRef.current = MIN_WIDTH;
+          setPanelWidth(MIN_WIDTH);
+          try {
+            localStorage.setItem(WIDTH_STORAGE_KEY, String(MIN_WIDTH));
+          } catch {
+            // ignore
+          }
+        }}
         className={`absolute left-0 top-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
           isResizing
             ? "bg-accent/70"
