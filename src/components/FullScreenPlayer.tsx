@@ -155,13 +155,13 @@ export function FullScreenPlayer() {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-[#09090b] text-white select-none"
+      className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-[#0A0908] text-white select-none"
     >
       {/* Solid Opaque Base + Dominant Color Glow */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background: `radial-gradient(circle at 24% 40%, rgba(${ambientRgb}, 0.52) 0%, rgba(${ambientRgb}, 0.18) 50%, #09090b 100%)`,
+          background: `radial-gradient(circle at 24% 40%, rgba(${ambientRgb}, 0.52) 0%, rgba(${ambientRgb}, 0.18) 50%, #0A0908 100%)`,
         }}
       />
       {/* Blurred Ambient Artwork Backdrop */}

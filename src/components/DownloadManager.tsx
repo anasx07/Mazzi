@@ -85,7 +85,7 @@ export function DownloadManager() {
             <button
               onClick={() => void retryFailedDownloads()}
               disabled={isBatchDownloading}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-semibold text-amber-300 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent/15 hover:bg-accent/25 text-[11px] font-semibold text-accent disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw size={11} /> Retry Failed ({failed.length})
             </button>
@@ -163,7 +163,7 @@ export function DownloadManager() {
                     <button
                       onClick={() => void downloadTrack(meta, false)}
                       title="Retry download"
-                      className="p-1.5 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-amber-300 transition-colors cursor-pointer shrink-0"
+                      className="p-1.5 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-accent transition-colors cursor-pointer shrink-0"
                     >
                       <RotateCcw size={12} />
                     </button>

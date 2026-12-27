@@ -23,6 +23,7 @@ import { Avatar, resolveAvatarUrl } from "../components/Avatar";
 import { CoverImage } from "../components/CoverImage";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { UserProfileViewSkeleton } from "../components/Skeletons";
+import { ToggleSwitch } from "../components/ToggleSwitch";
 import { useMazziStore } from "../store/useMazziStore";
 import type {
   CommunityPlaylist,
@@ -425,15 +426,14 @@ export function UserProfileView() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="inline-flex items-center gap-2.5 text-xs text-zinc-300">
+                <ToggleSwitch
                   checked={draftShare}
-                  onChange={(e) => setDraftShare(e.target.checked)}
-                  className="accent-accent"
+                  onChange={setDraftShare}
+                  label="Share my live listening status with Mutual Friends"
                 />
                 <span>Share my live listening status with Mutual Friends</span>
-              </label>
+              </div>
 
               <div className="flex items-center gap-2">
                 <button
