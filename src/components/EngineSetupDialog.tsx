@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEngineStore, type EngineName } from "../store/useEngineStore";
 import { formatBytes } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 const ENGINE_META: Record<EngineName, { title: string; subtitle: string }> = {
   "yt-dlp": {
@@ -30,7 +31,17 @@ export function EngineSetupDialog() {
     minimize,
     dismiss,
     startInstall,
-  } = useEngineStore();
+  } = useEngineStore(
+    useShallow((s) => ({
+      targets: s.targets,
+      progress: s.progress,
+      dialogOpen: s.dialogOpen,
+      isInstalling: s.isInstalling,
+      minimize: s.minimize,
+      dismiss: s.dismiss,
+      startInstall: s.startInstall,
+    }))
+  );
 
   if (!dialogOpen || targets.length === 0) return null;
 

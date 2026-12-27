@@ -16,6 +16,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import { getDraggedTrack, hasTrackDragData } from "../utils/trackDrag";
 import { CoverImage } from "./CoverImage";
 import { MazziLogo } from "./MazziLogo";
+import { useShallow } from "zustand/react/shallow";
 
 interface SidebarArtistItem {
   artistId?: string;
@@ -38,7 +39,22 @@ export function Sidebar() {
     toggleLikeTrack,
     currentTrack,
     isPlaying,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      activeView: s.activeView,
+      activePlaylistId: s.activePlaylistId,
+      activeArtistId: s.activeArtistId,
+      setActiveView: s.setActiveView,
+      openArtist: s.openArtist,
+      library: s.library,
+      config: s.config,
+      createCustomPlaylist: s.createCustomPlaylist,
+      addTrackToPlaylist: s.addTrackToPlaylist,
+      toggleLikeTrack: s.toggleLikeTrack,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
+    }))
+  );
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");

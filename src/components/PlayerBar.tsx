@@ -30,6 +30,7 @@ import {
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import { useShallow } from "zustand/react/shallow";
 
 let cachedDeviceId: string | null = null;
 let cachedDeviceIdPromise: Promise<string> | null = null;
@@ -97,7 +98,41 @@ export function PlayerBar() {
     preparingStreamId,
     prepareTrackForVpsStream,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      currentTrack: s.currentTrack,
+      queue: s.queue,
+      queueOpen: s.queueOpen,
+      toggleQueue: s.toggleQueue,
+      isPlaying: s.isPlaying,
+      shuffle: s.shuffle,
+      repeat: s.repeat,
+      prefetchCount: s.prefetchCount,
+      autoplayEnabled: s.autoplayEnabled,
+      volume: s.volume,
+      library: s.library,
+      togglePlayPause: s.togglePlayPause,
+      toggleShuffle: s.toggleShuffle,
+      cycleRepeat: s.cycleRepeat,
+      toggleAutoplay: s.toggleAutoplay,
+      recordTasteEvent: s.recordTasteEvent,
+      setVolume: s.setVolume,
+      playNext: s.playNext,
+      playPrevious: s.playPrevious,
+      setIsPlaying: s.setIsPlaying,
+      toggleLikeTrack: s.toggleLikeTrack,
+      openArtist: s.openArtist,
+      openTrackContextMenu: s.openTrackContextMenu,
+      downloads: s.downloads,
+      downloadTrack: s.downloadTrack,
+      config: s.config,
+      serverTracks: s.serverTracks,
+      tempLocalAudio: s.tempLocalAudio,
+      preparingStreamId: s.preparingStreamId,
+      prepareTrackForVpsStream: s.prepareTrackForVpsStream,
+      showToast: s.showToast,
+    }))
+  );
 
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);

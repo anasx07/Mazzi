@@ -24,6 +24,7 @@ import type {
   CommunityPlaylist,
   UserProfileSummary,
 } from "../types/music";
+import { useShallow } from "zustand/react/shallow";
 
 type CommunityTab = "friends" | "community";
 type PlaylistSort = "likes" | "recent" | "tracks" | "title";
@@ -38,7 +39,18 @@ export function CommunityView() {
     playTrack,
     saveImportedPlaylist,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      config: s.config,
+      library: s.library,
+      serverTracks: s.serverTracks,
+      setActiveView: s.setActiveView,
+      openUserProfile: s.openUserProfile,
+      playTrack: s.playTrack,
+      saveImportedPlaylist: s.saveImportedPlaylist,
+      showToast: s.showToast,
+    }))
+  );
 
   const [tab, setTab] = useState<CommunityTab>("friends");
   const [searchQuery, setSearchQuery] = useState("");

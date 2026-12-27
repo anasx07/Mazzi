@@ -7,6 +7,7 @@ import {
   formatTotalDuration,
   stripHtml,
 } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 export function ImportView() {
   const [urlInput, setUrlInput] = useState("");
@@ -20,7 +21,17 @@ export function ImportView() {
     fetchImportPreview,
     saveImportedPlaylist,
     clearImportPreview,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      importPreview: s.importPreview,
+      isImporting: s.isImporting,
+      importError: s.importError,
+      cachingProgress: s.cachingProgress,
+      fetchImportPreview: s.fetchImportPreview,
+      saveImportedPlaylist: s.saveImportedPlaylist,
+      clearImportPreview: s.clearImportPreview,
+    }))
+  );
 
   const handleFetch = (e: React.FormEvent) => {
     e.preventDefault();

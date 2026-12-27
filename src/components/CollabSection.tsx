@@ -16,6 +16,7 @@ import { formatDurationMs } from "../utils/format";
 import { Avatar, resolveAvatarUrl } from "./Avatar";
 import { CoverImage } from "./CoverImage";
 import { SaharaSelect } from "./SaharaSelect";
+import { useShallow } from "zustand/react/shallow";
 
 function MiniAvatar({
   name,
@@ -37,7 +38,14 @@ function MiniAvatar({
 }
 
 export function CollabSection({ users }: { users: UserProfileSummary[] }) {
-  const { config, currentTrack, playTrack, showToast } = useMazziStore();
+  const { config, currentTrack, playTrack, showToast } = useMazziStore(
+    useShallow((s) => ({
+      config: s.config,
+      currentTrack: s.currentTrack,
+      playTrack: s.playTrack,
+      showToast: s.showToast,
+    }))
+  );
   const [playlists, setPlaylists] = useState<CollabPlaylistDTO[]>([]);
   const [active, setActive] = useState<CollabPlaylistDTO | null>(null);
   const [newName, setNewName] = useState("");

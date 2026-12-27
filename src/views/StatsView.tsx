@@ -22,6 +22,7 @@ import { StatsViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type { MyStatsResponse, TrackMetadata } from "../types/music";
 import { formatBytes, formatDurationMs } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 type RangeKey = "7d" | "30d" | "all";
 
@@ -54,7 +55,18 @@ export function StatsView() {
     createCustomPlaylist,
     addTrackToPlaylist,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      config: s.config,
+      library: s.library,
+      playTrack: s.playTrack,
+      openArtist: s.openArtist,
+      setActiveView: s.setActiveView,
+      createCustomPlaylist: s.createCustomPlaylist,
+      addTrackToPlaylist: s.addTrackToPlaylist,
+      showToast: s.showToast,
+    }))
+  );
 
   const [range, setRange] = useState<RangeKey>("30d");
   const [stats, setStats] = useState<MyStatsResponse | null>(null);

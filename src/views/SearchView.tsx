@@ -16,6 +16,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata } from "../types/music";
 import { formatDurationMs } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
+import { useShallow } from "zustand/react/shallow";
 
 export function SearchView() {
   const {
@@ -34,7 +35,25 @@ export function SearchView() {
     serverTracks,
     currentTrack,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      searchResults: s.searchResults,
+      isSearching: s.isSearching,
+      searchError: s.searchError,
+      library: s.library,
+      toggleLikeTrack: s.toggleLikeTrack,
+      playTrack: s.playTrack,
+      openArtist: s.openArtist,
+      openTrackContextMenu: s.openTrackContextMenu,
+      fetchImportPreview: s.fetchImportPreview,
+      setActiveView: s.setActiveView,
+      downloads: s.downloads,
+      downloadTrack: s.downloadTrack,
+      serverTracks: s.serverTracks,
+      currentTrack: s.currentTrack,
+      showToast: s.showToast,
+    }))
+  );
   const [playingCardId, setPlayingCardId] = useState<string | null>(null);
 
   const resolveCardInput = (

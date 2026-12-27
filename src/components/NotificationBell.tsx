@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Bell, CheckCheck, Disc3, ListMusic, UserPlus, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
+import { useShallow } from "zustand/react/shallow";
 
 interface NotifItem {
   id: number;
@@ -27,8 +28,15 @@ function relativeTime(ms: number): string {
 }
 
 export function NotificationBell() {
-  const { config, openUserProfile, openArtist, setActiveView, showToast } =
-    useMazziStore();
+  const { config, openUserProfile, openArtist, setActiveView, showToast } = useMazziStore(
+    useShallow((s) => ({
+      config: s.config,
+      openUserProfile: s.openUserProfile,
+      openArtist: s.openArtist,
+      setActiveView: s.setActiveView,
+      showToast: s.showToast,
+    }))
+  );
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<NotifItem[]>([]);

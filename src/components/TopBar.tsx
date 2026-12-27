@@ -21,6 +21,7 @@ import { useMazziStore } from "../store/useMazziStore";
 import type { UserProfileSummary } from "../types/music";
 import { Avatar } from "./Avatar";
 import { NotificationBell } from "./NotificationBell";
+import { useShallow } from "zustand/react/shallow";
 
 export function TopBar() {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -62,7 +63,26 @@ export function TopBar() {
     downloads,
     downloadManagerOpen,
     toggleDownloadManager,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      activeView: s.activeView,
+      navHistory: s.navHistory,
+      navIndex: s.navIndex,
+      goBack: s.goBack,
+      goForward: s.goForward,
+      setActiveView: s.setActiveView,
+      openUserProfile: s.openUserProfile,
+      activeUserId: s.activeUserId,
+      searchQuery: s.searchQuery,
+      setSearchQuery: s.setSearchQuery,
+      runSearch: s.runSearch,
+      serverConnected: s.serverConnected,
+      config: s.config,
+      downloads: s.downloads,
+      downloadManagerOpen: s.downloadManagerOpen,
+      toggleDownloadManager: s.toggleDownloadManager,
+    }))
+  );
 
   useEffect(() => {
     if (!config.serverUrl?.trim()) {
@@ -94,7 +114,15 @@ export function TopBar() {
     dialogOpen: engineDialogOpen,
     isInstalling: engineInstalling,
     restore: restoreEngineDialog,
-  } = useEngineStore();
+  } = useEngineStore(
+    useShallow((s) => ({
+      targets: s.targets,
+      progress: s.progress,
+      dialogOpen: s.dialogOpen,
+      isInstalling: s.isInstalling,
+      restore: s.restore,
+    }))
+  );
   const engineDoneCount = engineTargets.filter(
     (t) => engineProgress[t].status === "done"
   ).length;

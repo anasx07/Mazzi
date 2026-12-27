@@ -33,6 +33,7 @@ import type {
   UserProfileSummary,
 } from "../types/music";
 import { formatDurationMs } from "../utils/format";
+import { useShallow } from "zustand/react/shallow";
 
 export function UserProfileView() {
   const {
@@ -45,7 +46,19 @@ export function UserProfileView() {
     playTrack,
     saveImportedPlaylist,
     showToast,
-  } = useMazziStore();
+  } = useMazziStore(
+    useShallow((s) => ({
+      activeUserId: s.activeUserId,
+      config: s.config,
+      library: s.library,
+      setActiveView: s.setActiveView,
+      openUserProfile: s.openUserProfile,
+      openArtist: s.openArtist,
+      playTrack: s.playTrack,
+      saveImportedPlaylist: s.saveImportedPlaylist,
+      showToast: s.showToast,
+    }))
+  );
 
   const [profile, setProfile] = useState<UserProfileDetail | null>(null);
   const [tab, setTab] = useState<"overview" | "followers" | "following" | "artists">("overview");
