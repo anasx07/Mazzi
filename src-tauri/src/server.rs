@@ -959,6 +959,16 @@ pub async fn download_track_from_server(
 
     let base = normalize_base_url(&cfg.server_url)?;
     let full_url = if stream_url.starts_with("http://") || stream_url.starts_with("https://") {
+        let base_parsed = reqwest::Url::parse(&base)
+            .map_err(|_| "Invalid configured server URL".to_string())?;
+        let target_parsed = reqwest::Url::parse(stream_url)
+            .map_err(|_| "Invalid stream URL".to_string())?;
+        if base_parsed.scheme() != target_parsed.scheme()
+            || base_parsed.host_str() != target_parsed.host_str()
+            || base_parsed.port_or_known_default() != target_parsed.port_or_known_default()
+        {
+            return Err("Refusing to send server credentials to a different origin".to_string());
+        }
         stream_url.to_string()
     } else {
         format!("{base}{stream_url}")
@@ -974,7 +984,11 @@ pub async fn download_track_from_server(
         .trim()
         .trim_start_matches('.')
         .to_lowercase();
-    let ext = if clean_ext.is_empty() { "m4a" } else { &clean_ext };
+    let ext = if crate::downloader::is_allowed_audio_ext(&clean_ext) {
+        clean_ext.as_str()
+    } else {
+        "m4a"
+    };
 
     let safe_base: String = format!("{} - {}", track.artist, track.title)
         .chars()

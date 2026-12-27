@@ -12,7 +12,7 @@ use models::{
     SpotifyConfig, TrackMetadata,
 };
 use spotify::{extract_spotify_id, SpotifyClientState};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 #[tauri::command]
 fn load_spotify_config(app: AppHandle) -> Result<SpotifyConfig, String> {
@@ -26,6 +26,8 @@ async fn save_spotify_config(
     config: SpotifyConfig,
 ) -> Result<(), String> {
     storage::save_config(&app, &config)?;
+    let dl_dir = downloader::resolve_download_dir(&app, &config);
+    let _ = app.asset_protocol_scope().allow_directory(dl_dir, true);
     state.invalidate_token().await;
     Ok(())
 }
@@ -264,11 +266,12 @@ async fn server_upload_track(
     bitrate_kbps: Option<u32>,
 ) -> Result<ServerUploadResult, String> {
     let cfg = storage::load_config(&app)?;
+    let safe_path = downloader::validate_confined_audio_path(&app, &cfg, &file_path)?;
     server::upload_track(
         &state.http,
         &cfg,
         &track,
-        &file_path,
+        &safe_path.to_string_lossy(),
         audio_quality.as_deref(),
         bitrate_kbps,
     )
@@ -592,13 +595,16 @@ async fn server_set_follow_artist(
 }
 
 #[tauri::command]
-async fn delete_local_file(path: String) -> Result<(), String> {
+async fn delete_local_file(app: AppHandle, path: String) -> Result<(), String> {
     let p = std::path::Path::new(&path);
-    if p.exists() {
-        tokio::fs::remove_file(p)
-            .await
-            .map_err(|e| format!("Failed to delete local file: {e}"))?;
+    if !p.exists() {
+        return Ok(());
     }
+    let cfg = storage::load_config(&app)?;
+    let safe_path = downloader::validate_confined_audio_path(&app, &cfg, &path)?;
+    tokio::fs::remove_file(&safe_path)
+        .await
+        .map_err(|e| format!("Failed to delete local file: {e}"))?;
     Ok(())
 }
 
@@ -657,6 +663,14 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(SpotifyClientState::default())
+        .setup(|app| {
+            let handle = app.handle();
+            if let Ok(cfg) = storage::load_config(handle) {
+                let dl_dir = downloader::resolve_download_dir(handle, &cfg);
+                let _ = app.asset_protocol_scope().allow_directory(dl_dir, true);
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             load_spotify_config,
             save_spotify_config,
