@@ -135,7 +135,10 @@ export function PlayerBar() {
       el.currentTime = 0;
       setCurrentTime(0);
       if (el.getAttribute("src")) {
-        el.play().catch(() => setIsPlaying(false));
+        el.play().catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          setIsPlaying(false);
+        });
       }
     };
     const onSeekTo = (e: Event) => {
@@ -183,8 +186,13 @@ export function PlayerBar() {
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
+    let cancelled = false;
     if (!audioSrc) {
       el.pause();
+      if (el.hasAttribute("src")) {
+        el.removeAttribute("src");
+        el.load();
+      }
       setCurrentTime(0);
       setDuration(0);
       return;
@@ -194,10 +202,17 @@ export function PlayerBar() {
       el.load();
     }
     if (isPlaying) {
-      el.play().catch(() => setIsPlaying(false));
+      el.play().catch((err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setIsPlaying(false);
+      });
     } else {
       el.pause();
     }
+    return () => {
+      cancelled = true;
+    };
   }, [audioSrc, isPlaying, setIsPlaying]);
 
   useEffect(() => {
