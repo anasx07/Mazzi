@@ -7,7 +7,6 @@ import {
   CloudOff,
   Copy,
   Download,
-  Link2,
   Loader2,
   Minus,
   Search,
@@ -354,18 +353,6 @@ export function TopBar() {
               {failedDlCount}
             </span>
           ) : null}
-        </button>
-
-        <button
-          onClick={() => setActiveView("import")}
-          title="Import Playlist or Album URL"
-          className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-            activeView === "import"
-              ? "bg-white text-black"
-              : "bg-[#1B1815]/80 text-zinc-300 hover:text-white hover:bg-[#26221D]"
-          }`}
-        >
-          <Link2 size={15} />
         </button>
 
         <button
