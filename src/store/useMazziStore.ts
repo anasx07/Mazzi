@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
 import type {
   ActiveView,
   ArtistProfile,
@@ -123,9 +122,7 @@ interface MazziStore {
 
   // Library Mutations
   toggleLikeTrack: (track: TrackMetadata) => Promise<void>;
-  saveTrackToLibrary: (track: TrackMetadata) => Promise<void>;
   removePlaylist: (playlistId: string) => Promise<void>;
-  linkLocalAudioForTrack: (trackId: string, playlistId?: string | null) => Promise<string | null>;
   clearLocalAudioForTrack: (trackId: string, playlistId?: string | null) => Promise<void>;
   createCustomPlaylist: (name: string, options?: { navigate?: boolean; initialTrack?: TrackMetadata }) => Promise<string | null>;
   addTrackToPlaylist: (playlistId: string, track: TrackMetadata) => Promise<void>;
@@ -888,31 +885,6 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
   },
 
-  saveTrackToLibrary: async (track) => {
-    const current = get().library;
-    if (current.savedTracks.some((t) => t.id === track.id)) {
-      get().showToast("Already in your Liked Songs");
-      return;
-    }
-    const copy: TrackMetadata = { ...track, isLiked: true };
-    if (copy.coverUrl && !copy.localCoverPath) {
-      try {
-        copy.localCoverPath = await invoke<string>("cache_cover", {
-          id: `tr_${copy.id}`,
-          url: copy.coverUrl,
-        });
-      } catch {
-        // Ignore cover cache errors
-      }
-    }
-    await get().persistLibrary({
-      ...current,
-      savedTracks: [copy, ...current.savedTracks],
-    });
-    await get().refreshCacheStats();
-    get().showToast(`Saved "${track.title}"`);
-  },
-
   removePlaylist: async (playlistId) => {
     const current = get().library;
     const next: LibraryState = {
@@ -924,43 +896,6 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       set({ activeView: "home", activePlaylistId: null });
     }
     get().showToast("Playlist removed");
-  },
-
-  linkLocalAudioForTrack: async (trackId) => {
-    const selected = await open({
-      multiple: false,
-      title: "Select local audio file for this track",
-      filters: [
-        {
-          name: "Audio Files",
-          extensions: ["mp3", "m4a", "wav", "flac", "ogg", "aac"],
-        },
-      ],
-    });
-    if (!selected || typeof selected !== "string") return null;
-
-    const current = get().library;
-    const nextPlaylists = current.playlists.map((pl) => ({
-      ...pl,
-      tracks: pl.tracks.map((t) =>
-        t.id === trackId ? { ...t, localAudioPath: selected } : t
-      ),
-    }));
-    const nextSaved = current.savedTracks.map((t) =>
-      t.id === trackId ? { ...t, localAudioPath: selected } : t
-    );
-
-    await get().persistLibrary({
-      playlists: nextPlaylists,
-      savedTracks: nextSaved,
-    });
-
-    const active = get().currentTrack;
-    if (active?.id === trackId) {
-      set({ currentTrack: { ...active, localAudioPath: selected } });
-    }
-    get().showToast("Local audio linked — ready for offline playback");
-    return selected;
   },
 
   clearLocalAudioForTrack: async (trackId) => {

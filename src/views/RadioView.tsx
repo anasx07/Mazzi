@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   ChevronDown,
-  Heart,
   ListPlus,
   Play,
   Plus,
@@ -10,13 +9,12 @@ import {
   Shuffle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
 import { TrackRowsSkeleton } from "../components/Skeletons";
+import { TrackRow } from "../components/TrackRow";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
-import { formatDurationMs, formatTotalDuration } from "../utils/format";
-import { setTrackDragData } from "../utils/trackDrag";
+import { formatTotalDuration } from "../utils/format";
 import { useShallow } from "zustand/react/shallow";
 
 export function RadioView() {
@@ -272,108 +270,25 @@ export function RadioView() {
           </div>
         ) : (
           <div className="space-y-0.5">
-            {activeRadio.tracks.map((track, idx) => {
-              const isCurrent = currentTrack?.id === track.id;
-              const isLiked = library.savedTracks.some(
-                (t) => t.id === track.id
-              );
-              return (
-                <div
-                  key={`${track.id}-${idx}`}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "copy";
-                    setTrackDragData(e, track);
-                  }}
-                  onContextMenu={(e) =>
-                    openTrackContextMenu(e, track, {
-                      queue: activeRadio.tracks,
-                    })
-                  }
-                  className={`group grid grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_auto_48px] items-center gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
-                    isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
-                  }`}
-                >
-                  <button
-                    onClick={() => playTrack(track, activeRadio.tracks)}
-                    className="w-6 h-6 flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer"
-                  >
-                    {isCurrent && isPlaying ? (
-                      <span className="group-hover:hidden flex items-end gap-[2px] h-3">
-                        <span className="eq-bar" />
-                        <span className="eq-bar" />
-                        <span className="eq-bar" />
-                      </span>
-                    ) : (
-                      <span
-                        className={`group-hover:hidden tabular-nums ${
-                          isCurrent ? "text-accent font-bold" : ""
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                    )}
-                    <Play
-                      size={13}
-                      className="hidden group-hover:inline-block fill-current"
-                    />
-                  </button>
-
-                  <button
-                    onClick={() => playTrack(track, activeRadio.tracks)}
-                    className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
-                  >
-                    <CoverImage
-                      localPath={track.localCoverPath}
-                      remoteUrl={track.coverUrl}
-                      alt={track.title}
-                      className="w-10 h-10 rounded"
-                    />
-                    <div className="min-w-0">
-                      <div
-                        className={`text-sm font-semibold truncate ${
-                          isCurrent ? "text-accent" : "text-white"
-                        }`}
-                      >
-                        {track.title}
-                      </div>
-                      <div className="text-xs text-zinc-400 truncate">
-                        {track.artist}
-                      </div>
-                    </div>
-                  </button>
-
-                  <div className="hidden md:block text-xs text-zinc-400 truncate">
-                    {track.album}
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <AddToPlaylistMenu
-                      track={track}
-                      iconSize={14}
-                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
-                    />
-                    <button
-                      onClick={() => void toggleLikeTrack(track)}
-                      className={`p-1.5 cursor-pointer transition-opacity ${
-                        isLiked
-                          ? "opacity-100 text-accent"
-                          : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-zinc-400 hover:text-white"
-                      }`}
-                    >
-                      <Heart
-                        size={14}
-                        className={isLiked ? "fill-accent" : ""}
-                      />
-                    </button>
-                  </div>
-
-                  <span className="text-xs text-zinc-500 text-right tabular-nums">
-                    {formatDurationMs(track.durationMs)}
-                  </span>
-                </div>
-              );
-            })}
+            {activeRadio.tracks.map((track, idx) => (
+              <TrackRow
+                key={`${track.id}-${idx}`}
+                track={track}
+                index={idx}
+                isCurrent={currentTrack?.id === track.id}
+                isPlaying={isPlaying}
+                isLiked={library.savedTracks.some((t) => t.id === track.id)}
+                showAlbum
+                onPlay={() => playTrack(track, activeRadio.tracks)}
+                onToggleLike={() => void toggleLikeTrack(track)}
+                onOpenArtist={openArtist}
+                onContextMenu={(e) =>
+                  openTrackContextMenu(e, track, {
+                    queue: activeRadio.tracks,
+                  })
+                }
+              />
+            ))}
           </div>
         )}
       </div>
