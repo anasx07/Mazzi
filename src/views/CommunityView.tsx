@@ -294,7 +294,7 @@ export function CommunityView() {
           openUserProfile(u.id);
         }
       }}
-      className="rounded-2xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+      className="rounded-2xl bg-card hover:bg-card-hover ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
     >
       <div className="flex items-start gap-3">
         <Avatar
@@ -376,7 +376,7 @@ export function CommunityView() {
     return (
       <div
         key={`${pl.ownerId}::${pl.id}`}
-        className="group rounded-2xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] p-3.5 flex flex-col gap-3 transition-colors"
+        className="group rounded-2xl bg-card hover:bg-card-hover ring-1 ring-white/[0.06] p-3.5 flex flex-col gap-3 transition-colors"
       >
         <div className="relative">
           <CoverImage
@@ -475,7 +475,7 @@ export function CommunityView() {
           onClick={() => void loadAll()}
           disabled={loading}
           title="Refresh community"
-          className="w-9 h-9 rounded-full bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
+          className="w-9 h-9 rounded-full bg-card hover:bg-card-hover ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
         </button>
@@ -483,7 +483,7 @@ export function CommunityView() {
 
       {/* Tabs + Search + Playlist Sort */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-xl bg-[#1B1815] ring-1 ring-white/[0.06]">
+        <div className="inline-flex items-center p-1 rounded-xl bg-card ring-1 ring-white/[0.06]">
           <button
             type="button"
             onClick={() => setTab("friends")}
@@ -564,7 +564,7 @@ export function CommunityView() {
         <>
           {/* Live Friends Strip (Friends tab) */}
           {tab === "friends" && liveFriends.length > 0 && (
-            <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-4 space-y-2.5">
+            <section className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-4 space-y-2.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-accent">
                 <Radio size={13} />
                 <span>Now Listening ({liveFriends.length})</span>
@@ -607,7 +607,7 @@ export function CommunityView() {
                 : `Members (${visibleMembers.length})`}
             </h2>
             {visibleMembers.length === 0 ? (
-              <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
+              <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
                 {tab === "friends"
                   ? "No friends yet — switch to the Community tab to follow people!"
                   : "No matching members found."}
@@ -629,7 +629,7 @@ export function CommunityView() {
               </h2>
             </div>
             {visiblePlaylists.length === 0 ? (
-              <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
+              <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
                 {tab === "friends"
                   ? "Your friends haven't shared any public playlists yet."
                   : "No public playlists found."}

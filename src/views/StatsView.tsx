@@ -218,7 +218,7 @@ export function StatsView() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-[#1B1815] p-1 rounded-full ring-1 ring-white/[0.06]">
+          <div className="flex items-center bg-card p-1 rounded-full ring-1 ring-white/[0.06]">
             {(
               [
                 { id: "7d", label: "7 Days" },
@@ -243,7 +243,7 @@ export function StatsView() {
             onClick={() => void loadStats(range)}
             disabled={loading}
             title="Refresh stats"
-            className="w-9 h-9 rounded-full bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
+            className="w-9 h-9 rounded-full bg-card hover:bg-card-hover ring-1 ring-white/[0.06] flex items-center justify-center text-zinc-300 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
@@ -269,7 +269,7 @@ export function StatsView() {
           {/* Hero Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {/* Profile + Listening Time */}
-            <div className="md:col-span-2 rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-5 flex flex-col justify-between gap-4">
+            <div className="md:col-span-2 rounded-2xl bg-gradient-to-br from-accent/20 via-card to-panel ring-1 ring-white/[0.08] p-5 flex flex-col justify-between gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
@@ -323,7 +323,7 @@ export function StatsView() {
             </div>
 
             {/* Contributions Card */}
-            <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
+            <div className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Your Contributions
@@ -348,7 +348,7 @@ export function StatsView() {
             </div>
 
             {/* Account Quota & Devices */}
-            <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
+            <div className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Account Status
@@ -404,7 +404,7 @@ export function StatsView() {
 
           {/* 14-Day Activity + Community Podium */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-card ring-1 ring-white/[0.06] p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-sm font-bold text-white">
@@ -445,7 +445,7 @@ export function StatsView() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between">
+            <div className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-sm font-bold text-white">
@@ -492,7 +492,7 @@ export function StatsView() {
           </div>
 
           {/* Top 10 Tracks */}
-          <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
+          <section className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-base font-extrabold text-white">
@@ -571,7 +571,7 @@ export function StatsView() {
           </section>
 
           {/* Top 10 Artists */}
-          <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
+          <section className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5">
             <div className="mb-4">
               <h2 className="text-base font-extrabold text-white">
                 Top 10 Artists
@@ -623,7 +623,7 @@ export function StatsView() {
           </section>
 
           {/* Top 10 Playlists */}
-          <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5">
+          <section className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-base font-extrabold text-white">

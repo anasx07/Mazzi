@@ -63,7 +63,7 @@ export function EngineSetupDialog() {
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl bg-[#1B1815] ring-1 ring-white/10 shadow-2xl shadow-black/80 overflow-hidden">
+      <div className="w-full max-w-md rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl shadow-black/80 overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

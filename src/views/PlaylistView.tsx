@@ -594,7 +594,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                   if (e.key === "Enter") void handleSaveRename();
                   if (e.key === "Escape") setRenaming(false);
                 }}
-                className="flex-1 min-w-0 bg-[#26221D] rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-accent"
+                className="flex-1 min-w-0 bg-card-hover rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white outline-none ring-1 ring-white/15 focus:ring-accent"
               />
               <button
                 onClick={() => void handleSaveRename()}
@@ -788,7 +788,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
                 placeholder="Filter in playlist..."
-                className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-[#26221D] rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
+                className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-card-hover rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
               />
               {filterQuery && (
                 <button
@@ -825,11 +825,11 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
         </div>
 
         {playlist.tracks.length === 0 ? (
-          <div className="rounded-xl bg-[#1B1815] p-12 mt-4 text-center text-sm text-zinc-400">
+          <div className="rounded-xl bg-card p-12 mt-4 text-center text-sm text-zinc-400">
             No tracks in this playlist yet.
           </div>
         ) : filteredTracks.length === 0 ? (
-          <div className="rounded-xl bg-[#1B1815] p-12 mt-4 text-center text-sm text-zinc-400">
+          <div className="rounded-xl bg-card p-12 mt-4 text-center text-sm text-zinc-400">
             No songs matching &ldquo;{filterQuery}&rdquo;.
           </div>
         ) : shouldVirtualize ? (

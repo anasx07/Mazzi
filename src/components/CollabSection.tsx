@@ -32,7 +32,7 @@ function MiniAvatar({
       avatarUrl={src}
       size="xs"
       title={name}
-      ringClassName="ring-2 ring-[#1B1815]"
+      ringClassName="ring-2 ring-card"
     />
   );
 }
@@ -257,7 +257,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
       )}
 
       {active ? (
-        <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.08] p-5 space-y-4">
+        <div className="rounded-2xl bg-card ring-1 ring-white/[0.08] p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <button
@@ -446,7 +446,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
           )}
         </div>
       ) : playlists.length === 0 ? (
-        <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
+        <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
           No collaborative playlists yet. Create one above and invite a Mutual Friend!
         </div>
       ) : (
@@ -455,7 +455,7 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
             <button
               key={pl.id}
               onClick={() => void openPlaylist(pl.id)}
-              className="rounded-2xl bg-[#1B1815] hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+              className="rounded-2xl bg-card hover:bg-[#222222] ring-1 ring-white/[0.06] p-4 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
             >
               <CoverImage
                 remoteUrl={pl.coverUrl ?? null}

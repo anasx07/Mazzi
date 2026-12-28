@@ -32,7 +32,7 @@ export function CoverImage({
   if (!src) {
     return (
       <div
-        className={`${className} bg-[#26221D] flex items-center justify-center text-zinc-500 shrink-0`}
+        className={`${className} bg-card-hover flex items-center justify-center text-zinc-500 shrink-0`}
       >
         <Music2 size={iconSize} />
       </div>
@@ -51,7 +51,7 @@ export function CoverImage({
           setRemoteFailed(true);
         }
       }}
-      className={`${className} object-cover bg-[#26221D] shrink-0`}
+      className={`${className} object-cover bg-card-hover shrink-0`}
     />
   );
 }

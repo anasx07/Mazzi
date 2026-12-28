@@ -1,5 +1,6 @@
 import { Check, Download, Link2, Loader2, X } from "lucide-react";
-import { useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useRef, useState } from "react";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
 import {
@@ -40,10 +41,19 @@ export function ImportView() {
 
   const totalMs =
     importPreview?.tracks.reduce((sum, t) => sum + t.durationMs, 0) ?? 0;
+  const previewTracks = importPreview?.tracks ?? [];
+  const shouldVirtualize = previewTracks.length >= 50;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: shouldVirtualize ? previewTracks.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 60,
+    overscan: 8,
+  });
 
   return (
     <div className="px-6 pt-4 pb-10 space-y-6 max-w-5xl">
-      <div className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
+      <div className="rounded-2xl bg-card p-6 space-y-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-white">
             Import Playlist or Album
@@ -66,7 +76,7 @@ export function ImportView() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Paste playlist or album URL..."
-              className="w-full bg-[#26221D] rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-accent"
+              className="w-full bg-card-hover rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-accent"
             />
           </div>
           <button
@@ -87,7 +97,7 @@ export function ImportView() {
       )}
 
       {importPreview && (
-        <div className="rounded-2xl bg-[#1B1815] overflow-hidden">
+        <div className="rounded-2xl bg-card overflow-hidden">
           <div className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end bg-gradient-to-b from-white/[0.06] to-transparent">
             <CoverImage
               remoteUrl={importPreview.coverUrl}
@@ -157,36 +167,91 @@ export function ImportView() {
             </div>
           </div>
 
-          <div className="divide-y divide-white/[0.05] max-h-[380px] overflow-y-auto">
-            {importPreview.tracks.map((track, i) => (
+          <div
+            ref={scrollRef}
+            className="max-h-[380px] overflow-y-auto"
+          >
+            {shouldVirtualize ? (
               <div
-                key={`${track.id}-${i}`}
-                className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-white/[0.04]"
+                className="relative w-full"
+                style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
               >
-                <span className="w-6 text-right text-xs text-zinc-500 tabular-nums">
-                  {i + 1}
-                </span>
-                <CoverImage
-                  remoteUrl={track.coverUrl}
-                  alt={track.title}
-                  className="w-10 h-10 rounded"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-white truncate">
-                    {track.title}
-                  </div>
-                  <div className="text-xs text-zinc-400 truncate">
-                    {track.artist}
-                  </div>
-                </div>
-                <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px]">
-                  {track.album}
-                </div>
-                <div className="text-xs text-zinc-400 tabular-nums w-12 text-right">
-                  {formatDurationMs(track.durationMs)}
-                </div>
+                {rowVirtualizer.getVirtualItems().map((vItem) => {
+                  const track = previewTracks[vItem.index];
+                  if (!track) return null;
+                  return (
+                    <div
+                      key={vItem.key}
+                      data-index={vItem.index}
+                      ref={rowVirtualizer.measureElement}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        transform: `translateY(${vItem.start}px)`,
+                      }}
+                      className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-white/[0.04] border-b border-white/[0.05]"
+                    >
+                      <span className="w-6 text-right text-xs text-zinc-500 tabular-nums">
+                        {vItem.index + 1}
+                      </span>
+                      <CoverImage
+                        remoteUrl={track.coverUrl}
+                        alt={track.title}
+                        className="w-10 h-10 rounded"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-white truncate">
+                          {track.title}
+                        </div>
+                        <div className="text-xs text-zinc-400 truncate">
+                          {track.artist}
+                        </div>
+                      </div>
+                      <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px]">
+                        {track.album}
+                      </div>
+                      <div className="text-xs text-zinc-400 tabular-nums w-12 text-right">
+                        {formatDurationMs(track.durationMs)}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            ) : (
+              <div className="divide-y divide-white/[0.05]">
+                {previewTracks.map((track, i) => (
+                  <div
+                    key={`${track.id}-${i}`}
+                    className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-white/[0.04]"
+                  >
+                    <span className="w-6 text-right text-xs text-zinc-500 tabular-nums">
+                      {i + 1}
+                    </span>
+                    <CoverImage
+                      remoteUrl={track.coverUrl}
+                      alt={track.title}
+                      className="w-10 h-10 rounded"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-white truncate">
+                        {track.title}
+                      </div>
+                      <div className="text-xs text-zinc-400 truncate">
+                        {track.artist}
+                      </div>
+                    </div>
+                    <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px]">
+                      {track.album}
+                    </div>
+                    <div className="text-xs text-zinc-400 tabular-nums w-12 text-right">
+                      {formatDurationMs(track.durationMs)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -543,7 +543,7 @@ export function PlayerBar() {
   const volPercent = muted ? 0 : Math.round(volume * 100);
 
   return (
-    <footer className="h-[84px] shrink-0 bg-[#0A0908] px-4 flex items-center justify-between gap-4">
+    <footer className="h-[84px] shrink-0 bg-canvas px-4 flex items-center justify-between gap-4">
       <audio
         ref={audioRef}
         onTimeUpdate={(e) => {
@@ -882,7 +882,7 @@ export function PlayerBar() {
           </button>
 
           {extrasOpen && (
-            <div className="absolute bottom-11 right-0 z-50 w-64 rounded-2xl bg-[#1B1815] ring-1 ring-white/10 shadow-2xl p-4 space-y-4">
+            <div className="absolute bottom-11 right-0 z-50 w-64 rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl p-4 space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">

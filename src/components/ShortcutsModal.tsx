@@ -64,7 +64,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
       aria-label="Keyboard Shortcuts"
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.1] shadow-2xl shadow-black/70 overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-card ring-1 ring-white/[0.1] shadow-2xl shadow-black/70 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -113,7 +113,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
                           {idx > 0 && (
                             <span className="text-[10px] text-zinc-500">+</span>
                           )}
-                          <kbd className="min-w-[26px] h-6 px-2 rounded-md bg-[#141210] ring-1 ring-white/15 text-[11px] font-semibold text-accent inline-flex items-center justify-center shadow-inner">
+                          <kbd className="min-w-[26px] h-6 px-2 rounded-md bg-panel ring-1 ring-white/15 text-[11px] font-semibold text-accent inline-flex items-center justify-center shadow-inner">
                             {k}
                           </kbd>
                         </span>

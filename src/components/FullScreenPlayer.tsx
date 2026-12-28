@@ -155,7 +155,7 @@ export function FullScreenPlayer() {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-[#0A0908] text-white select-none"
+      className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-canvas text-white select-none"
     >
       {/* Solid Opaque Base + Dominant Color Glow */}
       <div

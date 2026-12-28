@@ -230,7 +230,7 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0A0908] text-white overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-canvas text-white overflow-hidden">
       <UpdateBanner />
       <DownloadManager />
       <EngineSetupDialog />
@@ -243,7 +243,7 @@ export function App() {
       <TopBar />
       <div className="relative flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 min-w-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
+        <main className="flex-1 min-w-0 rounded-xl bg-panel ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
           <div id="mazzi-main-scroll" className="flex-1 overflow-y-auto">
             {renderView()}
           </div>
@@ -256,8 +256,8 @@ export function App() {
           aria-label={queueOpen ? "Hide Now Playing view" : "Show Now Playing view"}
           className={`group/peek fixed right-0 top-1/2 -translate-y-1/2 z-30 h-16 w-4 hover:w-6 rounded-l-lg flex items-center justify-center transition-all duration-150 cursor-pointer ${
             queueOpen
-              ? "bg-transparent hover:bg-[#1B1815]/95 text-transparent hover:text-white"
-              : "bg-[#1B1815]/85 hover:bg-[#26221D] ring-1 ring-white/10 text-zinc-400 hover:text-accent"
+              ? "bg-transparent hover:bg-card/95 text-transparent hover:text-white"
+              : "bg-card/85 hover:bg-card-hover ring-1 ring-white/10 text-zinc-400 hover:text-accent"
           }`}
         >
           {queueOpen ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
@@ -266,7 +266,7 @@ export function App() {
       <PlayerBar />
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#26221D] text-xs font-medium text-white shadow-2xl ring-1 ring-white/10">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-card-hover text-xs font-medium text-white shadow-2xl ring-1 ring-white/10">
           {toast}
         </div>
       )}
