@@ -717,6 +717,9 @@ pub async fn deezer_fetch_artist(
 
 pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMetadata, String> {
     let clean_id = id.trim_start_matches("dz_");
+    if clean_id.is_empty() || !clean_id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Invalid Deezer playlist ID".to_string());
+    }
     let url = format!("https://api.deezer.com/playlist/{clean_id}");
     let data = get_json(http, &url).await?;
 
@@ -815,6 +818,9 @@ pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMe
 
 pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetadata, String> {
     let clean_id = id.trim_start_matches("dz_");
+    if clean_id.is_empty() || !clean_id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Invalid Deezer album ID".to_string());
+    }
     let url = format!("https://api.deezer.com/album/{clean_id}");
     let data = get_json(http, &url).await?;
 
@@ -1031,6 +1037,9 @@ pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, 
 
 pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetadata, String> {
     let clean_id = id.trim_start_matches("it_");
+    if clean_id.is_empty() || !clean_id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Invalid iTunes album ID".to_string());
+    }
     let url = format!("https://itunes.apple.com/lookup?id={clean_id}&entity=song");
     let data = get_json(http, &url).await?;
 

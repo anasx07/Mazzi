@@ -584,10 +584,28 @@ pub async fn upload_avatar(
 ) -> Result<serde_json::Value, String> {
     let base = normalize_base_url(&cfg.server_url)?;
     let path = Path::new(file_path);
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_lowercase())
+        .unwrap_or_default();
+    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif") {
+        return Err("Avatar must be a PNG, JPG, WebP, or GIF image".to_string());
+    }
+    let meta = tokio::fs::metadata(path)
+        .await
+        .map_err(|e| format!("Failed to inspect avatar file: {e}"))?;
+    if !meta.is_file() {
+        return Err("Avatar path is not a regular file".to_string());
+    }
+    const MAX_AVATAR_BYTES: u64 = 2 * 1024 * 1024;
+    if meta.len() > MAX_AVATAR_BYTES {
+        return Err("Avatar image must be under 2 MB".to_string());
+    }
     let bytes = tokio::fs::read(path)
         .await
         .map_err(|e| format!("Failed to read avatar file: {e}"))?;
-    if bytes.len() > 2 * 1024 * 1024 {
+    if bytes.len() as u64 > MAX_AVATAR_BYTES {
         return Err("Avatar image must be under 2 MB".to_string());
     }
     let file_name = path

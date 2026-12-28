@@ -138,23 +138,55 @@ pub async fn download_cover(
         .chars()
         .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
         .collect();
+    if safe_id.is_empty() {
+        return Err("Invalid cover ID".to_string());
+    }
+
+    let parsed = reqwest::Url::parse(url).map_err(|_| "Invalid cover URL".to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("Cover URL must use HTTPS".to_string());
+    }
+    let host = parsed.host_str().unwrap_or("");
+    if host.is_empty()
+        || host.eq_ignore_ascii_case("localhost")
+        || parsed
+            .host_str()
+            .and_then(|h| h.parse::<std::net::IpAddr>().ok())
+            .map(|ip| ip.is_loopback() || ip.is_unspecified())
+            .unwrap_or(false)
+    {
+        return Err("Cover URL host is not allowed".to_string());
+    }
+
     let dest = covers_dir(app)?.join(format!("{safe_id}.jpg"));
     if dest.exists() {
         return Ok(dest.to_string_lossy().to_string());
     }
 
-    let resp = http
-        .get(url)
+    let mut resp = http
+        .get(parsed)
         .send()
         .await
         .map_err(|e| format!("Failed to download cover art: {e}"))?;
     if !resp.status().is_success() {
         return Err(format!("Cover download failed ({})", resp.status()));
     }
-    let bytes = resp
-        .bytes()
+
+    const MAX_COVER_BYTES: usize = 5 * 1024 * 1024;
+    if resp.content_length().unwrap_or(0) > MAX_COVER_BYTES as u64 {
+        return Err("Cover image exceeds 5 MB limit".to_string());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = resp
+        .chunk()
         .await
-        .map_err(|e| format!("Failed to read cover bytes: {e}"))?;
+        .map_err(|e| format!("Failed to read cover bytes: {e}"))?
+    {
+        if bytes.len() + chunk.len() > MAX_COVER_BYTES {
+            return Err("Cover image exceeds 5 MB limit".to_string());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
 
     atomic_write(&dest, &bytes)?;
 
