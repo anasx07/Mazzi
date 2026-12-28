@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 
 const DEFAULT_RGB = "29, 185, 84"; // Mazzi emerald fallback
+const MAX_COLOR_CACHE = 150;
 const colorCache = new Map<string, string>();
+
+function setColorCache(key: string, value: string) {
+  if (colorCache.has(key)) colorCache.delete(key);
+  colorCache.set(key, value);
+  if (colorCache.size > MAX_COLOR_CACHE) {
+    const oldest = colorCache.keys().next().value;
+    if (oldest !== undefined) colorCache.delete(oldest);
+  }
+}
 
 /**
  * Extracts a muted dominant RGB string ("r, g, b") from a cover image URL.
@@ -73,15 +83,15 @@ export function useDominantColor(imageUrl?: string | null): string {
           const g = Math.round(gSum / weightSum);
           const b = Math.round(bSum / weightSum);
           const result = `${r}, ${g}, ${b}`;
-          colorCache.set(imageUrl, result);
+          setColorCache(imageUrl, result);
           setRgb(result);
         } else {
-          colorCache.set(imageUrl, DEFAULT_RGB);
+          setColorCache(imageUrl, DEFAULT_RGB);
           setRgb(DEFAULT_RGB);
         }
       } catch {
         // Canvas tainted by CORS — keep emerald fallback
-        colorCache.set(imageUrl, DEFAULT_RGB);
+        setColorCache(imageUrl, DEFAULT_RGB);
         setRgb(DEFAULT_RGB);
       }
     };
@@ -94,6 +104,9 @@ export function useDominantColor(imageUrl?: string | null): string {
 
     return () => {
       cancelled = true;
+      img.onload = null;
+      img.onerror = null;
+      img.src = "";
     };
   }, [imageUrl]);
 
