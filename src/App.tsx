@@ -267,9 +267,15 @@ export function App() {
       <PlayerBar />
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-card-hover text-xs font-medium text-white shadow-2xl ring-1 ring-white/10">
+        <button
+          type="button"
+          role="status"
+          onClick={() => useMazziStore.setState({ toast: null })}
+          title="Click to dismiss"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[110] px-4 py-2 rounded-full bg-card-hover hover:bg-[#322C25] text-xs font-medium text-white shadow-2xl ring-1 ring-white/15 cursor-pointer transition-colors"
+        >
           {toast}
-        </div>
+        </button>
       )}
     </div>
   );

@@ -10,6 +10,8 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +35,8 @@ export function FullScreenPlayer() {
     repeat,
     toggleShuffle,
     cycleRepeat,
+    volume,
+    setVolume,
     library,
     toggleLikeTrack,
     openArtist,
@@ -48,6 +52,8 @@ export function FullScreenPlayer() {
       repeat: s.repeat,
       toggleShuffle: s.toggleShuffle,
       cycleRepeat: s.cycleRepeat,
+      volume: s.volume,
+      setVolume: s.setVolume,
       library: s.library,
       toggleLikeTrack: s.toggleLikeTrack,
       openArtist: s.openArtist,
@@ -336,6 +342,35 @@ export function FullScreenPlayer() {
               >
                 {repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
               </button>
+            </div>
+
+            {/* Volume Control */}
+            <div className="group/slider flex items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("mazzi:toggle-mute"))}
+                aria-label={volume === 0 ? "Unmute" : "Mute"}
+                title="Mute / Unmute (M)"
+                className="p-1 text-white/60 hover:text-white cursor-pointer transition-colors"
+              >
+                {volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <input
+                type="range"
+                aria-label="Volume"
+                title="Volume"
+                min={0}
+                max={1}
+                step={0.02}
+                value={volume}
+                style={
+                  {
+                    "--progress": `${Math.round(volume * 100)}%`,
+                  } as React.CSSProperties
+                }
+                onChange={(e) => setVolume(Number(e.target.value))}
+                className="mazzi-slider w-36"
+              />
             </div>
           </div>
         </div>
