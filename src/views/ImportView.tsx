@@ -1,8 +1,18 @@
-import { Check, Download, Link2, Loader2, X } from "lucide-react";
+import {
+  Check,
+  ClipboardPaste,
+  Download,
+  Link2,
+  Loader2,
+  Pause,
+  Play,
+  X,
+} from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef, useState } from "react";
 import { CoverImage } from "../components/CoverImage";
 import { useMazziStore } from "../store/useMazziStore";
+import type { TrackMetadata } from "../types/music";
 import {
   formatDurationMs,
   formatTotalDuration,
@@ -13,30 +23,60 @@ import { useShallow } from "zustand/react/shallow";
 export function ImportView() {
   const [urlInput, setUrlInput] = useState("");
   const [cacheCovers, setCacheCovers] = useState(true);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const {
     importPreview,
     isImporting,
     importError,
     cachingProgress,
+    currentTrack,
+    isPlaying,
     fetchImportPreview,
     saveImportedPlaylist,
     clearImportPreview,
+    playTrack,
+    togglePlayPause,
+    showToast,
   } = useMazziStore(
     useShallow((s) => ({
       importPreview: s.importPreview,
       isImporting: s.isImporting,
       importError: s.importError,
       cachingProgress: s.cachingProgress,
+      currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
       fetchImportPreview: s.fetchImportPreview,
       saveImportedPlaylist: s.saveImportedPlaylist,
       clearImportPreview: s.clearImportPreview,
+      playTrack: s.playTrack,
+      togglePlayPause: s.togglePlayPause,
+      showToast: s.showToast,
     }))
   );
 
   const handleFetch = (e: React.FormEvent) => {
     e.preventDefault();
     void fetchImportPreview(urlInput);
+  };
+
+  const handlePasteUrl = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) {
+        showToast("Clipboard is empty");
+        return;
+      }
+      setUrlInput(text);
+      inputRef.current?.focus();
+    } catch {
+      showToast("Could not read clipboard");
+    }
+  };
+
+  const handleClearUrl = () => {
+    setUrlInput("");
+    inputRef.current?.focus();
   };
 
   const totalMs =
@@ -50,6 +90,71 @@ export function ImportView() {
     estimateSize: () => 60,
     overscan: 8,
   });
+
+  const handleAuditionTrack = (track: TrackMetadata) => {
+    if (currentTrack?.id === track.id) {
+      togglePlayPause();
+    } else {
+      playTrack(track, previewTracks);
+    }
+  };
+
+  const renderPreviewRowContent = (track: TrackMetadata, index: number) => {
+    const isActive = currentTrack?.id === track.id;
+    return (
+      <>
+        <span className="w-6 shrink-0 flex items-center justify-end text-xs tabular-nums">
+          <span
+            className={`${
+              isActive
+                ? "hidden"
+                : "text-zinc-500 group-hover:hidden group-focus-visible:hidden"
+            }`}
+          >
+            {index + 1}
+          </span>
+          {isActive && isPlaying ? (
+            <Pause
+              size={14}
+              className="text-accent fill-accent"
+              aria-hidden="true"
+            />
+          ) : (
+            <Play
+              size={14}
+              className={
+                isActive
+                  ? "text-accent fill-accent"
+                  : "hidden group-hover:block group-focus-visible:block text-white fill-white"
+              }
+              aria-hidden="true"
+            />
+          )}
+        </span>
+        <CoverImage
+          remoteUrl={track.coverUrl}
+          alt={track.title}
+          className="w-10 h-10 rounded shrink-0"
+        />
+        <div className="min-w-0 flex-1 text-left">
+          <div
+            className={`font-semibold truncate ${
+              isActive ? "text-accent" : "text-white"
+            }`}
+          >
+            {track.title}
+          </div>
+          <div className="text-xs text-zinc-400 truncate">{track.artist}</div>
+        </div>
+        <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px] text-left">
+          {track.album}
+        </div>
+        <div className="text-xs text-zinc-400 tabular-nums w-12 text-right shrink-0">
+          {formatDurationMs(track.durationMs)}
+        </div>
+      </>
+    );
+  };
 
   return (
     <div className="px-6 pt-4 pb-10 space-y-6 max-w-5xl">
@@ -73,11 +178,36 @@ export function ImportView() {
               className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
             />
             <input
+              ref={inputRef}
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Paste playlist or album URL..."
-              className="w-full bg-card-hover rounded-full pl-11 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-accent"
+              className="w-full bg-card-hover rounded-full pl-11 pr-20 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none ring-1 ring-transparent focus:ring-accent"
             />
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {urlInput ? (
+                <button
+                  type="button"
+                  onClick={handleClearUrl}
+                  title="Clear URL"
+                  aria-label="Clear URL"
+                  className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handlePasteUrl()}
+                  title="Paste from clipboard"
+                  aria-label="Paste URL from clipboard"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-zinc-300 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <ClipboardPaste size={12} />
+                  Paste
+                </button>
+              )}
+            </div>
           </div>
           <button
             type="submit"
@@ -179,11 +309,15 @@ export function ImportView() {
                 {rowVirtualizer.getVirtualItems().map((vItem) => {
                   const track = previewTracks[vItem.index];
                   if (!track) return null;
+                  const isActive = currentTrack?.id === track.id;
                   return (
-                    <div
+                    <button
                       key={vItem.key}
+                      type="button"
                       data-index={vItem.index}
                       ref={rowVirtualizer.measureElement}
+                      onClick={() => handleAuditionTrack(track)}
+                      aria-label={`${isActive && isPlaying ? "Pause" : "Preview"} ${track.title} by ${track.artist}`}
                       style={{
                         position: "absolute",
                         top: 0,
@@ -191,65 +325,33 @@ export function ImportView() {
                         width: "100%",
                         transform: `translateY(${vItem.start}px)`,
                       }}
-                      className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-white/[0.04] border-b border-white/[0.05]"
+                      className={`group w-full flex items-center gap-4 px-5 py-2.5 text-sm transition-colors cursor-pointer border-b border-white/[0.05] ${
+                        isActive ? "bg-accent/[0.08]" : "hover:bg-white/[0.04]"
+                      }`}
                     >
-                      <span className="w-6 text-right text-xs text-zinc-500 tabular-nums">
-                        {vItem.index + 1}
-                      </span>
-                      <CoverImage
-                        remoteUrl={track.coverUrl}
-                        alt={track.title}
-                        className="w-10 h-10 rounded"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-white truncate">
-                          {track.title}
-                        </div>
-                        <div className="text-xs text-zinc-400 truncate">
-                          {track.artist}
-                        </div>
-                      </div>
-                      <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px]">
-                        {track.album}
-                      </div>
-                      <div className="text-xs text-zinc-400 tabular-nums w-12 text-right">
-                        {formatDurationMs(track.durationMs)}
-                      </div>
-                    </div>
+                      {renderPreviewRowContent(track, vItem.index)}
+                    </button>
                   );
                 })}
               </div>
             ) : (
               <div className="divide-y divide-white/[0.05]">
-                {previewTracks.map((track, i) => (
-                  <div
-                    key={`${track.id}-${i}`}
-                    className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-white/[0.04]"
-                  >
-                    <span className="w-6 text-right text-xs text-zinc-500 tabular-nums">
-                      {i + 1}
-                    </span>
-                    <CoverImage
-                      remoteUrl={track.coverUrl}
-                      alt={track.title}
-                      className="w-10 h-10 rounded"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-white truncate">
-                        {track.title}
-                      </div>
-                      <div className="text-xs text-zinc-400 truncate">
-                        {track.artist}
-                      </div>
-                    </div>
-                    <div className="hidden md:block text-xs text-zinc-400 truncate max-w-[180px]">
-                      {track.album}
-                    </div>
-                    <div className="text-xs text-zinc-400 tabular-nums w-12 text-right">
-                      {formatDurationMs(track.durationMs)}
-                    </div>
-                  </div>
-                ))}
+                {previewTracks.map((track, i) => {
+                  const isActive = currentTrack?.id === track.id;
+                  return (
+                    <button
+                      key={`${track.id}-${i}`}
+                      type="button"
+                      onClick={() => handleAuditionTrack(track)}
+                      aria-label={`${isActive && isPlaying ? "Pause" : "Preview"} ${track.title} by ${track.artist}`}
+                      className={`group w-full flex items-center gap-4 px-5 py-2.5 text-sm transition-colors cursor-pointer ${
+                        isActive ? "bg-accent/[0.08]" : "hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      {renderPreviewRowContent(track, i)}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
