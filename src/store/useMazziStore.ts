@@ -343,6 +343,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
   activeRadio: null,
   openRadioMix: async (seed) => {
+    const reqId = ++radioRefreshSeq;
     set({
       activeRadio: {
         artistId: seed.artistId ?? null,
@@ -360,14 +361,18 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         exclude: [],
         limit: 20,
       });
+      if (reqId !== radioRefreshSeq) return;
       set((s) =>
         s.activeRadio && s.activeRadio.artistName === seed.artistName
           ? { activeRadio: { ...s.activeRadio, tracks, loading: false } }
           : {}
       );
     } catch (e) {
+      if (reqId !== radioRefreshSeq) return;
       set((s) =>
-        s.activeRadio ? { activeRadio: { ...s.activeRadio, loading: false } } : {}
+        s.activeRadio && s.activeRadio.artistName === seed.artistName
+          ? { activeRadio: { ...s.activeRadio, loading: false } }
+          : {}
       );
       get().showToast(String(e));
     }
@@ -619,10 +624,16 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   saveConfig: async (cfg, toastMessage = "Settings saved") => {
-    await invoke("save_spotify_config", { config: cfg });
-    set({ config: cfg, connectionError: null });
-    if (toastMessage) {
-      get().showToast(toastMessage);
+    try {
+      await invoke("save_spotify_config", { config: cfg });
+      set({ config: cfg, connectionError: null });
+      if (toastMessage) {
+        get().showToast(toastMessage);
+      }
+    } catch (e) {
+      const msg = String(e);
+      set({ connectionError: msg });
+      get().showToast(`Failed to save settings: ${msg}`);
     }
   },
 
