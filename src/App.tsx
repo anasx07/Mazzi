@@ -149,6 +149,7 @@ export function App() {
       }
 
       if (inInput) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.code === "Space") {
         e.preventDefault();
@@ -231,7 +232,6 @@ export function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-canvas text-white overflow-hidden">
-      <UpdateBanner />
       <DownloadManager />
       <EngineSetupDialog />
       <FullScreenPlayer />
@@ -241,6 +241,7 @@ export function App() {
       />
       <TrackContextMenu />
       <TopBar />
+      <UpdateBanner />
       <div className="relative flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />
         <main className="flex-1 min-w-0 rounded-xl bg-panel ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
