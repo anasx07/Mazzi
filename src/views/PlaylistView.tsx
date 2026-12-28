@@ -13,7 +13,9 @@ import {
   Lock,
   Pencil,
   Play,
+  RotateCcw,
   Search,
+  Shuffle,
   Trash2,
   Unlink,
   X,
@@ -227,6 +229,21 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     if (firstPlayable) {
       playTrack(firstPlayable, playlist.tracks);
     }
+  };
+
+  const handleShuffleAll = () => {
+    if (playlist.tracks.length === 0) return;
+    const idx = Math.floor(Math.random() * playlist.tracks.length);
+    playTrack(playlist.tracks[idx], playlist.tracks);
+  };
+
+  const handleResetPlaylistCover = async () => {
+    if (!playlist || mode !== "playlist") return;
+    const nextPlaylists = library.playlists.map((p) =>
+      p.id === playlist.id ? { ...p, localCoverPath: null } : p
+    );
+    await persistLibrary({ ...library, playlists: nextPlaylists });
+    showToast("Playlist cover reset");
   };
 
   const handleExportJson = async () => {
@@ -548,7 +565,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       style={{
         background:
           mode === "liked"
-            ? "linear-gradient(180deg, rgba(79, 70, 229, 0.35) 0%, #141210 360px, #141210 100%)"
+            ? "linear-gradient(180deg, rgba(234, 88, 12, 0.32) 0%, #141210 360px, #141210 100%)"
             : `linear-gradient(180deg, rgba(${ambientRgb}, 0.32) 0%, #141210 360px, #141210 100%)`,
       }}
     >
@@ -667,10 +684,33 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           onClick={handlePlayAll}
           disabled={playlist.tracks.length === 0}
           title="Play"
+          aria-label="Play"
           className="w-14 h-14 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-95 text-black flex items-center justify-center shadow-xl shadow-black/40 disabled:opacity-40 transition-all cursor-pointer"
         >
           <Play size={24} className="fill-black ml-0.5" />
         </button>
+
+        <button
+          type="button"
+          onClick={handleShuffleAll}
+          disabled={playlist.tracks.length === 0}
+          title="Shuffle play"
+          aria-label="Shuffle play"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer disabled:opacity-40 transition-colors"
+        >
+          <Shuffle size={14} /> Shuffle
+        </button>
+
+        {mode === "playlist" && playlist.localCoverPath && (
+          <button
+            type="button"
+            onClick={() => void handleResetPlaylistCover()}
+            title="Reset custom cover"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-300 hover:text-white cursor-pointer transition-colors"
+          >
+            <RotateCcw size={13} /> Reset cover
+          </button>
+        )}
 
         {missingCount > 0 && (
           <div className="inline-flex items-center gap-2">
