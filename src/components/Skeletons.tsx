@@ -191,3 +191,38 @@ export function TrackRowsSkeleton({ count = 8 }: { count?: number }) {
     </div>
   );
 }
+
+export function SearchViewSkeleton() {
+  return (
+    <div className="space-y-8" aria-label="Searching">
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6">
+        <div className="space-y-3">
+          <Shimmer className="h-6 w-28 rounded-md" />
+          <div className="p-5 rounded-xl bg-[#1B1815] space-y-4 h-[236px]">
+            <Shimmer className="w-24 h-24 rounded-lg" />
+            <div className="space-y-2 pt-4">
+              <Shimmer className="h-7 w-3/4 rounded-md" />
+              <Shimmer className="h-4 w-1/2 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <Shimmer className="h-6 w-20 rounded-md" />
+          <TrackRowsSkeleton count={5} />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <Shimmer className="h-6 w-24 rounded-md" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="p-3 rounded-xl bg-[#1B1815] space-y-2.5">
+              <Shimmer className="w-full aspect-square rounded-full" />
+              <Shimmer className="h-3.5 w-3/4 rounded-md" />
+              <Shimmer className="h-3 w-1/2 rounded-md" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -247,8 +247,15 @@ export function UserProfileView() {
         >
           <ArrowLeft size={14} /> Back to Friends &amp; Family
         </button>
-        <div className="rounded-xl bg-red-500/10 ring-1 ring-red-500/30 p-4 text-sm text-red-300">
-          {error || "Profile not found."}
+        <div className="rounded-xl bg-red-500/10 ring-1 ring-red-500/30 p-4 flex items-center justify-between gap-3 text-sm text-red-300">
+          <span>{error || "Profile not found."}</span>
+          <button
+            type="button"
+            onClick={() => void loadProfile()}
+            className="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black text-xs font-bold shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );
