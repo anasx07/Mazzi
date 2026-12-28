@@ -1,28 +1,57 @@
 import {
+  Clock,
   Cloud,
   Download,
   ExternalLink,
   Heart,
   Loader2,
   Play,
+  X,
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
+import { SearchViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata } from "../types/music";
 import { formatDurationMs } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
 import { useShallow } from "zustand/react/shallow";
 
+type SearchFilter = "all" | "songs" | "artists" | "albums" | "playlists";
+const RECENT_SEARCHES_KEY = "mazzi.recentSearches";
+
+function loadRecentSearches(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((s): s is string => typeof s === "string" && s.trim().length > 0).slice(0, 8)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearches(items: string[]) {
+  try {
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(items.slice(0, 8)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function SearchView() {
   const {
+    searchQuery,
     searchResults,
     isSearching,
     searchError,
+    runSearch,
     library,
     toggleLikeTrack,
     playTrack,
@@ -37,9 +66,11 @@ export function SearchView() {
     showToast,
   } = useMazziStore(
     useShallow((s) => ({
+      searchQuery: s.searchQuery,
       searchResults: s.searchResults,
       isSearching: s.isSearching,
       searchError: s.searchError,
+      runSearch: s.runSearch,
       library: s.library,
       toggleLikeTrack: s.toggleLikeTrack,
       playTrack: s.playTrack,
@@ -55,6 +86,21 @@ export function SearchView() {
     }))
   );
   const [playingCardId, setPlayingCardId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<SearchFilter>("all");
+  const [showAllSongs, setShowAllSongs] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(loadRecentSearches);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q || isSearching) return;
+    setFilter("all");
+    setShowAllSongs(false);
+    setRecentSearches((prev) => {
+      const next = [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+      saveRecentSearches(next);
+      return next;
+    });
+  }, [searchResults]);
 
   const resolveCardInput = (
     url: string | null,
@@ -120,29 +166,116 @@ export function SearchView() {
         </div>
       )}
 
-      {isSearching && !hasResults && (
-        <div className="flex items-center justify-center py-16 gap-2.5 text-sm text-zinc-400">
-          <Loader2 size={18} className="animate-spin text-accent" />
-          Searching...
+      {isSearching && !hasResults && <SearchViewSkeleton />}
+
+      {!hasResults && !isSearching && !searchError && (
+        <div className="rounded-2xl bg-[#1B1815] p-10 text-center space-y-5">
+          <div className="space-y-2">
+            <div className="text-base font-bold text-white">
+              Find your favorite music
+            </div>
+            <p className="text-xs text-zinc-400">
+              Press <span className="text-zinc-200 font-semibold">Ctrl+K</span>{" "}
+              anytime to search songs, artists, albums, and playlists.
+            </p>
+          </div>
+          {recentSearches.length > 0 && (
+            <div className="max-w-lg mx-auto space-y-2.5 pt-2 border-t border-white/[0.06]">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-zinc-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={12} /> Recent searches
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecentSearches([]);
+                    saveRecentSearches([]);
+                  }}
+                  className="hover:text-white cursor-pointer"
+                >
+                  Clear all
+                </button>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {recentSearches.map((q) => (
+                  <span
+                    key={q}
+                    className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] hover:bg-white/[0.13] px-3 py-1.5 text-xs text-zinc-200 transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void runSearch(q)}
+                      className="cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${q}`}
+                      onClick={() => {
+                        setRecentSearches((prev) => {
+                          const next = prev.filter((item) => item !== q);
+                          saveRecentSearches(next);
+                          return next;
+                        });
+                      }}
+                      className="text-zinc-500 hover:text-white cursor-pointer"
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {!hasResults && !isSearching && !searchError && (
-        <div className="rounded-2xl bg-[#1B1815] p-12 text-center space-y-2">
-          <div className="text-base font-bold text-white">
-            Find your favorite music
-          </div>
-          <p className="text-xs text-zinc-400">
-            Press <span className="text-zinc-200 font-semibold">Ctrl+K</span>{" "}
-            anytime to search songs, artists, albums, and playlists.
-          </p>
+      {/* Category Filter Pills */}
+      {hasResults && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "songs", label: "Songs", count: searchResults.tracks.length },
+              { id: "artists", label: "Artists", count: artists.length },
+              { id: "albums", label: "Albums", count: searchResults.albums.length },
+              { id: "playlists", label: "Playlists", count: searchResults.playlists.length },
+            ] as { id: SearchFilter; label: string; count?: number }[]
+          )
+            .filter((p) => p.id === "all" || (p.count ?? 0) > 0)
+            .map((pill) => {
+              const active = filter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setFilter(pill.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-accent text-black"
+                      : "bg-white/[0.07] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
+                  }`}
+                >
+                  {pill.label}
+                  {pill.count !== undefined ? ` (${pill.count})` : ""}
+                </button>
+              );
+            })}
         </div>
       )}
 
       {/* Top Result + Songs 2-Column Hero */}
-      {topTrack && (
-        <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6">
+      {topTrack && (filter === "all" || filter === "songs") && (
+        <div
+          className={
+            filter === "all"
+              ? "grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6"
+              : "space-y-6"
+          }
+        >
           {/* Top Result Card */}
+          {filter === "all" && (
           <section className="space-y-3">
             <h2 className="text-xl font-bold tracking-tight">Top result</h2>
             <div
@@ -193,12 +326,29 @@ export function SearchView() {
               </div>
             </div>
           </section>
+          )}
 
           {/* Songs List */}
           <section className="space-y-3 min-w-0">
-            <h2 className="text-xl font-bold tracking-tight">Songs</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-bold tracking-tight">Songs</h2>
+              {filter === "all" && searchResults.tracks.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllSongs((v) => !v)}
+                  className="text-xs font-semibold text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  {showAllSongs
+                    ? "Show less"
+                    : `See all ${searchResults.tracks.length} songs`}
+                </button>
+              )}
+            </div>
             <div className="space-y-1">
-              {searchResults.tracks.slice(0, 5).map((track) => {
+              {(filter === "songs" || showAllSongs
+                ? searchResults.tracks
+                : searchResults.tracks.slice(0, 5)
+              ).map((track) => {
                 const liked = library.savedTracks.some(
                   (t) => t.id === track.id
                 );
@@ -334,7 +484,7 @@ export function SearchView() {
       )}
 
       {/* Artists */}
-      {artists.length > 0 && (
+      {artists.length > 0 && (filter === "all" || filter === "artists") && (
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-tight">Artists</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -365,7 +515,7 @@ export function SearchView() {
       )}
 
       {/* Albums */}
-      {searchResults.albums.length > 0 && (
+      {searchResults.albums.length > 0 && (filter === "all" || filter === "albums") && (
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-tight">Albums</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -435,7 +585,7 @@ export function SearchView() {
       )}
 
       {/* Playlists */}
-      {searchResults.playlists.length > 0 && (
+      {searchResults.playlists.length > 0 && (filter === "all" || filter === "playlists") && (
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-tight">Playlists</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
