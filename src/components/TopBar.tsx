@@ -244,6 +244,18 @@ export function TopBar() {
                 setActiveView("search");
               }
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                if (searchQuery) {
+                  if (debounceRef.current) clearTimeout(debounceRef.current);
+                  userEditedRef.current = false;
+                  setSearchQuery("");
+                } else {
+                  inputRef.current?.blur();
+                }
+              }
+            }}
             placeholder="What do you want to play?"
             className="w-full bg-[#211D18] hover:bg-[#2A251E] focus:bg-[#2A251E] rounded-full pl-10 pr-16 py-2 text-sm text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-accent/40 transition-all"
           />
@@ -335,6 +347,7 @@ export function TopBar() {
         )}
 
         <button
+          data-download-toggle
           onClick={toggleDownloadManager}
           title="Download Manager"
           className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${

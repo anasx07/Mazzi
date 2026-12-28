@@ -75,7 +75,9 @@ export function FullScreenPlayer() {
       if (typeof detail === "number") setDuration(detail);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      setOpen(false);
     };
     window.addEventListener("mazzi:toggle-fullscreen", onToggle);
     window.addEventListener("mazzi:open-fullscreen", onOpen);
