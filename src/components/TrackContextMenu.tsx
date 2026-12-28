@@ -78,7 +78,10 @@ export function TrackContextMenu() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeContextMenu();
     };
-    const onScroll = () => closeContextMenu();
+    const onScroll = (e: Event) => {
+      if (menuRef.current?.contains(e.target as Node)) return;
+      closeContextMenu();
+    };
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
