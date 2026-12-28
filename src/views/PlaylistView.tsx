@@ -1,4 +1,5 @@
 import {
+  Camera,
   Check,
   Clock3,
   Cloud,
@@ -19,7 +20,8 @@ import {
 } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { save } from "@tauri-apps/plugin-dialog";
+import { invoke } from "@tauri-apps/api/core";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
@@ -59,6 +61,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     removeTrackFromPlaylist,
     reorderPlaylistTracks,
     renamePlaylist,
+    persistLibrary,
     togglePlaylistVisibility,
     autoDownloadIds,
     togglePlaylistAutoDownload,
@@ -85,6 +88,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       removeTrackFromPlaylist: s.removeTrackFromPlaylist,
       reorderPlaylistTracks: s.reorderPlaylistTracks,
       renamePlaylist: s.renamePlaylist,
+      persistLibrary: s.persistLibrary,
       togglePlaylistVisibility: s.togglePlaylistVisibility,
       autoDownloadIds: s.autoDownloadIds,
       togglePlaylistAutoDownload: s.togglePlaylistAutoDownload,
@@ -246,6 +250,29 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
       await renamePlaylist(playlist.id, renameDraft);
     }
     setRenaming(false);
+  };
+
+  const handlePickPlaylistCover = async () => {
+    if (!playlist || mode !== "playlist") return;
+    try {
+      const selected = await open({
+        multiple: false,
+        title: "Choose playlist cover image",
+        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }],
+      });
+      if (!selected || typeof selected !== "string") return;
+      const savedPath = await invoke<string>("save_playlist_cover", {
+        playlistId: playlist.id,
+        filePath: selected,
+      });
+      const nextPlaylists = library.playlists.map((p) =>
+        p.id === playlist.id ? { ...p, localCoverPath: savedPath } : p
+      );
+      await persistLibrary({ ...library, playlists: nextPlaylists });
+      showToast("Playlist cover updated");
+    } catch (e) {
+      showToast(`Failed to update cover: ${String(e)}`);
+    }
   };
 
   const renderTrackRow = (track: TrackMetadata, idx: number) => {
@@ -532,13 +559,25 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             <Heart size={72} className="text-white fill-white" />
           </div>
         ) : (
-          <CoverImage
-            localPath={playlist.localCoverPath}
-            remoteUrl={playlist.coverUrl}
-            alt={playlist.name}
-            className="w-48 h-48 rounded-lg shadow-2xl shadow-black/60"
-            iconSize={56}
-          />
+          <button
+            type="button"
+            onClick={() => void handlePickPlaylistCover()}
+            title="Change playlist cover"
+            aria-label="Change playlist cover"
+            className="group/cover relative w-48 h-48 rounded-lg overflow-hidden shadow-2xl shadow-black/60 shrink-0 cursor-pointer"
+          >
+            <CoverImage
+              localPath={playlist.localCoverPath}
+              remoteUrl={playlist.coverUrl}
+              alt={playlist.name}
+              className="w-48 h-48 rounded-lg"
+              iconSize={56}
+            />
+            <span className="absolute inset-0 bg-black/55 opacity-0 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white text-xs font-semibold">
+              <Camera size={24} />
+              Change cover
+            </span>
+          </button>
         )}
 
         <div className="space-y-2.5 min-w-0 flex-1">

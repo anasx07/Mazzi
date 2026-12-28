@@ -609,6 +609,15 @@ async fn delete_local_file(app: AppHandle, path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn save_playlist_cover(
+    app: AppHandle,
+    playlist_id: String,
+    file_path: String,
+) -> Result<String, String> {
+    storage::import_playlist_cover(&app, &playlist_id, &file_path)
+}
+
+#[tauri::command]
 fn get_device_id() -> String {
     device::get_identity().id.clone()
 }
@@ -723,6 +732,7 @@ pub fn run() {
             server_list_followed_artists,
             server_set_follow_artist,
             delete_local_file,
+            save_playlist_cover,
             get_device_id,
             verify_local_paths,
             deezer_get_track_artists,
