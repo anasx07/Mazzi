@@ -7,7 +7,7 @@ export function StatsViewSkeleton() {
     <div className="space-y-6" aria-label="Loading stats">
       {/* Hero Bento Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="md:col-span-2 rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 space-y-5">
+        <div className="md:col-span-2 rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 space-y-5">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-2 flex-1">
               <Shimmer className="h-6 w-44 rounded-lg" />
@@ -27,7 +27,7 @@ export function StatsViewSkeleton() {
         {[0, 1].map((i) => (
           <div
             key={i}
-            className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-4"
+            className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 flex flex-col justify-between gap-4"
           >
             <Shimmer className="h-4 w-28 rounded-md" />
             <div className="space-y-2">
@@ -43,7 +43,7 @@ export function StatsViewSkeleton() {
         {[0, 1].map((i) => (
           <div
             key={i}
-            className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 space-y-4"
+            className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 space-y-4"
           >
             <Shimmer className="h-4 w-32 rounded-md" />
             <div className="space-y-3">
@@ -69,7 +69,7 @@ export function PeopleViewSkeleton() {
   return (
     <div className="space-y-6" aria-label="Loading community">
       {/* Profile Editor Card */}
-      <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
+      <div className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
         <Shimmer className="w-16 h-16 rounded-full shrink-0" />
         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
           <Shimmer className="h-10 w-full rounded-lg" />
@@ -90,7 +90,7 @@ export function PeopleViewSkeleton() {
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-4 space-y-3"
+              className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-4 space-y-3"
             >
               <div className="flex items-center gap-3">
                 <Shimmer className="w-11 h-11 rounded-full shrink-0" />
@@ -118,7 +118,7 @@ export function UserProfileViewSkeleton() {
       aria-label="Loading profile"
     >
       <Shimmer className="h-4 w-36 rounded-md" />
-      <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+      <div className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
         <Shimmer className="w-24 h-24 rounded-full shrink-0" />
         <div className="flex-1 space-y-3 w-full">
           <Shimmer className="h-7 w-48 rounded-lg" />
@@ -135,7 +135,7 @@ export function UserProfileViewSkeleton() {
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="rounded-xl bg-[#1B1815] ring-1 ring-white/[0.06] p-3 space-y-3"
+            className="rounded-xl bg-card ring-1 ring-white/[0.06] p-3 space-y-3"
           >
             <Shimmer className="aspect-square w-full rounded-lg" />
             <Shimmer className="h-4 w-3/4 rounded-md" />
@@ -198,7 +198,7 @@ export function SearchViewSkeleton() {
       <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6">
         <div className="space-y-3">
           <Shimmer className="h-6 w-28 rounded-md" />
-          <div className="p-5 rounded-xl bg-[#1B1815] space-y-4 h-[236px]">
+          <div className="p-5 rounded-xl bg-card space-y-4 h-[236px]">
             <Shimmer className="w-24 h-24 rounded-lg" />
             <div className="space-y-2 pt-4">
               <Shimmer className="h-7 w-3/4 rounded-md" />
@@ -215,7 +215,7 @@ export function SearchViewSkeleton() {
         <Shimmer className="h-6 w-24 rounded-md" />
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="p-3 rounded-xl bg-[#1B1815] space-y-2.5">
+            <div key={i} className="p-3 rounded-xl bg-card space-y-2.5">
               <Shimmer className="w-full aspect-square rounded-full" />
               <Shimmer className="h-3.5 w-3/4 rounded-md" />
               <Shimmer className="h-3 w-1/2 rounded-md" />

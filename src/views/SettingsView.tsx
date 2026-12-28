@@ -400,7 +400,7 @@ export function SettingsView() {
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   active
                     ? "bg-white text-black"
-                    : "bg-[#26221D] text-zinc-300 hover:bg-[#2E2822] hover:text-white"
+                    : "bg-card-hover text-zinc-300 hover:bg-[#2E2822] hover:text-white"
                 }`}
               >
                 {tab.label}
@@ -412,7 +412,7 @@ export function SettingsView() {
 
       {/* Appearance: Accent Theme Picker */}
       {showSection("general") && (
-        <section className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
+        <section className="rounded-2xl bg-card p-6 space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
               <Palette size={20} />
@@ -463,7 +463,7 @@ export function SettingsView() {
 
       {/* Playback: Configurable Pre-fetch / Prepare Next */}
       {showSection("general") && (
-        <section className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
+        <section className="rounded-2xl bg-card p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
@@ -520,7 +520,7 @@ export function SettingsView() {
 
       {/* Advanced: Optional Spotify Web API (collapsed by default) */}
       {showSection("general") && (
-        <section className="rounded-2xl bg-[#1B1815] overflow-hidden">
+        <section className="rounded-2xl bg-card overflow-hidden">
           <button
             type="button"
             onClick={() => setShowAdvancedSpotify((v) => !v)}
@@ -580,7 +580,7 @@ export function SettingsView() {
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     placeholder="Enter Spotify Client ID"
-                    className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                    className="w-full bg-card-hover hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
                   />
                 </div>
 
@@ -593,7 +593,7 @@ export function SettingsView() {
                     value={clientSecret}
                     onChange={(e) => setClientSecret(e.target.value)}
                     placeholder="Enter Spotify Client Secret"
-                    className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                    className="w-full bg-card-hover hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
                   />
                 </div>
               </div>
@@ -627,7 +627,7 @@ export function SettingsView() {
                 <button
                   onClick={() => void handleTest()}
                   disabled={testing}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card-hover hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
                 >
                   {testing && <Loader2 size={15} className="animate-spin" />}
                   Test Connection
@@ -640,7 +640,7 @@ export function SettingsView() {
 
       {/* Mazzi Server Sync (Hybrid Mode) */}
       {showSection("server") && (
-        <section className="rounded-2xl bg-[#1B1815] p-6 space-y-5">
+        <section className="rounded-2xl bg-card p-6 space-y-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
               <Server size={20} />
@@ -670,7 +670,7 @@ export function SettingsView() {
                     if (e.key === "Enter") void handleApplyInvite();
                   }}
                   placeholder="Paste mazzi:... invite code"
-                  className="flex-1 min-w-0 bg-[#1B1815] rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-accent"
+                  className="flex-1 min-w-0 bg-card rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-accent"
                 />
                 <button
                   onClick={() => void handleApplyInvite()}
@@ -693,7 +693,7 @@ export function SettingsView() {
                 value={serverUrl}
                 onChange={(e) => setServerUrl(e.target.value)}
                 placeholder="https://mazzi-music.duckdns.org"
-                className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                className="w-full bg-card-hover hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
             </div>
 
@@ -706,7 +706,7 @@ export function SettingsView() {
                 value={serverApiKey}
                 onChange={(e) => setServerApiKey(e.target.value)}
                 placeholder="mz_... or server API key"
-                className="w-full bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                className="w-full bg-card-hover hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
             </div>
 
@@ -787,7 +787,7 @@ export function SettingsView() {
             <button
               onClick={() => void handleTestServer()}
               disabled={testingServer || !serverUrl.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card-hover hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
             >
               {testingServer && <Loader2 size={15} className="animate-spin" />}
               Test Connection
@@ -795,7 +795,7 @@ export function SettingsView() {
             <button
               onClick={() => void handleSyncServer()}
               disabled={isSyncingServer || !serverUrl.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#26221D] hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card-hover hover:bg-[#362F28] text-sm font-semibold text-white disabled:opacity-60 cursor-pointer transition-colors"
             >
               {isSyncingServer ? (
                 <Loader2 size={15} className="animate-spin text-accent" />
@@ -810,7 +810,7 @@ export function SettingsView() {
 
       {/* Offline Audio Downloader */}
       {showSection("downloader") && (
-        <section className="rounded-2xl bg-[#1B1815] p-6 space-y-5">
+        <section className="rounded-2xl bg-card p-6 space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
@@ -847,7 +847,7 @@ export function SettingsView() {
                 <button
                   onClick={() => void updateYtdlp()}
                   disabled={isUpdatingYtdlp}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#26221D] hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-card-hover hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   {isUpdatingYtdlp ? (
                     <Loader2 size={12} className="animate-spin" />
@@ -860,7 +860,7 @@ export function SettingsView() {
               <button
                 onClick={() => void handleRecheckDeps()}
                 disabled={checkingDeps}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-[#26221D] hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-card-hover hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 shrink-0 transition-colors"
               >
                 <RefreshCw
                   size={12}
@@ -916,12 +916,12 @@ export function SettingsView() {
                 placeholder={
                   downloaderStatus?.defaultDownloadDir || "~/Music/Mazzi"
                 }
-                className="flex-1 bg-[#26221D] hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
+                className="flex-1 bg-card-hover hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
               <button
                 onClick={() => void handleBrowseDownloadDir()}
                 disabled={savingDownloadDir}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#26221D] hover:bg-[#362F28] text-xs font-semibold text-white cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-card-hover hover:bg-[#362F28] text-xs font-semibold text-white cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
               >
                 <FolderOpen size={14} /> Browse
               </button>
@@ -930,7 +930,7 @@ export function SettingsView() {
                   onClick={() => void handleResetDownloadDir()}
                   disabled={savingDownloadDir}
                   title="Reset to default folder"
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#26221D] hover:bg-[#362F28] text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-card-hover hover:bg-[#362F28] text-xs text-zinc-300 cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
                 >
                   <RotateCcw size={13} />
                 </button>
@@ -951,7 +951,7 @@ export function SettingsView() {
       {/* App Updates + Offline Cover Cache */}
       {showSection("updates") && (
         <>
-          <section className="rounded-2xl bg-[#1B1815] p-6 space-y-4">
+          <section className="rounded-2xl bg-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
@@ -985,7 +985,7 @@ export function SettingsView() {
                     updateStatus === "downloading" ||
                     updateStatus === "installing"
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#26221D] hover:bg-[#362F28] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card-hover hover:bg-[#362F28] text-xs font-semibold text-white cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   {updateStatus === "checking" ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -1036,7 +1036,7 @@ export function SettingsView() {
             )}
           </section>
 
-          <section className="rounded-2xl bg-[#1B1815] p-6 flex items-center justify-between gap-4">
+          <section className="rounded-2xl bg-card p-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
                 <HardDrive size={20} />
@@ -1053,13 +1053,13 @@ export function SettingsView() {
             </div>
             <button
               onClick={() => void clearCache()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#26221D] hover:bg-red-500/20 hover:text-red-300 text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card-hover hover:bg-red-500/20 hover:text-red-300 text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
             >
               <Trash2 size={14} /> Clear Cache
             </button>
           </section>
 
-          <section className="rounded-2xl bg-[#1B1815] p-6 flex items-center justify-between gap-4">
+          <section className="rounded-2xl bg-card p-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                 <Keyboard size={20} />
@@ -1078,7 +1078,7 @@ export function SettingsView() {
               onClick={() =>
                 window.dispatchEvent(new Event("mazzi:open-shortcuts"))
               }
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#26221D] hover:bg-accent hover:text-black text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card-hover hover:bg-accent hover:text-black text-xs font-semibold text-zinc-200 cursor-pointer transition-colors"
             >
               <Keyboard size={14} /> View Shortcuts
             </button>

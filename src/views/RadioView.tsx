@@ -230,7 +230,7 @@ export function RadioView() {
           </button>
 
           {addMenuOpen && (
-            <div className="absolute left-0 top-11 w-56 p-1.5 rounded-xl bg-[#1B1815] ring-1 ring-white/10 shadow-2xl z-40 max-h-64 overflow-y-auto">
+            <div className="absolute left-0 top-11 w-56 p-1.5 rounded-xl bg-card ring-1 ring-white/10 shadow-2xl z-40 max-h-64 overflow-y-auto">
               {library.playlists.length === 0 ? (
                 <div className="px-3 py-3 text-xs text-zinc-400 text-center">
                   No playlists yet. Click &ldquo;Save as New Playlist&rdquo;!

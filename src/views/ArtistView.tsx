@@ -421,7 +421,7 @@ export function ArtistView() {
                 <button
                   key={album.id}
                   onClick={() => void handleImportAlbum(album.id)}
-                  className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                  className="group text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
                 >
                   <div className="relative">
                     <CoverImage
@@ -460,7 +460,7 @@ export function ArtistView() {
                 <button
                   key={rel.id}
                   onClick={() => void openArtist({ id: rel.id, name: rel.name })}
-                  className="group text-center p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
+                  className="group text-center p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
                 >
                   <CoverImage
                     remoteUrl={rel.pictureUrl}

@@ -136,7 +136,7 @@ export function Sidebar() {
   return (
     <aside className="w-[260px] shrink-0 flex flex-col gap-2 h-full">
       {/* Top Bento Card: Brand + Primary Nav */}
-      <div className="rounded-xl bg-[#141210] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2">
+      <div className="rounded-xl bg-panel ring-1 ring-white/[0.04] p-3 flex flex-col gap-2">
         <button
           onClick={() => setActiveView("home")}
           className="flex items-center gap-2.5 px-2 py-1 text-left cursor-pointer group"
@@ -160,7 +160,7 @@ export function Sidebar() {
       </div>
 
       {/* Bottom Bento Card: Library */}
-      <div className="flex-1 min-h-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] p-3 flex flex-col gap-2.5 overflow-hidden">
+      <div className="flex-1 min-h-0 rounded-xl bg-panel ring-1 ring-white/[0.04] p-3 flex flex-col gap-2.5 overflow-hidden">
         <div className="flex items-center justify-between px-2 pt-0.5">
           <div className="flex items-center gap-2 text-zinc-400">
             <Library size={18} />
@@ -273,7 +273,7 @@ export function Sidebar() {
                 : sidebarArtists;
               if (visibleArtists.length === 0) {
                 return (
-                  <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-1.5 text-center">
+                  <div className="mx-1 mt-3 p-4 rounded-xl bg-card space-y-1.5 text-center">
                     <div className="text-xs font-bold text-white">
                       {q ? "No matching artists" : "No followed artists yet"}
                     </div>
@@ -379,7 +379,7 @@ export function Sidebar() {
 
               {/* Playlists */}
               {library.playlists.length === 0 ? (
-                <div className="mx-1 mt-3 p-4 rounded-xl bg-[#1B1815] space-y-2.5">
+                <div className="mx-1 mt-3 p-4 rounded-xl bg-card space-y-2.5">
                   <div className="text-xs font-bold text-white">
                     Build your library
                   </div>

@@ -271,7 +271,7 @@ export function UserProfileView() {
       </button>
 
       {/* Profile Hero */}
-      <div className="rounded-2xl bg-gradient-to-br from-accent/20 via-[#1B1815] to-[#141210] ring-1 ring-white/[0.08] p-6 space-y-5">
+      <div className="rounded-2xl bg-gradient-to-br from-accent/20 via-card to-panel ring-1 ring-white/[0.08] p-6 space-y-5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
           <div className="relative group shrink-0">
             <Avatar
@@ -494,7 +494,7 @@ export function UserProfileView() {
       </div>
 
       {tab === "followers" && (
-        <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-5">
+        <section className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-5">
           {!profile.canViewFollowers ? (
             <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
               {profile.followersVisibility === "friends" ? (
@@ -540,7 +540,7 @@ export function UserProfileView() {
       )}
 
       {tab === "following" && (
-        <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-5">
+        <section className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-5">
           {!profile.canViewFollowing ? (
             <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
               {profile.followingVisibility === "friends" ? (
@@ -586,7 +586,7 @@ export function UserProfileView() {
       )}
 
       {tab === "artists" && (
-        <section className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] p-5">
+        <section className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-5">
           {!profile.canViewArtists ? (
             <div className="py-10 text-center text-sm text-zinc-400 flex flex-col items-center gap-2">
               {profile.artistsVisibility === "friends" ? (
@@ -636,7 +636,7 @@ export function UserProfileView() {
           Public Playlists ({profile.publicPlaylists.length})
         </h2>
         {profile.publicPlaylists.length === 0 ? (
-          <div className="rounded-2xl bg-[#1B1815] p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl bg-card p-8 text-center text-sm text-zinc-500">
             No public playlists shared yet.
           </div>
         ) : (
@@ -647,7 +647,7 @@ export function UserProfileView() {
                 onClick={() => {
                   if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
                 }}
-                className="group p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.04] flex flex-col gap-3 cursor-pointer"
+                className="group p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.04] flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -698,11 +698,11 @@ export function UserProfileView() {
           Recently Added to Mazzi ({profile.recentUploads.length})
         </h2>
         {profile.recentUploads.length === 0 ? (
-          <div className="rounded-2xl bg-[#1B1815] p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl bg-card p-8 text-center text-sm text-zinc-500">
             No tracks uploaded yet.
           </div>
         ) : (
-          <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.05] divide-y divide-white/[0.04] p-2">
+          <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] divide-y divide-white/[0.04] p-2">
             {profile.recentUploads.map((ct, i) => {
               const queue = profile.recentUploads.map(toMeta);
               return (

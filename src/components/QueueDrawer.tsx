@@ -346,7 +346,7 @@ export function QueueDrawer() {
 
   return (
     <aside
-      className={`relative shrink-0 rounded-xl bg-[#141210] ring-1 ring-white/[0.04] flex flex-col overflow-hidden ${
+      className={`relative shrink-0 rounded-xl bg-panel ring-1 ring-white/[0.04] flex flex-col overflow-hidden ${
         isResizing ? "" : "transition-colors duration-200"
       }`}
       style={{

@@ -203,7 +203,7 @@ export function TopBar() {
         if ((e.target as HTMLElement).closest("button, input, form")) return;
         void getCurrentWindow().toggleMaximize();
       }}
-      className="h-12 shrink-0 pl-3 pr-1 flex items-center justify-between gap-4 bg-[#0A0908] select-none"
+      className="h-12 shrink-0 pl-3 pr-1 flex items-center justify-between gap-4 bg-canvas select-none"
     >
       {/* Left: Navigation History */}
       <div className="flex items-center gap-2 shrink-0">
@@ -211,7 +211,7 @@ export function TopBar() {
           onClick={goBack}
           disabled={!canBack}
           title="Go back"
-          className="w-8 h-8 rounded-full bg-[#1B1815]/80 text-white flex items-center justify-center hover:bg-[#26221D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-full bg-card/80 text-white flex items-center justify-center hover:bg-card-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <ChevronLeft size={18} />
         </button>
@@ -219,7 +219,7 @@ export function TopBar() {
           onClick={goForward}
           disabled={!canForward}
           title="Go forward"
-          className="w-8 h-8 rounded-full bg-[#1B1815]/80 text-white flex items-center justify-center hover:bg-[#26221D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-full bg-card/80 text-white flex items-center justify-center hover:bg-card-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <ChevronRight size={18} />
         </button>
@@ -340,7 +340,7 @@ export function TopBar() {
           className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             downloadManagerOpen
               ? "bg-white text-black"
-              : "bg-[#1B1815]/80 text-zinc-300 hover:text-white hover:bg-[#26221D]"
+              : "bg-card/80 text-zinc-300 hover:text-white hover:bg-card-hover"
           }`}
         >
           <Download size={15} />
@@ -361,7 +361,7 @@ export function TopBar() {
           className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             activeView === "settings"
               ? "bg-white text-black"
-              : "bg-[#1B1815]/80 text-zinc-300 hover:text-white hover:bg-[#26221D]"
+              : "bg-card/80 text-zinc-300 hover:text-white hover:bg-card-hover"
           }`}
         >
           <Settings size={15} />

@@ -169,7 +169,7 @@ export function SearchView() {
       {isSearching && !hasResults && <SearchViewSkeleton />}
 
       {!hasResults && !isSearching && !searchError && (
-        <div className="rounded-2xl bg-[#1B1815] p-10 text-center space-y-5">
+        <div className="rounded-2xl bg-card p-10 text-center space-y-5">
           <div className="space-y-2">
             <div className="text-base font-bold text-white">
               Find your favorite music
@@ -284,7 +284,7 @@ export function SearchView() {
                   queue: searchResults.tracks,
                 })
               }
-              className="group relative p-5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between"
+              className="group relative p-5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-4 h-[236px] justify-between"
             >
               <CoverImage
                 remoteUrl={topTrack.coverUrl}
@@ -494,7 +494,7 @@ export function SearchView() {
                 onClick={() =>
                   void openArtist({ id: artist.id, name: artist.name })
                 }
-                className="group text-center p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
+                className="group text-center p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] flex flex-col items-center gap-3 transition-colors cursor-pointer"
               >
                 <CoverImage
                   remoteUrl={artist.pictureUrl}
@@ -535,7 +535,7 @@ export function SearchView() {
                       void handleImportCard(album.spotifyUrl, album.id, "album");
                     }
                   }}
-                  className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                  className="group text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
                 >
                   <div className="relative">
                     <CoverImage
@@ -605,7 +605,7 @@ export function SearchView() {
                       void handleImportCard(pl.spotifyUrl, pl.id, "playlist");
                     }
                   }}
-                  className="group text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
+                  className="group text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] flex flex-col gap-3 transition-colors cursor-pointer"
                 >
                   <div className="relative">
                     <CoverImage

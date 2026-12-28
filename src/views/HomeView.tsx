@@ -319,7 +319,7 @@ export function HomeView() {
       <div
         key={track.id}
         onContextMenu={(e) => openTrackContextMenu(e, track, { queue: list })}
-        className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
+        className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
       >
         <div className="relative">
           <button
@@ -583,7 +583,7 @@ export function HomeView() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="w-[182px] shrink-0 p-3.5 rounded-xl bg-[#1B1815] mazzi-shimmer space-y-3"
+                className="w-[182px] shrink-0 p-3.5 rounded-xl bg-card mazzi-shimmer space-y-3"
               >
                 <div className="w-full aspect-square rounded-lg bg-white/10" />
                 <div className="h-3.5 w-3/4 rounded bg-white/10" />
@@ -598,7 +598,7 @@ export function HomeView() {
         homeFeed.trendingTracks.length === 0 &&
         homeFeed.moroccoTracks.length === 0 &&
         homeFeed.topPlaylists.length === 0 && (
-          <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.06] p-8 text-center space-y-3">
+          <div className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-white">
               Could not load charts right now
             </p>
@@ -623,7 +623,7 @@ export function HomeView() {
               <h2 className="text-xl font-bold tracking-tight text-white">
                 Top Charts
               </h2>
-              <div className="rounded-2xl bg-[#1B1815] ring-1 ring-white/[0.04] p-2 space-y-1">
+              <div className="rounded-2xl bg-card ring-1 ring-white/[0.04] p-2 space-y-1">
                 {chartTracks.map((track, idx) => {
                   const isCurrent = currentTrack?.id === track.id;
                   const liked = library.savedTracks.some(
@@ -764,7 +764,7 @@ export function HomeView() {
                   <button
                     key={pl.id}
                     onClick={() => void handleImportDeezer(pl.id, "playlist")}
-                    className="group relative h-[92px] rounded-xl overflow-hidden bg-[#1B1815] ring-1 ring-white/[0.05] text-left cursor-pointer"
+                    className="group relative h-[92px] rounded-xl overflow-hidden bg-card ring-1 ring-white/[0.05] text-left cursor-pointer"
                   >
                     <CoverImage
                       remoteUrl={pl.coverUrl}
@@ -828,12 +828,12 @@ export function HomeView() {
         >
           {radioSeeds.map((seed, idx) => {
             const gradients = [
-              "from-accent/40 via-[#1B1815] to-[#141210]",
-              "from-orange-500/35 via-[#1B1815] to-[#141210]",
-              "from-accent/30 via-[#1B1815] to-[#141210]",
-              "from-rose-500/30 via-[#1B1815] to-[#141210]",
-              "from-accent/35 via-[#1B1815] to-[#141210]",
-              "from-sky-500/30 via-[#1B1815] to-[#141210]",
+              "from-accent/40 via-card to-panel",
+              "from-orange-500/35 via-card to-panel",
+              "from-accent/30 via-card to-panel",
+              "from-rose-500/30 via-card to-panel",
+              "from-accent/35 via-card to-panel",
+              "from-sky-500/30 via-card to-panel",
             ];
             const busy = startingRadio === seed.name;
             return (
@@ -925,7 +925,7 @@ export function HomeView() {
                     playTrack(meta, queue);
                   }
                 }}
-                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -976,7 +976,7 @@ export function HomeView() {
                   if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
                 }
               }}
-              className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
               <div className="relative">
                 <CoverImage
@@ -1049,7 +1049,7 @@ export function HomeView() {
                     playTrack(meta, queue);
                   }
                 }}
-                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -1094,7 +1094,7 @@ export function HomeView() {
             <button
               key={al.id}
               onClick={() => void handleImportDeezer(al.id, "album")}
-              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
               <div className="relative">
                 <CoverImage

@@ -49,7 +49,7 @@ export function DownloadManager() {
   const done = entries.filter((d) => d.status === "done");
 
   return (
-    <div className="fixed top-16 right-4 z-50 w-[340px] max-h-[70vh] rounded-2xl bg-[#1B1815] ring-1 ring-white/10 shadow-2xl shadow-black/70 flex flex-col overflow-hidden">
+    <div className="fixed top-16 right-4 z-50 w-[340px] max-h-[70vh] rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl shadow-black/70 flex flex-col overflow-hidden">
       {/* Header */}
       <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

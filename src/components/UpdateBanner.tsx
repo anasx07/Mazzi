@@ -48,7 +48,7 @@ export function UpdateBanner() {
   const isBusy = status === "downloading" || status === "installing";
 
   return (
-    <div className="shrink-0 bg-[#1B1815]/95 border-b border-accent/40 px-4 py-2.5 text-xs">
+    <div className="shrink-0 bg-card/95 border-b border-accent/40 px-4 py-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 max-w-6xl mx-auto">
         <div className="flex items-center gap-2.5 min-w-0">
           <Sparkles size={15} className="text-accent shrink-0" />
@@ -122,7 +122,7 @@ export function UpdateBanner() {
       )}
 
       {showNotes && releaseNotes && (
-        <pre className="max-w-6xl mx-auto mt-2.5 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-[#0A0908]/60 border border-white/[0.08] p-3 text-[11px] text-zinc-300 font-sans">
+        <pre className="max-w-6xl mx-auto mt-2.5 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-canvas/60 border border-white/[0.08] p-3 text-[11px] text-zinc-300 font-sans">
           {releaseNotes}
         </pre>
       )}

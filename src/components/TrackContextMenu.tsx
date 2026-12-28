@@ -107,7 +107,7 @@ export function TrackContextMenu() {
       ref={menuRef}
       style={{ left: coords.left, top: coords.top }}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed z-[120] w-[224px] rounded-xl bg-[#26221D] ring-1 ring-white/10 shadow-2xl shadow-black/80 p-1.5"
+      className="fixed z-[120] w-[224px] rounded-xl bg-card-hover ring-1 ring-white/10 shadow-2xl shadow-black/80 p-1.5"
     >
       {/* Track header */}
       <div className="px-3 py-1.5 border-b border-white/[0.07] mb-1">

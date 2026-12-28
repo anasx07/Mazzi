@@ -101,7 +101,7 @@ export function SaharaSelect<T extends string = string>({
             align === "right" ? "right-0" : "left-0"
           } top-full mt-1.5 ${
             fullWidth ? "w-full min-w-[160px]" : "min-w-[192px]"
-          } max-h-60 overflow-y-auto p-1.5 rounded-xl bg-[#1B1815] ring-1 ring-white/[0.1] shadow-2xl shadow-black/60 z-40 ${menuClassName}`}
+          } max-h-60 overflow-y-auto p-1.5 rounded-xl bg-card ring-1 ring-white/[0.1] shadow-2xl shadow-black/60 z-40 ${menuClassName}`}
         >
           {options.map((opt) => {
             const selected = opt.value === value;

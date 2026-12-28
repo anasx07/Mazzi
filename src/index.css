@@ -3,6 +3,10 @@
 @theme inline {
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-canvas: var(--bg-canvas);
+  --color-panel: var(--bg-panel);
+  --color-card: var(--bg-card);
+  --color-card-hover: var(--bg-card-hover);
 }
 
 :root {
