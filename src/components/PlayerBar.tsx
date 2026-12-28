@@ -698,6 +698,8 @@ export function PlayerBar() {
           <button
             onClick={toggleShuffle}
             title="Shuffle"
+            aria-label="Shuffle"
+            aria-pressed={shuffle}
             className={`relative cursor-pointer transition-colors ${
               shuffle ? "text-accent" : "text-zinc-400 hover:text-white"
             }`}
@@ -719,6 +721,7 @@ export function PlayerBar() {
               playPrevious();
             }}
             title="Previous"
+            aria-label="Previous track"
             className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
           >
             <SkipBack size={18} className="fill-current" />
@@ -726,6 +729,7 @@ export function PlayerBar() {
           <button
             onClick={togglePlayPause}
             title="Play / Pause (Space)"
+            aria-label={isPlaying ? "Pause" : "Play"}
             className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-md"
           >
             {isPreparingStream ? (
@@ -744,6 +748,7 @@ export function PlayerBar() {
               playNext();
             }}
             title="Next"
+            aria-label="Next track"
             className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
           >
             <SkipForward size={18} className="fill-current" />
@@ -751,6 +756,8 @@ export function PlayerBar() {
           <button
             onClick={cycleRepeat}
             title={`Repeat: ${repeat}`}
+            aria-label={`Repeat: ${repeat}`}
+            aria-pressed={repeat !== "off"}
             className={`relative cursor-pointer transition-colors ${
               repeat !== "off"
                 ? "text-accent"
@@ -765,6 +772,8 @@ export function PlayerBar() {
           <button
             onClick={toggleAutoplay}
             title={`Radio Autoplay: ${autoplayEnabled ? "ON" : "OFF"}`}
+            aria-label="Radio Autoplay"
+            aria-pressed={autoplayEnabled}
             className={`relative cursor-pointer transition-colors ${
               autoplayEnabled
                 ? "text-accent"
@@ -784,6 +793,8 @@ export function PlayerBar() {
           </span>
           <input
             type="range"
+            aria-label="Seek position"
+            title="Seek position"
             min={0}
             max={maxSec}
             step={0.5}
@@ -819,6 +830,8 @@ export function PlayerBar() {
         <button
           onClick={() => setMuted((m) => !m)}
           title="Mute / Unmute (M)"
+          aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
+          aria-pressed={muted || volume === 0}
           className="text-zinc-400 hover:text-white cursor-pointer transition-colors"
         >
           {muted || volume === 0 ? (
@@ -829,6 +842,8 @@ export function PlayerBar() {
         </button>
         <input
           type="range"
+          aria-label="Volume"
+          title="Volume"
           min={0}
           max={1}
           step={0.02}

@@ -839,6 +839,8 @@ export function HomeView() {
             return (
               <div
                 key={seed.artistId || seed.name}
+                role="button"
+                tabIndex={0}
                 onClick={() =>
                   void openRadioMix({
                     artistId: seed.artistId ?? null,
@@ -846,6 +848,16 @@ export function HomeView() {
                     pictureUrl: seed.pictureUrl ?? null,
                   })
                 }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void openRadioMix({
+                      artistId: seed.artistId ?? null,
+                      artistName: seed.name,
+                      pictureUrl: seed.pictureUrl ?? null,
+                    });
+                  }
+                }}
                 className={`group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-gradient-to-br ${
                   gradients[idx % gradients.length]
                 } ring-1 ring-white/[0.06] hover:ring-accent/40 transition-all flex flex-col gap-3 cursor-pointer`}
@@ -904,7 +916,15 @@ export function HomeView() {
             return (
               <div
                 key={`mp-${ct.id}`}
+                role="button"
+                tabIndex={0}
                 onClick={() => playTrack(meta, queue)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    playTrack(meta, queue);
+                  }
+                }}
                 className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
@@ -945,8 +965,16 @@ export function HomeView() {
           {community.publicPlaylists.map((pl) => (
             <div
               key={`cp-${pl.ownerId}-${pl.id}`}
+              role="button"
+              tabIndex={0}
               onClick={() => {
                 if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+                }
               }}
               className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
@@ -1012,7 +1040,15 @@ export function HomeView() {
             return (
               <div
                 key={`fr-${ct.id}`}
+                role="button"
+                tabIndex={0}
                 onClick={() => playTrack(meta, queue)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    playTrack(meta, queue);
+                  }
+                }}
                 className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
