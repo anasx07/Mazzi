@@ -293,6 +293,8 @@ const initialPlayer = loadPlayerState();
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let persistLibraryChain: Promise<void> = Promise.resolve();
+let persistLibrarySeq = 0;
 let radioRefreshSeq = 0;
 let artistRequestSeq = 0;
 let searchRequestSeq = 0;
@@ -717,28 +719,48 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   persistLibrary: async (next, skipAutoSync = false) => {
-    set({ library: next });
-    try {
-      await invoke("save_library", { library: next });
-    } catch (e) {
-      get().showToast(`Failed to save library: ${String(e)}`);
-      return;
+    const prev = get().library;
+    const seq = ++persistLibrarySeq;
+
+    if (skipAutoSync && autoSyncTimer) {
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = null;
     }
 
-    if (skipAutoSync) return;
-    const { config, serverConnected } = get();
-    if (!config.serverUrl?.trim() || !serverConnected) return;
+    set({ library: next });
 
-    if (autoSyncTimer) clearTimeout(autoSyncTimer);
-    autoSyncTimer = setTimeout(() => {
-      const latest = get();
-      if (!latest.config.serverUrl?.trim() || !latest.serverConnected) return;
-      void invoke("server_push_library", { library: latest.library }).catch(
-        () => {
-          // Silent background sync: user can always trigger manual Sync in Settings
+    const runSave = async () => {
+      // Coalesce: if a newer snapshot was already queued, skip writing this stale one.
+      if (seq < persistLibrarySeq) return;
+      try {
+        await invoke("save_library", { library: next });
+      } catch (e) {
+        if (seq === persistLibrarySeq) {
+          set({ library: prev });
         }
-      );
-    }, 2000);
+        get().showToast(`Failed to save library: ${String(e)}`);
+        return;
+      }
+
+      if (skipAutoSync || seq !== persistLibrarySeq) return;
+      const { config, serverConnected } = get();
+      if (!config.serverUrl?.trim() || !serverConnected) return;
+
+      if (autoSyncTimer) clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        autoSyncTimer = null;
+        const latest = get();
+        if (!latest.config.serverUrl?.trim() || !latest.serverConnected) return;
+        void invoke("server_push_library", { library: latest.library }).catch(
+          () => {
+            // Silent background sync: user can always trigger manual Sync in Settings
+          }
+        );
+      }, 2000);
+    };
+
+    persistLibraryChain = persistLibraryChain.then(runSave, runSave);
+    await persistLibraryChain;
   },
 
   searchQuery: "",
