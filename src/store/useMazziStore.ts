@@ -455,8 +455,17 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         : `Added ${toAdd.length} songs to "${target.name}"`
     );
     if (get().autoDownloadIds.includes(playlistId)) {
-      for (const t of toAdd) {
-        if (!t.localAudioPath) void get().downloadTrack(t, false);
+      const missing = toAdd.filter((t) => !t.localAudioPath);
+      if (missing.length > 0) {
+        let cursor = 0;
+        const workerCount = Math.min(3, missing.length);
+        const workers = Array.from({ length: workerCount }, async () => {
+          while (cursor < missing.length) {
+            const track = missing[cursor++];
+            if (track) await get().downloadTrack(track, false);
+          }
+        });
+        void Promise.all(workers);
       }
     }
   },
@@ -1426,6 +1435,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   syncLibraryWithServer: async () => {
+    if (get().isSyncingServer) return;
     const cfg = get().config;
     if (!cfg.serverUrl?.trim()) {
       get().showToast("Set a Server URL in Settings first");

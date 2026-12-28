@@ -102,8 +102,8 @@ export const useUpdaterStore = create<UpdaterStore>((set, get) => ({
   },
 
   downloadAndInstall: async () => {
-    const update = get().updateHandle;
-    if (!update) return;
+    const { status, updateHandle: update } = get();
+    if (!update || status === "downloading" || status === "installing") return;
 
     set({
       status: "downloading",
