@@ -329,6 +329,25 @@ export function SettingsView() {
     }
   };
 
+  const handleSaveDownloadDir = async () => {
+    const trimmed = downloadDir.trim();
+    if (trimmed === (config.downloadDir || "").trim()) return;
+    setSavingDownloadDir(true);
+    try {
+      await saveConfig({
+        ...config,
+        metadataSource,
+        downloadDir: trimmed,
+      });
+      await checkDownloaderStatus();
+      showToast("Download folder updated");
+    } catch (e) {
+      showToast(`Failed to update folder: ${String(e)}`);
+    } finally {
+      setSavingDownloadDir(false);
+    }
+  };
+
   const handleResetDownloadDir = async () => {
     setSavingDownloadDir(true);
     try {
@@ -373,7 +392,7 @@ export function SettingsView() {
     { id: "server", label: "Server Sync" },
     { id: "downloader", label: "Downloader" },
     { id: "updates", label: "Updates & Cache" },
-    { id: "general", label: "Advanced" },
+    { id: "general", label: "General" },
   ];
 
   return (
@@ -913,11 +932,24 @@ export function SettingsView() {
               <input
                 value={downloadDir}
                 onChange={(e) => setDownloadDir(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void handleSaveDownloadDir();
+                }}
                 placeholder={
                   downloaderStatus?.defaultDownloadDir || "~/Music/Mazzi"
                 }
                 className="flex-1 bg-card-hover hover:bg-[#2E2822] focus:bg-[#2E2822] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/30 transition-colors"
               />
+              {downloadDir.trim() !== (config.downloadDir || "").trim() && (
+                <button
+                  type="button"
+                  onClick={() => void handleSaveDownloadDir()}
+                  disabled={savingDownloadDir}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-xs font-bold text-black cursor-pointer shrink-0 disabled:opacity-60 transition-colors"
+                >
+                  Save
+                </button>
+              )}
               <button
                 onClick={() => void handleBrowseDownloadDir()}
                 disabled={savingDownloadDir}
