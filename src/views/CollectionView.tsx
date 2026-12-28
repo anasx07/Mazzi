@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   BookmarkPlus,
   Clock3,
   Cloud,
@@ -7,10 +8,12 @@ import {
   Heart,
   Loader2,
   Play,
+  Search,
   Shuffle,
+  X,
 } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
@@ -31,6 +34,8 @@ export function CollectionView() {
     isImporting,
     importError,
     saveImportedPlaylist,
+    fetchImportPreview,
+    goBack,
     library,
     currentTrack,
     isPlaying,
@@ -47,6 +52,8 @@ export function CollectionView() {
       isImporting: s.isImporting,
       importError: s.importError,
       saveImportedPlaylist: s.saveImportedPlaylist,
+      fetchImportPreview: s.fetchImportPreview,
+      goBack: s.goBack,
       library: s.library,
       currentTrack: s.currentTrack,
       isPlaying: s.isPlaying,
@@ -62,17 +69,34 @@ export function CollectionView() {
 
   const ambientRgb = useDominantColor(importPreview?.coverUrl ?? null);
   const previewTracks = importPreview?.tracks ?? [];
-  const shouldVirtualize = previewTracks.length >= 50;
+  const [filterQuery, setFilterQuery] = useState("");
+
+  useEffect(() => {
+    setFilterQuery("");
+  }, [importPreview?.id]);
+
+  const filteredTracks = useMemo(() => {
+    const q = filterQuery.trim().toLowerCase();
+    if (!q) return previewTracks;
+    return previewTracks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.artist.toLowerCase().includes(q) ||
+        t.album.toLowerCase().includes(q)
+    );
+  }, [previewTracks, filterQuery]);
+
+  const shouldVirtualize = filteredTracks.length >= 50;
   const listRef = useRef<HTMLDivElement | null>(null);
   const [listOffsetTop, setListOffsetTop] = useState(0);
 
   useLayoutEffect(() => {
     if (!shouldVirtualize || !listRef.current) return;
     setListOffsetTop(listRef.current.offsetTop);
-  }, [shouldVirtualize, importPreview?.id, previewTracks.length]);
+  }, [shouldVirtualize, importPreview?.id, filteredTracks.length]);
 
   const rowVirtualizer = useVirtualizer({
-    count: shouldVirtualize ? previewTracks.length : 0,
+    count: shouldVirtualize ? filteredTracks.length : 0,
     getScrollElement: () => document.getElementById("mazzi-main-scroll"),
     estimateSize: () => 56,
     overscan: 10,
@@ -98,13 +122,32 @@ export function CollectionView() {
   }
 
   if (importError || !importPreview) {
+    const retryTarget = importPreview?.spotifyUrl || importPreview?.id || "";
     return (
-      <div className="p-8 max-w-xl mx-auto text-center space-y-3">
+      <div className="p-8 max-w-xl mx-auto text-center space-y-4">
         <div className="text-base font-bold text-white">
           Could not open album or playlist
         </div>
         <div className="text-xs text-red-300 bg-red-500/10 rounded-xl px-4 py-3">
           {importError || "No album or playlist selected."}
+        </div>
+        <div className="flex items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-white cursor-pointer"
+          >
+            <ArrowLeft size={13} /> Go Back
+          </button>
+          {retryTarget && (
+            <button
+              type="button"
+              onClick={() => void fetchImportPreview(retryTarget)}
+              className="px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-xs font-bold text-black cursor-pointer"
+            >
+              Retry
+            </button>
+          )}
         </div>
       </div>
     );
@@ -135,8 +178,19 @@ export function CollectionView() {
         background: `linear-gradient(180deg, rgba(${ambientRgb}, 0.34) 0%, #141210 340px, #141210 100%)`,
       }}
     >
+      {/* Top Back Link */}
+      <div className="px-6 pt-4">
+        <button
+          type="button"
+          onClick={goBack}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white cursor-pointer transition-colors"
+        >
+          <ArrowLeft size={14} /> Back
+        </button>
+      </div>
+
       {/* Hero Header */}
-      <div className="px-6 pt-8 pb-6 flex flex-col sm:flex-row items-start sm:items-end gap-6">
+      <div className="px-6 pt-3 pb-6 flex flex-col sm:flex-row items-start sm:items-end gap-6">
         <CoverImage
           localPath={importPreview.localCoverPath}
           remoteUrl={importPreview.coverUrl}
@@ -207,6 +261,31 @@ export function CollectionView() {
           <BookmarkPlus size={14} />
           {alreadySaved ? "Saved in Library" : "Save to Library"}
         </button>
+
+        {importPreview.tracks.length > 10 && (
+          <div className="ml-auto relative w-full sm:w-56">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+            <input
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              placeholder="Filter tracks..."
+              className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-card-hover rounded-full pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-400 outline-none ring-1 ring-transparent focus:ring-white/20 transition-colors"
+            />
+            {filterQuery && (
+              <button
+                type="button"
+                aria-label="Clear filter"
+                onClick={() => setFilterQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Tracklist */}
@@ -382,6 +461,14 @@ export function CollectionView() {
             );
           };
 
+          if (filteredTracks.length === 0) {
+            return (
+              <div className="rounded-xl bg-card p-10 mt-3 text-center text-sm text-zinc-400">
+                No songs matching &ldquo;{filterQuery}&rdquo;.
+              </div>
+            );
+          }
+
           if (shouldVirtualize) {
             return (
               <div
@@ -390,7 +477,7 @@ export function CollectionView() {
                 style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
               >
                 {rowVirtualizer.getVirtualItems().map((vItem) => {
-                  const track = importPreview.tracks[vItem.index];
+                  const track = filteredTracks[vItem.index];
                   if (!track) return null;
                   return (
                     <div
@@ -415,7 +502,7 @@ export function CollectionView() {
 
           return (
             <div className="space-y-0.5">
-              {importPreview.tracks.map(renderRow)}
+              {filteredTracks.map(renderRow)}
             </div>
           );
         })()}
