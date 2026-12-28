@@ -77,25 +77,30 @@ export function TrackRow({
         <Play size={13} className="hidden group-hover:inline-block fill-current" />
       </button>
 
-      <button
-        type="button"
-        onClick={onPlay}
-        className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
-      >
-        <CoverImage
-          localPath={track.localCoverPath}
-          remoteUrl={track.coverUrl}
-          alt={track.title}
-          className="w-10 h-10 rounded"
-        />
+      <div className="flex items-center gap-3 min-w-0 text-left">
+        <button
+          type="button"
+          onClick={onPlay}
+          aria-label={`Play ${track.title}`}
+          className="shrink-0 cursor-pointer rounded"
+        >
+          <CoverImage
+            localPath={track.localCoverPath}
+            remoteUrl={track.coverUrl}
+            alt={track.title}
+            className="w-10 h-10 rounded"
+          />
+        </button>
         <div className="min-w-0 flex-1">
-          <div
-            className={`text-sm font-semibold truncate ${
+          <button
+            type="button"
+            onClick={onPlay}
+            className={`block max-w-full text-left text-sm font-semibold truncate cursor-pointer hover:underline ${
               isCurrent ? "text-accent" : "text-white"
             }`}
           >
             {track.title}
-          </div>
+          </button>
           <ArtistLinks
             artist={track.artist}
             artistId={track.artistId}
@@ -104,7 +109,7 @@ export function TrackRow({
             className="block text-xs text-zinc-400"
           />
         </div>
-      </button>
+      </div>
 
       {showAlbum && (
         <div className="hidden md:block text-xs text-zinc-400 truncate">

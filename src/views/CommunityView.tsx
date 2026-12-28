@@ -285,7 +285,15 @@ export function CommunityView() {
   const renderMemberCard = (u: UserProfileSummary) => (
     <div
       key={u.id}
+      role="button"
+      tabIndex={0}
       onClick={() => openUserProfile(u.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openUserProfile(u.id);
+        }
+      }}
       className="rounded-2xl bg-[#1B1815] hover:bg-[#26221D] ring-1 ring-white/[0.06] p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
     >
       <div className="flex items-start gap-3">
