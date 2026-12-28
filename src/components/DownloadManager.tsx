@@ -7,6 +7,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { CoverImage } from "./CoverImage";
 import { useShallow } from "zustand/react/shallow";
@@ -36,6 +37,27 @@ export function DownloadManager() {
     }))
   );
 
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!downloadManagerOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (panelRef.current?.contains(target)) return;
+      if (target?.closest("[data-download-toggle]")) return;
+      setDownloadManagerOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDownloadManagerOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [downloadManagerOpen, setDownloadManagerOpen]);
+
   if (!downloadManagerOpen) return null;
 
   const entries = Object.values(downloads);
@@ -49,7 +71,10 @@ export function DownloadManager() {
   const done = entries.filter((d) => d.status === "done");
 
   return (
-    <div className="fixed top-16 right-4 z-50 w-[340px] max-h-[70vh] rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl shadow-black/70 flex flex-col overflow-hidden">
+    <div
+      ref={panelRef}
+      className="fixed top-16 right-4 z-50 w-[340px] max-h-[70vh] rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl shadow-black/70 flex flex-col overflow-hidden"
+    >
       {/* Header */}
       <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
