@@ -201,6 +201,7 @@ interface MazziStore {
   setQueueOpen: (open: boolean) => void;
   toggleQueue: () => void;
   removeFromQueue: (trackId: string) => void;
+  clearQueue: () => void;
   reorderUpNext: (fromIndex: number, toIndex: number) => void;
   setIsPlaying: (playing: boolean) => void;
   togglePlayPause: () => void;
@@ -1806,6 +1807,15 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
           ? state.originalQueue.filter((t) => t.id !== trackId)
           : state.originalQueue,
     })),
+
+  clearQueue: () => {
+    const cur = get().currentTrack;
+    set({
+      queue: cur ? [cur] : [],
+      originalQueue: [],
+    });
+    get().showToast("Queue cleared");
+  },
 
   reorderUpNext: (fromIndex, toIndex) =>
     set((state) => {
