@@ -565,7 +565,11 @@ export function CommunityView() {
           {/* Live Friends Strip (Friends tab) */}
           {tab === "friends" && liveFriends.length > 0 && (
             <section className="rounded-2xl bg-card ring-1 ring-white/[0.06] p-4 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-accent">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-accent">
+                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-75 animate-ping" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+                </span>
                 <Radio size={13} />
                 <span>Now Listening ({liveFriends.length})</span>
               </div>
@@ -607,10 +611,33 @@ export function CommunityView() {
                 : `Members (${visibleMembers.length})`}
             </h2>
             {visibleMembers.length === 0 ? (
-              <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
-                {tab === "friends"
-                  ? "No friends yet — switch to the Community tab to follow people!"
-                  : "No matching members found."}
+              <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500 flex flex-col items-center gap-3">
+                <span>
+                  {q
+                    ? tab === "friends"
+                      ? "No matching friends found."
+                      : "No matching members found."
+                    : tab === "friends"
+                    ? "No friends yet — switch to the Community tab to follow people!"
+                    : "No community members found."}
+                </span>
+                {q ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Clear search
+                  </button>
+                ) : tab === "friends" ? (
+                  <button
+                    type="button"
+                    onClick={() => setTab("community")}
+                    className="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-xs font-bold text-black transition-colors cursor-pointer"
+                  >
+                    Browse Community
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -629,10 +656,23 @@ export function CommunityView() {
               </h2>
             </div>
             {visiblePlaylists.length === 0 ? (
-              <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500">
-                {tab === "friends"
-                  ? "Your friends haven't shared any public playlists yet."
-                  : "No public playlists found."}
+              <div className="rounded-2xl bg-card ring-1 ring-white/[0.05] p-8 text-center text-sm text-zinc-500 flex flex-col items-center gap-3">
+                <span>
+                  {q
+                    ? "No matching playlists found."
+                    : tab === "friends"
+                    ? "Your friends haven't shared any public playlists yet."
+                    : "No public playlists found."}
+                </span>
+                {q && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Clear search
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
