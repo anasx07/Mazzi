@@ -75,6 +75,7 @@ export function QueueDrawer() {
     openArtist,
     openUserProfile,
     removeFromQueue,
+    clearQueue,
     reorderUpNext,
     toggleLikeTrack,
     downloadTrack,
@@ -94,6 +95,7 @@ export function QueueDrawer() {
       openArtist: s.openArtist,
       openUserProfile: s.openUserProfile,
       removeFromQueue: s.removeFromQueue,
+      clearQueue: s.clearQueue,
       reorderUpNext: s.reorderUpNext,
       toggleLikeTrack: s.toggleLikeTrack,
       downloadTrack: s.downloadTrack,
@@ -286,11 +288,32 @@ export function QueueDrawer() {
   }, [queueOpen, tab, currentTrack?.id, currentTrack?.artistId, currentTrack?.artist, config.serverUrl]);
 
   useEffect(() => {
+    const clampToWindow = () => {
+      // Keep at least 360px for the main view alongside the ~260px sidebar.
+      const maxForViewport = Math.max(
+        MIN_WIDTH,
+        Math.min(MAX_WIDTH, window.innerWidth - 260 - 360 - 32)
+      );
+      if (panelWidthRef.current > maxForViewport) {
+        panelWidthRef.current = maxForViewport;
+        setPanelWidth(maxForViewport);
+      }
+    };
+    clampToWindow();
+    window.addEventListener("resize", clampToWindow);
+    return () => window.removeEventListener("resize", clampToWindow);
+  }, []);
+
+  useEffect(() => {
     if (!isResizing) return;
     const onMove = (e: MouseEvent) => {
       const dynamicMax = Math.max(
         MIN_WIDTH,
-        Math.min(MAX_WIDTH, Math.floor(window.innerWidth * 0.45))
+        Math.min(
+          MAX_WIDTH,
+          Math.floor(window.innerWidth * 0.45),
+          window.innerWidth - 260 - 360 - 32
+        )
       );
       const next = Math.min(
         dynamicMax,
@@ -899,8 +922,16 @@ export function QueueDrawer() {
           {/* Next Up */}
           <section className="space-y-2">
             <div className="px-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-              <span>Next Up</span>
-              <span className="tabular-nums font-medium">{upNext.length}</span>
+              <span>Next Up ({upNext.length})</span>
+              {upNext.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearQueue}
+                  className="text-[10px] font-semibold normal-case tracking-normal text-zinc-400 hover:text-white cursor-pointer transition-colors"
+                >
+                  Clear
+                </button>
+              )}
             </div>
 
             {upNext.length === 0 ? (
