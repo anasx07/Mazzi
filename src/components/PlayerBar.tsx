@@ -143,6 +143,7 @@ export function PlayerBar() {
   const extrasRef = useRef<HTMLDivElement | null>(null);
   const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
   const [sleepEndOfTrack, setSleepEndOfTrack] = useState(false);
+  const [activeSleepMins, setActiveSleepMins] = useState<number | null>(null);
   const [sleepRemainSec, setSleepRemainSec] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
 
@@ -174,6 +175,7 @@ export function PlayerBar() {
       setSleepRemainSec(remain);
       if (remain <= 0) {
         setSleepEndAt(null);
+        setActiveSleepMins(null);
         setIsPlaying(false);
         showToast("Sleep timer ended — playback paused");
       }
@@ -916,13 +918,17 @@ export function PlayerBar() {
                       { label: "1h", mins: 60 },
                     ] as const
                   ).map((opt) => {
-                    const isOff = opt.mins === 0 && !sleepEndAt && !sleepEndOfTrack;
+                    const isActive =
+                      opt.mins === 0
+                        ? !sleepEndAt && !sleepEndOfTrack
+                        : sleepEndAt !== null && activeSleepMins === opt.mins;
                     return (
                       <button
                         key={opt.label}
                         type="button"
                         onClick={() => {
                           setSleepEndOfTrack(false);
+                          setActiveSleepMins(opt.mins > 0 ? opt.mins : null);
                           setSleepEndAt(
                             opt.mins > 0 ? Date.now() + opt.mins * 60_000 : null
                           );
@@ -933,7 +939,7 @@ export function PlayerBar() {
                           );
                         }}
                         className={`px-2 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                          isOff
+                          isActive
                             ? "bg-accent text-black"
                             : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
                         }`}
@@ -946,6 +952,7 @@ export function PlayerBar() {
                     type="button"
                     onClick={() => {
                       setSleepEndAt(null);
+                      setActiveSleepMins(null);
                       setSleepEndOfTrack(true);
                       showToast("Will pause at end of track");
                     }}
