@@ -854,7 +854,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
       {/* Tracklist Table */}
       <div className="px-6">
-        <div className="grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+        <div className="sticky top-0 z-10 bg-panel/95 backdrop-blur-md grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
           <span className="text-center">#</span>
           <span>Title</span>
           <span className="hidden lg:block">Album</span>
