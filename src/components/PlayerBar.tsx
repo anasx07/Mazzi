@@ -8,6 +8,7 @@ import {
   ListMusic,
   Loader2,
   Maximize2,
+  Moon,
   Pause,
   Play,
   Repeat,
@@ -138,6 +139,42 @@ export function PlayerBar() {
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
   const [forceVpsFallback, setForceVpsFallback] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const extrasRef = useRef<HTMLDivElement | null>(null);
+  const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
+  const [sleepEndOfTrack, setSleepEndOfTrack] = useState(false);
+  const [sleepRemainSec, setSleepRemainSec] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
+
+  useEffect(() => {
+    if (!extrasOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (extrasRef.current && !extrasRef.current.contains(e.target as Node)) {
+        setExtrasOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [extrasOpen]);
+
+  useEffect(() => {
+    if (!sleepEndAt) {
+      setSleepRemainSec(0);
+      return;
+    }
+    const tick = () => {
+      const remain = Math.max(0, Math.ceil((sleepEndAt - Date.now()) / 1000));
+      setSleepRemainSec(remain);
+      if (remain <= 0) {
+        setSleepEndAt(null);
+        setIsPlaying(false);
+        showToast("Sleep timer ended — playback paused");
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [sleepEndAt, setIsPlaying, showToast]);
   const [deviceId, setDeviceId] = useState<string>(cachedDeviceId ?? "");
   const [deviceIdReady, setDeviceIdReady] = useState<boolean>(
     cachedDeviceId !== null
@@ -235,6 +272,11 @@ export function PlayerBar() {
     if (!el) return;
     el.volume = muted ? 0 : volume;
   }, [volume, muted]);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (el) el.playbackRate = playbackRate;
+  }, [playbackRate, audioSrc]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -517,6 +559,12 @@ export function PlayerBar() {
         onEnded={() => {
           if (currentTrack) {
             recordTasteEvent(currentTrack, "complete");
+          }
+          if (sleepEndOfTrack) {
+            setSleepEndOfTrack(false);
+            setIsPlaying(false);
+            showToast("Sleep timer ended — playback paused");
+            return;
           }
           if (repeat === "one") {
             const el = audioRef.current;
@@ -812,8 +860,128 @@ export function PlayerBar() {
         </div>
       </div>
 
-      {/* Right: Queue + Volume */}
+      {/* Right: Extras + Queue + Volume */}
       <div className="group/slider flex items-center justify-end gap-2.5 w-[30%] min-w-[180px]">
+        <div ref={extrasRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setExtrasOpen((v) => !v)}
+            title="Sleep Timer & Playback Speed"
+            aria-label="Sleep Timer and Playback Speed"
+            aria-expanded={extrasOpen}
+            className={`relative p-1.5 cursor-pointer transition-colors ${
+              sleepEndAt || sleepEndOfTrack || playbackRate !== 1 || extrasOpen
+                ? "text-accent"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            <Moon size={16} />
+            {(sleepEndAt || sleepEndOfTrack || playbackRate !== 1) && (
+              <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-accent" />
+            )}
+          </button>
+
+          {extrasOpen && (
+            <div className="absolute bottom-11 right-0 z-50 w-64 rounded-2xl bg-[#1B1815] ring-1 ring-white/10 shadow-2xl p-4 space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Sleep Timer
+                  </span>
+                  {sleepEndAt && sleepRemainSec > 0 ? (
+                    <span className="text-[11px] font-mono text-accent tabular-nums">
+                      {Math.floor(sleepRemainSec / 60)}:
+                      {String(sleepRemainSec % 60).padStart(2, "0")}
+                    </span>
+                  ) : sleepEndOfTrack ? (
+                    <span className="text-[11px] font-semibold text-accent">
+                      End of track
+                    </span>
+                  ) : null}
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { label: "Off", mins: 0 },
+                      { label: "15m", mins: 15 },
+                      { label: "30m", mins: 30 },
+                      { label: "45m", mins: 45 },
+                      { label: "1h", mins: 60 },
+                    ] as const
+                  ).map((opt) => {
+                    const isOff = opt.mins === 0 && !sleepEndAt && !sleepEndOfTrack;
+                    return (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => {
+                          setSleepEndOfTrack(false);
+                          setSleepEndAt(
+                            opt.mins > 0 ? Date.now() + opt.mins * 60_000 : null
+                          );
+                          showToast(
+                            opt.mins > 0
+                              ? `Sleep timer set for ${opt.label}`
+                              : "Sleep timer off"
+                          );
+                        }}
+                        className={`px-2 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                          isOff
+                            ? "bg-accent text-black"
+                            : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSleepEndAt(null);
+                      setSleepEndOfTrack(true);
+                      showToast("Will pause at end of track");
+                    }}
+                    className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                      sleepEndOfTrack
+                        ? "bg-accent text-black"
+                        : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
+                    }`}
+                  >
+                    Track end
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-3 border-t border-white/[0.08]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Playback Speed
+                  </span>
+                  <span className="text-[11px] font-mono text-accent tabular-nums">
+                    {playbackRate}×
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1">
+                  {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => setPlaybackRate(rate)}
+                      className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                        playbackRate === rate
+                          ? "bg-accent text-black"
+                          : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white"
+                      }`}
+                    >
+                      {rate}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
         <button
           onClick={toggleQueue}
           title="Up Next Queue"

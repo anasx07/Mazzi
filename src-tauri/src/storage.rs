@@ -253,6 +253,43 @@ pub async fn download_cover(
     Ok(dest.to_string_lossy().to_string())
 }
 
+/// Copies a user-selected cover image (max 5 MB) into `$APPDATA/covers/` so it is
+/// always readable under the narrowed `assetProtocol` scope.
+pub fn import_playlist_cover(
+    app: &AppHandle,
+    playlist_id: &str,
+    source_path: &str,
+) -> Result<String, String> {
+    let safe_id: String = playlist_id
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
+        .collect();
+    if safe_id.is_empty() {
+        return Err("Invalid playlist ID".to_string());
+    }
+    let src = Path::new(source_path);
+    let ext = src
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_lowercase())
+        .unwrap_or_default();
+    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp") {
+        return Err("Cover image must be PNG, JPG, or WebP".to_string());
+    }
+    let meta = fs::metadata(src).map_err(|e| format!("Failed to inspect cover file: {e}"))?;
+    if !meta.is_file() || meta.len() > 5 * 1024 * 1024 {
+        return Err("Cover image must be a file under 5 MB".to_string());
+    }
+    let bytes = fs::read(src).map_err(|e| format!("Failed to read cover image: {e}"))?;
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let dest = covers_dir(app)?.join(format!("pl_{safe_id}_{nanos}.{ext}"));
+    atomic_write(&dest, &bytes)?;
+    Ok(dest.to_string_lossy().to_string())
+}
+
 pub fn get_cache_stats(app: &AppHandle) -> Result<CacheStats, String> {
     let dir = covers_dir(app)?;
     let mut cover_count = 0u64;
