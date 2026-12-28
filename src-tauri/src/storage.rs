@@ -82,6 +82,26 @@ fn covers_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+const KEYRING_SERVICE: &str = "com.mazzi.desktop";
+const KEYRING_SPOTIFY_SECRET: &str = "spotify_client_secret";
+const KEYRING_SERVER_API_KEY: &str = "mazzi_server_api_key";
+
+fn keychain_get(account: &str) -> Option<String> {
+    let entry = keyring::Entry::new(KEYRING_SERVICE, account).ok()?;
+    entry.get_password().ok().filter(|s| !s.is_empty())
+}
+
+fn keychain_set(account: &str, value: &str) -> bool {
+    let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, account) else {
+        return false;
+    };
+    if value.trim().is_empty() {
+        let _ = entry.delete_credential();
+        return true;
+    }
+    entry.set_password(value).is_ok()
+}
+
 pub fn load_config(app: &AppHandle) -> Result<SpotifyConfig, String> {
     if let Ok(guard) = config_cache().read() {
         if let Some(ref cached) = *guard {
@@ -89,12 +109,42 @@ pub fn load_config(app: &AppHandle) -> Result<SpotifyConfig, String> {
         }
     }
     let path = app_dir(app)?.join("settings.json");
-    let cfg = if !path.exists() {
+    let mut cfg = if !path.exists() {
         SpotifyConfig::default()
     } else {
         let raw = fs::read_to_string(&path).map_err(|e| format!("Failed to read settings: {e}"))?;
         serde_json::from_str(&raw).map_err(|e| format!("Failed to parse settings: {e}"))?
     };
+
+    // Hydrate secrets from OS Keychain; auto-migrate legacy plaintext values out of settings.json.
+    let mut needs_rewrite = false;
+    if let Some(secret) = keychain_get(KEYRING_SPOTIFY_SECRET) {
+        if !cfg.client_secret.is_empty() {
+            needs_rewrite = true;
+        }
+        cfg.client_secret = secret;
+    } else if !cfg.client_secret.is_empty() && keychain_set(KEYRING_SPOTIFY_SECRET, &cfg.client_secret) {
+        needs_rewrite = true;
+    }
+
+    if let Some(api_key) = keychain_get(KEYRING_SERVER_API_KEY) {
+        if !cfg.server_api_key.is_empty() {
+            needs_rewrite = true;
+        }
+        cfg.server_api_key = api_key;
+    } else if !cfg.server_api_key.is_empty() && keychain_set(KEYRING_SERVER_API_KEY, &cfg.server_api_key) {
+        needs_rewrite = true;
+    }
+
+    if needs_rewrite && path.exists() {
+        let mut disk_cfg = cfg.clone();
+        disk_cfg.client_secret = String::new();
+        disk_cfg.server_api_key = String::new();
+        if let Ok(raw) = serde_json::to_string_pretty(&disk_cfg) {
+            let _ = atomic_write(&path, raw.as_bytes());
+        }
+    }
+
     if let Ok(mut guard) = config_cache().write() {
         *guard = Some(cfg.clone());
     }
@@ -103,8 +153,18 @@ pub fn load_config(app: &AppHandle) -> Result<SpotifyConfig, String> {
 
 pub fn save_config(app: &AppHandle, config: &SpotifyConfig) -> Result<(), String> {
     let path = app_dir(app)?.join("settings.json");
+    let mut disk_cfg = config.clone();
+
+    // Persist secrets in the OS Keychain and strip them from settings.json whenever available.
+    if keychain_set(KEYRING_SPOTIFY_SECRET, &config.client_secret) {
+        disk_cfg.client_secret = String::new();
+    }
+    if keychain_set(KEYRING_SERVER_API_KEY, &config.server_api_key) {
+        disk_cfg.server_api_key = String::new();
+    }
+
     let raw =
-        serde_json::to_string_pretty(config).map_err(|e| format!("Failed to serialize: {e}"))?;
+        serde_json::to_string_pretty(&disk_cfg).map_err(|e| format!("Failed to serialize: {e}"))?;
     atomic_write(&path, raw.as_bytes())?;
     if let Ok(mut guard) = config_cache().write() {
         *guard = Some(config.clone());
