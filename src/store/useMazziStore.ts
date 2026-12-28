@@ -295,6 +295,7 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let persistLibraryChain: Promise<void> = Promise.resolve();
 let persistLibrarySeq = 0;
+let volumeSaveTimer: ReturnType<typeof setTimeout> | null = null;
 let radioRefreshSeq = 0;
 let artistRequestSeq = 0;
 let searchRequestSeq = 0;
@@ -688,6 +689,10 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         if (pl.localCoverPath?.trim()) pathsSet.add(pl.localCoverPath);
         pl.tracks.forEach(collect);
       });
+      const initCur = get().currentTrack;
+      if (initCur) collect(initCur);
+      get().queue.forEach(collect);
+      get().originalQueue.forEach(collect);
 
       const paths = Array.from(pathsSet);
       if (paths.length > 0) {
@@ -719,14 +724,26 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
             };
             await get().persistLibrary(cleaned, true);
             const cur = get().currentTrack;
-            if (cur) {
-              const nextCur = cleanTrack(cur);
-              if (
-                nextCur.localAudioPath !== cur.localAudioPath ||
-                nextCur.localCoverPath !== cur.localCoverPath
-              ) {
-                set({ currentTrack: nextCur });
-              }
+            const nextCur = cur ? cleanTrack(cur) : null;
+            const curChanged =
+              Boolean(cur && nextCur) &&
+              (nextCur!.localAudioPath !== cur!.localAudioPath ||
+                nextCur!.localCoverPath !== cur!.localCoverPath);
+            const nextQueue = get().queue.map(cleanTrack);
+            const nextOriginalQueue = get().originalQueue.map(cleanTrack);
+            set({
+              ...(curChanged ? { currentTrack: nextCur } : {}),
+              queue: nextQueue,
+              originalQueue: nextOriginalQueue,
+            });
+            if (curChanged) {
+              savePlayerState({
+                volume: get().volume,
+                shuffle: get().shuffle,
+                repeat: get().repeat,
+                autoplayEnabled: get().autoplayEnabled,
+                lastTrack: nextCur,
+              });
             }
           }
         } catch {
@@ -1966,13 +1983,18 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   setVolume: (vol) => {
     const volume = Math.max(0, Math.min(1, vol));
     set({ volume });
-    savePlayerState({
-      volume,
-      shuffle: get().shuffle,
-      repeat: get().repeat,
-      autoplayEnabled: get().autoplayEnabled,
-      lastTrack: get().currentTrack,
-    });
+    if (volumeSaveTimer) clearTimeout(volumeSaveTimer);
+    volumeSaveTimer = setTimeout(() => {
+      volumeSaveTimer = null;
+      const s = get();
+      savePlayerState({
+        volume: s.volume,
+        shuffle: s.shuffle,
+        repeat: s.repeat,
+        autoplayEnabled: s.autoplayEnabled,
+        lastTrack: s.currentTrack,
+      });
+    }, 250);
   },
 
   playNext: () => {

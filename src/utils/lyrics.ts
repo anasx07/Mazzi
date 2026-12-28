@@ -9,7 +9,25 @@ export interface LyricsResult {
   instrumental: boolean;
 }
 
+const MAX_LYRICS_CACHE = 150;
 const cache = new Map<string, LyricsResult>();
+
+function setLyricsCache(key: string, value: LyricsResult) {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  if (cache.size > MAX_LYRICS_CACHE) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+}
+
+function buildLyricsSignal(external?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(8000);
+  if (external && typeof AbortSignal.any === "function") {
+    return AbortSignal.any([external, timeout]);
+  }
+  return external ?? timeout;
+}
 
 const LRC_TAG_RE = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
 
@@ -62,9 +80,15 @@ export async function fetchLyrics(params: {
   artist: string;
   album?: string;
   durationMs?: number;
+  signal?: AbortSignal;
 }): Promise<LyricsResult | null> {
   const cached = cache.get(params.id);
-  if (cached) return cached;
+  if (cached) {
+    setLyricsCache(params.id, cached);
+    return cached;
+  }
+
+  const signal = buildLyricsSignal(params.signal);
 
   const cleanArtist = normalizeArtist(params.artist);
   const cleanTitle = params.title.trim();
@@ -85,12 +109,14 @@ export async function fetchLyrics(params: {
     if (durationSec > 0) {
       qs.set("duration", String(durationSec));
     }
-    const resp = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
+    const resp = await fetch(`https://lrclib.net/api/get?${qs.toString()}`, {
+      signal,
+    });
     if (resp.ok) {
       const json = (await resp.json()) as LrcLibResponse;
       const result = toResult(json);
       if (result) {
-        cache.set(params.id, result);
+        setLyricsCache(params.id, result);
         return result;
       }
     }
@@ -104,14 +130,16 @@ export async function fetchLyrics(params: {
       track_name: cleanTitle,
       artist_name: cleanArtist,
     });
-    const resp = await fetch(`https://lrclib.net/api/search?${qs.toString()}`);
+    const resp = await fetch(`https://lrclib.net/api/search?${qs.toString()}`, {
+      signal,
+    });
     if (resp.ok) {
       const list = (await resp.json()) as LrcLibResponse[];
       if (Array.isArray(list) && list.length > 0) {
         const syncedFirst = list.find((item) => item.syncedLyrics);
         const result = toResult(syncedFirst ?? list[0]);
         if (result) {
-          cache.set(params.id, result);
+          setLyricsCache(params.id, result);
           return result;
         }
       }

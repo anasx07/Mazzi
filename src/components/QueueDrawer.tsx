@@ -35,7 +35,17 @@ const MIN_WIDTH = 312;
 const MAX_WIDTH = 540;
 const WIDTH_STORAGE_KEY = "mazzi:right-sidebar-width";
 
+const MAX_ARTIST_CACHE = 150;
 const artistBannerCache = new Map<string, ArtistProfile>();
+
+function setArtistBannerCache(key: string, value: ArtistProfile) {
+  if (artistBannerCache.has(key)) artistBannerCache.delete(key);
+  artistBannerCache.set(key, value);
+  if (artistBannerCache.size > MAX_ARTIST_CACHE) {
+    const oldest = artistBannerCache.keys().next().value;
+    if (oldest !== undefined) artistBannerCache.delete(oldest);
+  }
+}
 let followedArtistIdsCache: Set<string> | null = null;
 
 function getArtistCacheKey(artistId?: string | null, artistName?: string): string {
@@ -257,8 +267,8 @@ export function QueueDrawer() {
       artistName: currentTrack.artist,
     })
       .then((prof) => {
-        if (cacheKey) artistBannerCache.set(cacheKey, prof);
-        if (prof.id) artistBannerCache.set(prof.id.toLowerCase(), prof);
+        if (cacheKey) setArtistBannerCache(cacheKey, prof);
+        if (prof.id) setArtistBannerCache(prof.id.toLowerCase(), prof);
         if (cancelled) return;
         setAboutArtist(prof);
         setAboutArtistLoading(false);
