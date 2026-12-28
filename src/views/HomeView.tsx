@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
-  Download,
   Globe,
   Heart,
   Loader2,
@@ -516,8 +515,16 @@ export function HomeView() {
 
       {/* Quick-Pick Hero Grid (2x3 compact horizontal cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <button
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => setActiveView("liked")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveView("liked");
+            }
+          }}
           className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
         >
           <div className="w-14 h-14 bg-gradient-to-br from-accent via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0">
@@ -526,15 +533,34 @@ export function HomeView() {
           <span className="text-sm font-bold text-white truncate flex-1">
             Liked Songs
           </span>
-          <span className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-            <Play size={15} className="fill-black ml-0.5" />
-          </span>
-        </button>
+          {library.savedTracks.length > 0 && (
+            <button
+              type="button"
+              aria-label="Play Liked Songs"
+              title="Play Liked Songs"
+              onClick={(e) => {
+                e.stopPropagation();
+                playTrack(library.savedTracks[0], library.savedTracks);
+              }}
+              className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 cursor-pointer hover:scale-105"
+            >
+              <Play size={15} className="fill-black ml-0.5" />
+            </button>
+          )}
+        </div>
 
         {quickPlaylists.map((pl) => (
-          <button
+          <div
             key={pl.id}
+            role="button"
+            tabIndex={0}
             onClick={() => setActiveView("playlist", pl.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setActiveView("playlist", pl.id);
+              }
+            }}
             className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
           >
             <CoverImage
@@ -547,10 +573,21 @@ export function HomeView() {
             <span className="text-sm font-bold text-white truncate flex-1">
               {pl.name}
             </span>
-            <span className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-              <Play size={15} className="fill-black ml-0.5" />
-            </span>
-          </button>
+            {pl.tracks.length > 0 && (
+              <button
+                type="button"
+                aria-label={`Play ${pl.name}`}
+                title={`Play ${pl.name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playTrack(pl.tracks[0], pl.tracks);
+                }}
+                className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 cursor-pointer hover:scale-105"
+              >
+                <Play size={15} className="fill-black ml-0.5" />
+              </button>
+            )}
+          </div>
         ))}
 
         {quickFeatured.map((pl) => (
@@ -569,7 +606,7 @@ export function HomeView() {
               {pl.name}
             </span>
             <span className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-              <Download size={15} />
+              <Play size={15} className="fill-black ml-0.5" />
             </span>
           </button>
         ))}
@@ -782,7 +819,7 @@ export function HomeView() {
                       </div>
                     </div>
                     <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Download size={13} />
+                      <Play size={13} className="fill-black ml-0.5" />
                     </span>
                   </button>
                 ))}
@@ -1104,7 +1141,7 @@ export function HomeView() {
                   iconSize={28}
                 />
                 <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                  <Download size={17} />
+                  <Play size={17} className="fill-black ml-0.5" />
                 </span>
               </div>
               <div className="min-w-0">
