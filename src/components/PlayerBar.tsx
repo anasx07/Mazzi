@@ -509,7 +509,11 @@ export function PlayerBar() {
           setCurrentTime(t);
           window.dispatchEvent(new CustomEvent("mazzi:time-update", { detail: t }));
         }}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration || 0;
+          setDuration(d);
+          window.dispatchEvent(new CustomEvent("mazzi:duration-update", { detail: d }));
+        }}
         onEnded={() => {
           if (currentTrack) {
             recordTasteEvent(currentTrack, "complete");
