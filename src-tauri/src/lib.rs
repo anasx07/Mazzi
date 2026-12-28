@@ -669,6 +669,10 @@ pub fn run() {
                 let dl_dir = downloader::resolve_download_dir(handle, &cfg);
                 let _ = app.asset_protocol_scope().allow_directory(dl_dir, true);
             }
+            // Pre-warm device identity off the main/async runtime thread.
+            tauri::async_runtime::spawn_blocking(|| {
+                let _ = device::get_identity();
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

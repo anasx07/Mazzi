@@ -644,7 +644,26 @@ pub async fn download_track(
         },
     );
 
-    let escaped_dir = out_dir.to_string_lossy().replace('%', "%%");
+    // Stage yt-dlp inside a unique hidden temp dir on the same filesystem so
+    // .part/.ytdl/thumbnail leftovers are always cleaned up on failure or exit.
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let staging_dir = out_dir.join(format!(".mazzi-tmp-{safe_id}-{nanos}"));
+    tokio::fs::create_dir_all(&staging_dir)
+        .await
+        .map_err(|e| format!("Failed to create staging folder: {e}"))?;
+    struct StagingDirGuard(PathBuf);
+    impl Drop for StagingDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let _staging_guard = StagingDirGuard(staging_dir.clone());
+    let staged_path = staging_dir.join(format!("{stem}.{format}"));
+
+    let escaped_dir = staging_dir.to_string_lossy().replace('%', "%%");
     let escaped_stem = stem.replace('%', "%%");
     let output_template = PathBuf::from(escaped_dir)
         .join(format!("{escaped_stem}.%(ext)s"))
@@ -817,7 +836,7 @@ pub async fn download_track(
 
     let (status, last_stderr) = run_ytdlp(smart_query, duration_filter.clone(), None).await?;
     // yt-dlp returns exit code 101 when --max-downloads limit is reached (expected success).
-    let smart_ok = (status.success() || status.code() == Some(101)) && final_path.exists();
+    let smart_ok = (status.success() || status.code() == Some(101)) && staged_path.exists();
 
     let (status, last_stderr) = if !smart_ok && duration_filter.is_some() {
         run_ytdlp(fallback_query.clone(), None, None).await?
@@ -859,11 +878,8 @@ pub async fn download_track(
         return Err(msg);
     }
 
-    if !final_path.exists() {
-        let msg = format!(
-            "Download completed but expected output file was not found: {}",
-            final_path.display()
-        );
+    if !staged_path.exists() {
+        let msg = "Download completed but expected output file was not found.".to_string();
         emit_progress(
             app,
             DownloadProgress {
@@ -876,6 +892,10 @@ pub async fn download_track(
         );
         return Err(msg);
     }
+
+    tokio::fs::rename(&staged_path, &final_path)
+        .await
+        .map_err(|e| format!("Failed to finalize downloaded audio file: {e}"))?;
 
     let path_str = final_path.to_string_lossy().to_string();
     emit_progress(
