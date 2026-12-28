@@ -321,18 +321,75 @@ async fn download_url_to_file(
     Ok(())
 }
 
+async fn verify_sha256_from_sums_url(
+    http: &reqwest::Client,
+    sums_url: &str,
+    asset_name: &str,
+    file_path: &Path,
+) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+
+    let resp = http
+        .get(sums_url)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch SHA-256 checksums: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Checksum download failed ({})", resp.status()));
+    }
+    let body = resp
+        .text()
+        .await
+        .map_err(|e| format!("Failed to read SHA-256 checksums: {e}"))?;
+
+    let expected = body
+        .lines()
+        .find_map(|line| {
+            let mut parts = line.split_whitespace();
+            let hash = parts.next()?;
+            let name = parts.next()?.trim_start_matches('*');
+            if name == asset_name || name.ends_with(&format!("/{asset_name}")) {
+                Some(hash.to_lowercase())
+            } else {
+                None
+            }
+        })
+        .ok_or_else(|| format!("Checksum entry for {asset_name} not found"))?;
+
+    let path = file_path.to_path_buf();
+    let actual = tokio::task::spawn_blocking(move || -> Result<String, String> {
+        let mut f = std::fs::File::open(&path)
+            .map_err(|e| format!("Failed to open file for checksum: {e}"))?;
+        let mut hasher = Sha256::new();
+        std::io::copy(&mut f, &mut hasher)
+            .map_err(|e| format!("Failed to hash downloaded file: {e}"))?;
+        Ok(hex::encode(hasher.finalize()))
+    })
+    .await
+    .map_err(|e| format!("Checksum task failed: {e}"))??;
+
+    if actual != expected {
+        return Err(format!(
+            "SHA-256 mismatch for {asset_name} (expected {expected}, got {actual})"
+        ));
+    }
+    Ok(())
+}
+
 pub async fn install_ytdlp(app: &AppHandle, http: &reqwest::Client) -> Result<(), String> {
-    let url = if cfg!(target_os = "windows") {
-        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+    let asset_name = if cfg!(target_os = "windows") {
+        "yt-dlp.exe"
     } else if cfg!(target_os = "macos") {
-        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos"
+        "yt-dlp_macos"
     } else {
-        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+        "yt-dlp"
     };
+    let url = format!("https://github.com/yt-dlp/yt-dlp/releases/latest/download/{asset_name}");
+    let sums_url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS";
     let final_path = managed_ytdlp_path(app);
     let tmp_path = managed_bin_dir(app).join(".yt-dlp.tmp");
 
-    if let Err(e) = download_url_to_file(app, http, "yt-dlp", url, &tmp_path).await {
+    if let Err(e) = download_url_to_file(app, http, "yt-dlp", &url, &tmp_path).await {
         let _ = tokio::fs::remove_file(&tmp_path).await;
         emit_engine_progress(
             app,
@@ -346,6 +403,32 @@ pub async fn install_ytdlp(app: &AppHandle, http: &reqwest::Client) -> Result<()
             },
         );
         return Err(e);
+    }
+
+    if let Err(e) = verify_sha256_from_sums_url(http, sums_url, asset_name, &tmp_path).await {
+        let _ = tokio::fs::remove_file(&tmp_path).await;
+        emit_engine_progress(
+            app,
+            EngineInstallProgress {
+                engine: "yt-dlp".to_string(),
+                status: "error".to_string(),
+                percent: 0.0,
+                downloaded_bytes: 0,
+                total_bytes: 0,
+                message: e.clone(),
+            },
+        );
+        return Err(e);
+    }
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(meta) = std::fs::metadata(&tmp_path) {
+            let mut perms = meta.permissions();
+            perms.set_mode(0o755);
+            let _ = std::fs::set_permissions(&tmp_path, perms);
+        }
     }
 
     tokio::fs::rename(&tmp_path, &final_path).await.map_err(|e| {
@@ -372,12 +455,30 @@ pub async fn install_ffmpeg(app: &AppHandle, http: &reqwest::Client) -> Result<(
         return Err("Automatic FFmpeg installer is currently supported on Windows only.".to_string());
     }
 
-    let url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
+    let asset_name = "ffmpeg-master-latest-win64-gpl.zip";
+    let url = format!("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/{asset_name}");
+    let sums_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/checksums.sha256";
     let bin_dir = managed_bin_dir(app);
     let zip_path = bin_dir.join(".ffmpeg.tmp.zip");
     let final_path = managed_ffmpeg_path(app);
 
-    if let Err(e) = download_url_to_file(app, http, "ffmpeg", url, &zip_path).await {
+    if let Err(e) = download_url_to_file(app, http, "ffmpeg", &url, &zip_path).await {
+        let _ = tokio::fs::remove_file(&zip_path).await;
+        emit_engine_progress(
+            app,
+            EngineInstallProgress {
+                engine: "ffmpeg".to_string(),
+                status: "error".to_string(),
+                percent: 0.0,
+                downloaded_bytes: 0,
+                total_bytes: 0,
+                message: e.clone(),
+            },
+        );
+        return Err(e);
+    }
+
+    if let Err(e) = verify_sha256_from_sums_url(http, sums_url, asset_name, &zip_path).await {
         let _ = tokio::fs::remove_file(&zip_path).await;
         emit_engine_progress(
             app,
@@ -405,39 +506,33 @@ pub async fn install_ffmpeg(app: &AppHandle, http: &reqwest::Client) -> Result<(
         },
     );
 
-    // Extract ONLY ffmpeg.exe using built-in Windows .NET ZipFile (zero extra crates, fast).
-    let ps_script = format!(
-        "Add-Type -AssemblyName System.IO.Compression.FileSystem; \
-         $zip = [System.IO.Compression.ZipFile]::OpenRead('{}'); \
-         try {{ \
-           $entry = $zip.Entries | Where-Object {{ $_.FullName -like '*/bin/ffmpeg.exe' }} | Select-Object -First 1; \
-           if (-not $entry) {{ throw 'ffmpeg.exe not found in archive' }}; \
-           [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, '{}', $true); \
-         }} finally {{ $zip.Dispose() }}",
-        zip_path.to_string_lossy().replace('\'', "''"),
-        final_path.to_string_lossy().replace('\'', "''"),
-    );
-
-    let mut cmd = Command::new("powershell");
-    cmd.args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    apply_no_window(&mut cmd);
-
-    let output = cmd
-        .output()
-        .await
-        .map_err(|e| format!("Failed to extract ffmpeg.exe: {e}"))?;
+    let zip_path_clone = zip_path.clone();
+    let final_path_clone = final_path.clone();
+    let extract_res = tokio::task::spawn_blocking(move || -> Result<(), String> {
+        let file = std::fs::File::open(&zip_path_clone)
+            .map_err(|e| format!("Failed to open FFmpeg archive: {e}"))?;
+        let mut archive = zip::ZipArchive::new(file)
+            .map_err(|e| format!("Invalid FFmpeg zip archive: {e}"))?;
+        for i in 0..archive.len() {
+            let mut entry = archive
+                .by_index(i)
+                .map_err(|e| format!("Failed to read zip entry: {e}"))?;
+            let normalized = entry.name().replace('\\', "/");
+            if normalized.ends_with("/bin/ffmpeg.exe") {
+                let mut out = std::fs::File::create(&final_path_clone)
+                    .map_err(|e| format!("Failed to create ffmpeg.exe: {e}"))?;
+                std::io::copy(&mut entry, &mut out)
+                    .map_err(|e| format!("Failed to extract ffmpeg.exe: {e}"))?;
+                return Ok(());
+            }
+        }
+        Err("ffmpeg.exe not found in archive".to_string())
+    })
+    .await
+    .map_err(|e| format!("Extraction task failed: {e}"))?;
     let _ = tokio::fs::remove_file(&zip_path).await;
 
-    if !output.status.success() || !final_path.exists() {
-        let err_msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        let msg = if err_msg.is_empty() {
-            "Failed to extract ffmpeg.exe".to_string()
-        } else {
-            err_msg
-        };
+    if let Err(msg) = extract_res {
         emit_engine_progress(
             app,
             EngineInstallProgress {
