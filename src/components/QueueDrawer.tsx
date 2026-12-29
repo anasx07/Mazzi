@@ -31,7 +31,8 @@ import { useShallow } from "zustand/react/shallow";
 
 type PanelTab = "now" | "queue" | "lyrics";
 
-const MIN_WIDTH = 312;
+const MIN_WIDTH = 280;
+const DEFAULT_WIDTH = 312;
 const MAX_WIDTH = 540;
 const WIDTH_STORAGE_KEY = "mazzi:right-sidebar-width";
 
@@ -62,7 +63,7 @@ function readInitialWidth(): number {
   } catch {
     // ignore storage errors
   }
-  return MIN_WIDTH;
+  return DEFAULT_WIDTH;
 }
 
 export function QueueDrawer() {
@@ -121,6 +122,7 @@ export function QueueDrawer() {
   const [queueDragIdx, setQueueDragIdx] = useState<number | null>(null);
   const [queueDropIdx, setQueueDropIdx] = useState<number | null>(null);
   const panelWidthRef = useRef<number>(panelWidth);
+  const preferredWidthRef = useRef<number>(panelWidth);
   panelWidthRef.current = panelWidth;
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
@@ -289,14 +291,18 @@ export function QueueDrawer() {
 
   useEffect(() => {
     const clampToWindow = () => {
-      // Keep at least 360px for the main view alongside the ~260px sidebar.
+      // Keep at least 380px for the main view alongside the ~260px sidebar,
+      // and never let the right panel exceed 34% of narrow windows.
+      const vw = window.innerWidth;
+      const pctCap = vw < 1360 ? Math.floor(vw * 0.34) : Math.floor(vw * 0.45);
       const maxForViewport = Math.max(
         MIN_WIDTH,
-        Math.min(MAX_WIDTH, window.innerWidth - 260 - 360 - 32)
+        Math.min(MAX_WIDTH, pctCap, vw - 260 - 380 - 32)
       );
-      if (panelWidthRef.current > maxForViewport) {
-        panelWidthRef.current = maxForViewport;
-        setPanelWidth(maxForViewport);
+      const next = Math.min(preferredWidthRef.current, maxForViewport);
+      if (panelWidthRef.current !== next) {
+        panelWidthRef.current = next;
+        setPanelWidth(next);
       }
     };
     clampToWindow();
@@ -307,19 +313,18 @@ export function QueueDrawer() {
   useEffect(() => {
     if (!isResizing) return;
     const onMove = (e: MouseEvent) => {
+      const vw = window.innerWidth;
+      const pctCap = vw < 1360 ? Math.floor(vw * 0.34) : Math.floor(vw * 0.45);
       const dynamicMax = Math.max(
         MIN_WIDTH,
-        Math.min(
-          MAX_WIDTH,
-          Math.floor(window.innerWidth * 0.45),
-          window.innerWidth - 260 - 360 - 32
-        )
+        Math.min(MAX_WIDTH, pctCap, vw - 260 - 380 - 32)
       );
       const next = Math.min(
         dynamicMax,
-        Math.max(MIN_WIDTH, window.innerWidth - e.clientX - 8)
+        Math.max(MIN_WIDTH, vw - e.clientX - 8)
       );
       panelWidthRef.current = next;
+      preferredWidthRef.current = next;
       setPanelWidth(next);
     };
     const onUp = () => {
