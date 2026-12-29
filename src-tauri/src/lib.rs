@@ -5,6 +5,7 @@ mod models;
 mod server;
 mod spotify;
 mod storage;
+mod taskbar;
 
 use models::{
     ArtistProfile, CacheStats, DownloaderStatus, ForYouFeed, HomeFeed, LibraryState,
@@ -17,6 +18,11 @@ use tauri::{AppHandle, Manager, State};
 #[tauri::command]
 fn load_spotify_config(app: AppHandle) -> Result<SpotifyConfig, String> {
     storage::load_config(&app)
+}
+
+#[tauri::command]
+fn update_taskbar_controls(app: AppHandle, is_playing: bool, has_track: bool) {
+    taskbar::update(&app, is_playing, has_track);
 }
 
 #[tauri::command]
@@ -682,6 +688,7 @@ pub fn run() {
             tauri::async_runtime::spawn_blocking(|| {
                 let _ = device::get_identity();
             });
+            taskbar::init(handle);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -737,6 +744,7 @@ pub fn run() {
             verify_local_paths,
             deezer_get_track_artists,
             server_toggle_playlist_like,
+            update_taskbar_controls,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Mazzi")
@@ -746,6 +754,7 @@ pub fn run() {
                 tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }
             ) {
                 downloader::kill_active_processes();
+                taskbar::cleanup_icons();
             }
         });
 }

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useMazziStore } from "../store/useMazziStore";
 import {
   formatDurationSecs,
@@ -429,6 +430,44 @@ export function PlayerBar() {
       safeSet("seekto", null);
       safeSet("seekbackward", null);
       safeSet("seekforward", null);
+    };
+  }, [audioSrc, isPlaying, playNext, playPrevious, setIsPlaying, togglePlayPause]);
+
+  // Windows Taskbar thumbnail preview toolbar (Prev / Play-Pause / Next)
+  useEffect(() => {
+    void invoke("update_taskbar_controls", {
+      isPlaying,
+      hasTrack: Boolean(currentTrack),
+    }).catch(() => {
+      // No-op on non-Windows platforms
+    });
+  }, [isPlaying, currentTrack?.id]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    void listen<string>("mazzi:taskbar-action", (event) => {
+      if (event.payload === "play-pause") {
+        togglePlayPause();
+      } else if (event.payload === "next") {
+        playNext();
+      } else if (event.payload === "prev") {
+        const el = audioRef.current;
+        if (el && audioSrc && el.currentTime > 3) {
+          el.currentTime = 0;
+          setCurrentTime(0);
+          if (!isPlaying) setIsPlaying(true);
+          return;
+        }
+        playPrevious();
+      }
+    }).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
     };
   }, [audioSrc, isPlaying, playNext, playPrevious, setIsPlaying, togglePlayPause]);
 
