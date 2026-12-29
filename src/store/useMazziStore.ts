@@ -1777,7 +1777,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   currentTrack: initialPlayer.lastTrack,
   queue: initialPlayer.lastTrack ? [initialPlayer.lastTrack] : [],
   originalQueue: [],
-  queueOpen: false,
+  queueOpen: true,
   isPlaying: false,
   shuffle: initialPlayer.shuffle,
   repeat: initialPlayer.repeat,
