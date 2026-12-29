@@ -443,21 +443,21 @@ export function HomeView() {
       {/* Featured Hero Banner (inspired by Design #2 + Adaptive Ambient Glow) */}
       {heroTrack && (
         <section
-          className="relative overflow-hidden rounded-2xl ring-1 ring-white/[0.08] p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
+          className="relative overflow-hidden rounded-2xl ring-1 ring-white/[0.08] p-5 @xl:p-7 flex flex-col @xl:flex-row items-start @xl:items-center justify-between gap-5 @xl:gap-6"
           style={{
             background: `linear-gradient(135deg, rgba(${ambientRgb}, 0.34) 0%, rgba(20, 18, 16, 0.92) 68%)`,
           }}
         >
-          <div className="space-y-3 min-w-0 flex-1 z-10">
+          <div className="space-y-3 min-w-0 flex-1 z-10 w-full">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 text-[10px] font-bold uppercase tracking-widest text-white/90">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               {heroIsNowPlaying ? "Now Playing" : "Featured #1"}
             </span>
             <div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white truncate">
+              <h2 className="text-2xl @xl:text-4xl font-extrabold tracking-tight text-white truncate">
                 {heroTrack.title}
               </h2>
-              <p className="text-sm sm:text-base text-zinc-200/80 mt-1 truncate">
+              <p className="text-sm @xl:text-base text-zinc-200/80 mt-1 truncate">
                 <button
                   onClick={() =>
                     void openArtist({
@@ -506,7 +506,7 @@ export function HomeView() {
               localPath={heroTrack.localCoverPath}
               remoteUrl={heroTrack.coverUrl}
               alt={heroTrack.title}
-              className="w-36 h-36 sm:w-44 sm:h-44 rounded-xl shadow-2xl shadow-black/70 ring-1 ring-white/10 group-hover:scale-[1.03] transition-transform"
+              className="w-32 h-32 @xl:w-44 @xl:h-44 rounded-xl shadow-2xl shadow-black/70 ring-1 ring-white/10 group-hover:scale-[1.03] transition-transform"
               iconSize={48}
             />
           </button>
@@ -514,7 +514,7 @@ export function HomeView() {
       )}
 
       {/* Quick-Pick Hero Grid (2x3 compact horizontal cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-3">
         <div
           role="button"
           tabIndex={0}
@@ -653,10 +653,10 @@ export function HomeView() {
 
       {/* Split Section: Top Charts (Left) + Playlists 2x3 Tiles (Right) — inspired by Designs #1 & #2 */}
       {(chartTracks.length > 0 || homeFeed.topPlaylists.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6 items-start">
           {/* Top Charts Numbered List */}
           {chartTracks.length > 0 && (
-            <section className="lg:col-span-7 space-y-3">
+            <section className="@3xl:col-span-7 space-y-3">
               <h2 className="text-xl font-bold tracking-tight text-white">
                 Top Charts
               </h2>
@@ -792,11 +792,11 @@ export function HomeView() {
 
           {/* Featured Playlists 2x3 Visual Tiles */}
           {homeFeed.topPlaylists.length > 0 && (
-            <section className="lg:col-span-5 space-y-3">
+            <section className="@3xl:col-span-5 space-y-3">
               <h2 className="text-xl font-bold tracking-tight text-white">
                 Playlists
               </h2>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3">
                 {homeFeed.topPlaylists.slice(0, 6).map((pl) => (
                   <button
                     key={pl.id}

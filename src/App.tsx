@@ -245,7 +245,7 @@ export function App() {
       <div className="relative flex flex-1 min-h-0 gap-2 px-2 pb-0 overflow-hidden">
         <Sidebar />
         <main className="flex-1 min-w-0 rounded-xl bg-panel ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
-          <div id="mazzi-main-scroll" className="flex-1 overflow-y-auto">
+          <div id="mazzi-main-scroll" className="flex-1 overflow-y-auto @container">
             {renderView()}
           </div>
         </main>
