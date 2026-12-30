@@ -175,6 +175,8 @@ pub struct SpotifyAlbumSummary {
     pub total_tracks: u32,
     pub cover_url: Option<String>,
     pub release_date: Option<String>,
+    #[serde(default)]
+    pub record_type: Option<String>,
     pub spotify_url: Option<String>,
 }
 

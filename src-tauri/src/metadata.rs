@@ -72,11 +72,14 @@ async fn fetch_morocco_new_releases(
         }
     }
 
-    // Seed #2: Supplement from Deezer "Rap Maroc" playlist if we have fewer than 18 artists
-    if artist_ids.len() < 18 {
-        if let Ok(pl_search) =
-            get_json(http, "https://api.deezer.com/search/playlist?q=Rap%20Maroc&limit=3").await
-        {
+    // Seed #2: Supplement from Deezer "Rap Maroc" & "Top Morocco" playlists (up to 36 artists)
+    const MAX_ARTISTS: usize = 36;
+    for q in ["Rap%20Maroc", "Top%20Morocco"] {
+        if artist_ids.len() >= MAX_ARTISTS {
+            break;
+        }
+        let search_url = format!("https://api.deezer.com/search/playlist?q={q}&limit=3");
+        if let Ok(pl_search) = get_json(http, &search_url).await {
             if let Some(pl_id) = pl_search
                 .get("data")
                 .and_then(|v| v.as_array())
@@ -84,11 +87,11 @@ async fn fetch_morocco_new_releases(
                 .and_then(|p| p.get("id"))
                 .and_then(|v| v.as_u64())
             {
-                let tracks_url = format!("https://api.deezer.com/playlist/{pl_id}/tracks?limit=40");
+                let tracks_url = format!("https://api.deezer.com/playlist/{pl_id}/tracks?limit=50");
                 if let Ok(pl_tracks) = get_json(http, &tracks_url).await {
                     if let Some(arr) = pl_tracks.get("data").and_then(|v| v.as_array()) {
                         for item in arr {
-                            if artist_ids.len() >= 18 {
+                            if artist_ids.len() >= MAX_ARTISTS {
                                 break;
                             }
                             if let (Some(id), Some(name)) = (
@@ -111,19 +114,19 @@ async fn fetch_morocco_new_releases(
         }
     }
 
-    artist_ids.truncate(18);
+    artist_ids.truncate(MAX_ARTISTS);
     if artist_ids.is_empty() {
         return Vec::new();
     }
 
-    let sem = Arc::new(Semaphore::new(5));
+    let sem = Arc::new(Semaphore::new(6));
     let mut handles = Vec::with_capacity(artist_ids.len());
     for (aid, artist_name) in artist_ids {
         let http_c = http.clone();
         let sem_c = sem.clone();
         handles.push(tokio::spawn(async move {
             let _permit = sem_c.acquire_owned().await.ok();
-            let url = format!("https://api.deezer.com/artist/{aid}/albums?limit=5");
+            let url = format!("https://api.deezer.com/artist/{aid}/albums?limit=10");
             let json = get_json(&http_c, &url).await.ok()?;
             let arr = json.get("data")?.as_array()?;
             let mut albums = Vec::new();
@@ -143,6 +146,11 @@ async fn fetch_morocco_new_releases(
                 let Some(rd) = release_date else {
                     continue;
                 };
+                let record_type = item
+                    .get("record_type")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim().to_lowercase())
+                    .filter(|s| !s.is_empty());
                 let cover_url = best_deezer_cover(item);
                 let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
                 albums.push(SpotifyAlbumSummary {
@@ -152,6 +160,7 @@ async fn fetch_morocco_new_releases(
                     total_tracks: 0,
                     cover_url,
                     release_date: Some(rd),
+                    record_type,
                     spotify_url: link,
                 });
             }
@@ -179,19 +188,19 @@ async fn fetch_morocco_new_releases(
             .cmp(a.release_date.as_deref().unwrap_or(""))
     });
 
-    // Prefer last 90 days; fall back to top 12 newest so the section is never empty.
-    let cutoff = cutoff_ymd_days_ago(90);
+    // Prefer last 120 days; fall back to top 20 newest so the section is always packed and fresh.
+    let cutoff = cutoff_ymd_days_ago(120);
     let recent: Vec<SpotifyAlbumSummary> = all_albums
         .iter()
         .filter(|a| a.release_date.as_deref().unwrap_or("") >= cutoff.as_str())
         .cloned()
-        .take(12)
+        .take(20)
         .collect();
 
-    let result = if recent.len() >= 6 {
+    let result = if recent.len() >= 8 {
         recent
     } else {
-        all_albums.into_iter().take(12).collect()
+        all_albums.into_iter().take(20).collect()
     };
 
     if !result.is_empty() {
@@ -595,6 +604,11 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                         total_tracks,
                         cover_url,
                         release_date: None,
+                        record_type: item
+                            .get("record_type")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.trim().to_lowercase())
+                            .filter(|s| !s.is_empty()),
                         spotify_url,
                     })
                 })
@@ -857,6 +871,11 @@ pub async fn deezer_fetch_artist(
                         total_tracks,
                         cover_url,
                         release_date,
+                        record_type: item
+                            .get("record_type")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.trim().to_lowercase())
+                            .filter(|s| !s.is_empty()),
                         spotify_url: link,
                     })
                 })
@@ -1232,6 +1251,7 @@ pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, 
                         total_tracks,
                         cover_url,
                         release_date,
+                        record_type: None,
                         spotify_url,
                     })
                 })
@@ -1481,6 +1501,11 @@ pub async fn fetch_home_feed(
                         total_tracks,
                         cover_url,
                         release_date: None,
+                        record_type: item
+                            .get("record_type")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.trim().to_lowercase())
+                            .filter(|s| !s.is_empty()),
                         spotify_url: link,
                     })
                 })

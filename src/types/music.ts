@@ -113,6 +113,7 @@ export interface SpotifyAlbumSummary {
   totalTracks: number;
   coverUrl: string | null;
   releaseDate: string | null;
+  recordType?: string | null;
   spotifyUrl: string | null;
 }
 
