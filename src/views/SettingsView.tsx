@@ -103,14 +103,18 @@ export function SettingsView() {
   const {
     startInstall: startEngineInstall,
     updateYtdlp,
+    updateFfmpeg,
     isInstalling: engineInstalling,
     isUpdatingYtdlp,
+    isUpdatingFfmpeg,
   } = useEngineStore(
     useShallow((s) => ({
       startInstall: s.startInstall,
       updateYtdlp: s.updateYtdlp,
+      updateFfmpeg: s.updateFfmpeg,
       isInstalling: s.isInstalling,
       isUpdatingYtdlp: s.isUpdatingYtdlp,
+      isUpdatingFfmpeg: s.isUpdatingFfmpeg,
     }))
   );
 
@@ -874,6 +878,20 @@ export function SettingsView() {
                     <RefreshCw size={12} />
                   )}
                   Update yt-dlp
+                </button>
+              )}
+              {downloaderStatus?.ffmpegVersion?.includes("built-in") && (
+                <button
+                  onClick={() => void updateFfmpeg()}
+                  disabled={isUpdatingFfmpeg || engineInstalling}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200 hover:text-white bg-card-hover hover:bg-[#362F28] px-3.5 py-1.5 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
+                >
+                  {isUpdatingFfmpeg ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <RefreshCw size={12} />
+                  )}
+                  Update FFmpeg
                 </button>
               )}
               <button

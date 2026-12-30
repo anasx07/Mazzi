@@ -235,6 +235,14 @@ async fn update_ytdlp_engine(app: AppHandle) -> Result<String, String> {
 }
 
 #[tauri::command]
+async fn update_ffmpeg_engine(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+) -> Result<(), String> {
+    downloader::install_ffmpeg(&app, &state.http).await
+}
+
+#[tauri::command]
 async fn server_test_connection(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -725,6 +733,7 @@ pub fn run() {
             download_track,
             install_missing_engines,
             update_ytdlp_engine,
+            update_ffmpeg_engine,
             server_test_connection,
             server_push_library,
             server_pull_library,
