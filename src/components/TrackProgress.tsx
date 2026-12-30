@@ -156,9 +156,9 @@ export function TrackStagePill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[10px] font-bold text-accent ring-1 ring-accent/30 tabular-nums shadow-lg ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent/15 backdrop-blur-md text-[10px] font-semibold text-accent tabular-nums whitespace-nowrap ${className}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0" />
       {label}
     </span>
   );

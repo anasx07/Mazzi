@@ -60,20 +60,43 @@ export function TrackRow({
       }}
       onContextMenu={onContextMenu}
       className={`relative overflow-hidden group grid ${gridCols} items-center gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
-        isCurrent || prep.active ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
+        prep.active
+          ? "bg-white/[0.06]"
+          : isCurrent
+          ? "bg-white/[0.09]"
+          : "hover:bg-white/[0.06]"
       }`}
     >
+      {/* Subtle full-row background progress wash (smooth fill or soft shimmer) */}
+      {prep.active && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-300 ease-out ${
+            prep.indeterminate ? "w-full mazzi-shimmer opacity-70" : ""
+          }`}
+          style={
+            prep.indeterminate
+              ? undefined
+              : {
+                  width: `${Math.max(4, Math.min(100, prep.percent))}%`,
+                  background:
+                    "linear-gradient(90deg, rgba(var(--accent-rgb), 0.04) 0%, rgba(var(--accent-rgb), 0.14) 100%)",
+                }
+          }
+        />
+      )}
+
       <button
         type="button"
         onClick={onPlay}
         aria-label={prep.active ? prep.stageLabel : `Play ${track.title}`}
         title={prep.active ? prep.stageLabel : `Play ${track.title}`}
-        className="w-6 h-6 flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer"
+        className="relative z-10 w-6 h-6 rounded-full flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
       >
         {prep.active ? (
           <TrackProgressRing
             size={18}
-            strokeWidth={2.5}
+            strokeWidth={2.2}
             percent={prep.percent}
             indeterminate={prep.indeterminate}
           />
@@ -100,18 +123,20 @@ export function TrackRow({
         )}
       </button>
 
-      <div className="flex items-center gap-3 min-w-0 text-left">
+      <div className="relative z-10 flex items-center gap-3 min-w-0 text-left">
         <button
           type="button"
           onClick={onPlay}
           aria-label={`Play ${track.title}`}
-          className="shrink-0 cursor-pointer rounded"
+          className="relative shrink-0 cursor-pointer rounded overflow-hidden focus:outline-none"
         >
           <CoverImage
             localPath={track.localCoverPath}
             remoteUrl={track.coverUrl}
             alt={track.title}
-            className="w-10 h-10 rounded"
+            className={`w-10 h-10 rounded transition-opacity ${
+              prep.active ? "opacity-60" : ""
+            }`}
           />
         </button>
         <div className="min-w-0 flex-1">
@@ -136,13 +161,17 @@ export function TrackRow({
       </div>
 
       {showAlbum && (
-        <div className="hidden md:block text-xs text-zinc-400 truncate">
+        <div className="relative z-10 hidden md:block text-xs text-zinc-400 truncate">
           {track.album}
         </div>
       )}
 
-      <div className="flex items-center gap-1 shrink-0">
-        {prep.active ? <TrackStagePill label={prep.shortLabel} /> : statusSlot}
+      <div className="relative z-10 flex items-center gap-1 shrink-0">
+        {prep.active ? (
+          <TrackStagePill label={prep.shortLabel} className="mr-1" />
+        ) : (
+          statusSlot
+        )}
         {extraActions}
         <AddToPlaylistMenu
           track={track}
@@ -164,14 +193,14 @@ export function TrackRow({
         </button>
       </div>
 
-      <span className="text-xs text-zinc-500 text-right tabular-nums">
+      <span className="relative z-10 text-xs text-zinc-500 text-right tabular-nums">
         {track.durationMs > 0 ? formatDurationMs(track.durationMs) : "—"}
       </span>
       {prep.active && (
         <TrackProgressBar
           percent={prep.percent}
           indeterminate={prep.indeterminate}
-          className="absolute bottom-0 left-0 right-0 rounded-none h-[2px]"
+          className="absolute bottom-0 left-0 right-0 rounded-none h-[2px] bg-transparent"
         />
       )}
     </div>
