@@ -6,9 +6,199 @@ use tokio::sync::{Mutex, Semaphore};
 
 const MOROCCO_CACHE_TTL: Duration = Duration::from_secs(6 * 60 * 60); // 6 hours
 static MOROCCO_CACHE: OnceLock<Mutex<Option<(Instant, Vec<TrackMetadata>)>>> = OnceLock::new();
+static MOROCCO_RELEASES_CACHE: OnceLock<Mutex<Option<(Instant, Vec<SpotifyAlbumSummary>)>>> =
+    OnceLock::new();
 
 fn morocco_cache() -> &'static Mutex<Option<(Instant, Vec<TrackMetadata>)>> {
     MOROCCO_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn morocco_releases_cache() -> &'static Mutex<Option<(Instant, Vec<SpotifyAlbumSummary>)>> {
+    MOROCCO_RELEASES_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+/// Convert Unix epoch days to (year, month, day) using Howard Hinnant's civil-from-days algorithm.
+fn ymd_from_epoch_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    (y, m as u32, d as u32)
+}
+
+fn cutoff_ymd_days_ago(days: i64) -> String {
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let epoch_days = now_secs.div_euclid(86_400) - days;
+    let (y, m, d) = ymd_from_epoch_days(epoch_days);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+async fn fetch_morocco_new_releases(
+    http: &Client,
+    morocco_tracks: &[TrackMetadata],
+) -> Vec<SpotifyAlbumSummary> {
+    {
+        let guard = morocco_releases_cache().lock().await;
+        if let Some((ts, list)) = guard.as_ref() {
+            if ts.elapsed() < MOROCCO_CACHE_TTL && !list.is_empty() {
+                return list.clone();
+            }
+        }
+    }
+
+    let mut artist_ids: Vec<(String, String)> = Vec::new();
+    let mut seen_artists = std::collections::HashSet::new();
+
+    // Seed #1: Artists from Top Morocco chart (already resolved to Deezer IDs)
+    for t in morocco_tracks {
+        if let Some(aid) = t.artist_id.as_deref() {
+            let raw = aid.trim().strip_prefix("dz_").unwrap_or(aid.trim());
+            if !raw.is_empty()
+                && raw.chars().all(|c| c.is_ascii_digit())
+                && seen_artists.insert(raw.to_string())
+            {
+                let name = primary_artist_clean(&t.artist);
+                artist_ids.push((raw.to_string(), name));
+            }
+        }
+    }
+
+    // Seed #2: Supplement from Deezer "Rap Maroc" playlist if we have fewer than 18 artists
+    if artist_ids.len() < 18 {
+        if let Ok(pl_search) =
+            get_json(http, "https://api.deezer.com/search/playlist?q=Rap%20Maroc&limit=3").await
+        {
+            if let Some(pl_id) = pl_search
+                .get("data")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|p| p.get("id"))
+                .and_then(|v| v.as_u64())
+            {
+                let tracks_url = format!("https://api.deezer.com/playlist/{pl_id}/tracks?limit=40");
+                if let Ok(pl_tracks) = get_json(http, &tracks_url).await {
+                    if let Some(arr) = pl_tracks.get("data").and_then(|v| v.as_array()) {
+                        for item in arr {
+                            if artist_ids.len() >= 18 {
+                                break;
+                            }
+                            if let (Some(id), Some(name)) = (
+                                item.get("artist")
+                                    .and_then(|a| a.get("id"))
+                                    .and_then(|v| v.as_u64()),
+                                item.get("artist")
+                                    .and_then(|a| a.get("name"))
+                                    .and_then(|v| v.as_str()),
+                            ) {
+                                let raw = id.to_string();
+                                if seen_artists.insert(raw.clone()) {
+                                    artist_ids.push((raw, name.trim().to_string()));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    artist_ids.truncate(18);
+    if artist_ids.is_empty() {
+        return Vec::new();
+    }
+
+    let sem = Arc::new(Semaphore::new(5));
+    let mut handles = Vec::with_capacity(artist_ids.len());
+    for (aid, artist_name) in artist_ids {
+        let http_c = http.clone();
+        let sem_c = sem.clone();
+        handles.push(tokio::spawn(async move {
+            let _permit = sem_c.acquire_owned().await.ok();
+            let url = format!("https://api.deezer.com/artist/{aid}/albums?limit=5");
+            let json = get_json(&http_c, &url).await.ok()?;
+            let arr = json.get("data")?.as_array()?;
+            let mut albums = Vec::new();
+            for item in arr {
+                let Some(id) = item.get("id").and_then(|v| v.as_u64()) else {
+                    continue;
+                };
+                let Some(name) = item.get("title").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let release_date = item
+                    .get("release_date")
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| s.len() >= 10 && *s != "0000-00-00")
+                    .map(String::from);
+                let Some(rd) = release_date else {
+                    continue;
+                };
+                let cover_url = best_deezer_cover(item);
+                let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
+                albums.push(SpotifyAlbumSummary {
+                    id: format!("dz_{id}"),
+                    name: name.to_string(),
+                    artist: artist_name.clone(),
+                    total_tracks: 0,
+                    cover_url,
+                    release_date: Some(rd),
+                    spotify_url: link,
+                });
+            }
+            Some(albums)
+        }));
+    }
+
+    let mut seen_albums = std::collections::HashSet::new();
+    let mut all_albums: Vec<SpotifyAlbumSummary> = Vec::new();
+    for h in handles {
+        if let Ok(Some(list)) = h.await {
+            for al in list {
+                if seen_albums.insert(al.id.clone()) {
+                    all_albums.push(al);
+                }
+            }
+        }
+    }
+
+    // Sort newest release_date first
+    all_albums.sort_by(|a, b| {
+        b.release_date
+            .as_deref()
+            .unwrap_or("")
+            .cmp(a.release_date.as_deref().unwrap_or(""))
+    });
+
+    // Prefer last 90 days; fall back to top 12 newest so the section is never empty.
+    let cutoff = cutoff_ymd_days_ago(90);
+    let recent: Vec<SpotifyAlbumSummary> = all_albums
+        .iter()
+        .filter(|a| a.release_date.as_deref().unwrap_or("") >= cutoff.as_str())
+        .cloned()
+        .take(12)
+        .collect();
+
+    let result = if recent.len() >= 6 {
+        recent
+    } else {
+        all_albums.into_iter().take(12).collect()
+    };
+
+    if !result.is_empty() {
+        let mut guard = morocco_releases_cache().lock().await;
+        *guard = Some((Instant::now(), result.clone()));
+    }
+    result
 }
 
 fn find_case_insensitive_char_boundary(haystack: &str, needle: &str) -> Option<usize> {
@@ -1398,9 +1588,12 @@ pub async fn fetch_home_feed(
         }
     };
 
+    let morocco_new_releases = fetch_morocco_new_releases(http, &morocco_tracks).await;
+
     Ok(HomeFeed {
         trending_tracks,
         morocco_tracks,
+        morocco_new_releases,
         top_playlists,
         top_albums,
     })

@@ -160,6 +160,7 @@ export interface CacheStats {
 export interface HomeFeed {
   trendingTracks: TrackMetadata[];
   moroccoTracks: TrackMetadata[];
+  moroccoNewReleases?: SpotifyAlbumSummary[];
   topPlaylists: SpotifyPlaylistSummary[];
   topAlbums: SpotifyAlbumSummary[];
 }
