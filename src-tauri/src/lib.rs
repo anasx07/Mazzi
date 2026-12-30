@@ -700,6 +700,11 @@ pub fn run() {
             tauri::async_runtime::spawn_blocking(|| {
                 let _ = device::get_identity();
             });
+            // Silently keep managed yt-dlp updated (at most once every 24h).
+            let update_handle = handle.clone();
+            tauri::async_runtime::spawn(async move {
+                downloader::maybe_auto_update_ytdlp(&update_handle).await;
+            });
             taskbar::init(handle);
             Ok(())
         })
