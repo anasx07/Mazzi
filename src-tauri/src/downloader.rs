@@ -126,6 +126,10 @@ pub fn managed_ffmpeg_path(app: &AppHandle) -> PathBuf {
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
+pub(crate) fn apply_no_window_pub(cmd: &mut Command) {
+    apply_no_window(cmd);
+}
+
 fn apply_no_window(cmd: &mut Command) {
     #[cfg(target_os = "windows")]
     {
@@ -182,7 +186,7 @@ async fn probe_command(program: &str, args: &[&str]) -> Option<String> {
 }
 
 /// Returns (program, prefix_args, display_label, version)
-async fn detect_yt_dlp(app: &AppHandle) -> Option<(String, Vec<String>, String, String)> {
+pub(crate) async fn detect_yt_dlp(app: &AppHandle) -> Option<(String, Vec<String>, String, String)> {
     // Use ONLY the managed self-contained binary in app_data_dir/bin/ (no system/Python fallback).
     let managed = managed_ytdlp_path(app);
     if managed.exists() {
@@ -727,6 +731,17 @@ pub async fn download_track(
     track: &TrackMetadata,
     quality: &str,
 ) -> Result<String, String> {
+    download_track_with_override(app, cfg, track, quality, None, false).await
+}
+
+pub async fn download_track_with_override(
+    app: &AppHandle,
+    cfg: &SpotifyConfig,
+    track: &TrackMetadata,
+    quality: &str,
+    override_url: Option<&str>,
+    overwrite: bool,
+) -> Result<String, String> {
     let (_preset_id, format, bitrate_kbps, label) = resolve_preset(quality);
 
     let (program, prefix_args, _label, _ver) = detect_yt_dlp(app).await.ok_or_else(|| {
@@ -756,7 +771,12 @@ pub async fn download_track(
     let stem = format!("{safe_base} [{safe_id}]");
     let final_path = out_dir.join(format!("{stem}.{format}"));
 
-    if final_path.exists() {
+    let validated_override = match override_url {
+        Some(u) if !u.trim().is_empty() => Some(crate::ytmatch::validate_youtube_url(u)?),
+        _ => None,
+    };
+
+    if !overwrite && final_path.exists() {
         let path_str = final_path.to_string_lossy().to_string();
         emit_progress(
             app,
@@ -813,20 +833,34 @@ pub async fn download_track(
         format!("{bitrate_kbps}K")
     };
 
-    // Build smart search attempt (official audio + duration window) with fallback
+    // Build 2-stage smart search (ranked candidates with bidirectional variant + junk filtering)
+    // and lock the winning YouTube video URL so client retries never fall back to a wrong video.
     let target_sec = track.duration_ms / 1000;
-    let smart_query = format!(
-        "ytsearch5:{} - {} official audio",
-        track.artist.trim(),
-        track.title.trim()
-    );
-    let fallback_query = format!(
-        "ytsearch1:{} - {} audio",
-        track.artist.trim(),
-        track.title.trim()
-    );
+    let locked_url: Option<String> = if let Some(ref ov) = validated_override {
+        Some(ov.clone())
+    } else {
+        match crate::ytmatch::search_candidates(app, &track.artist, &track.title, target_sec, None, 8).await {
+            Ok(candidates) => candidates.into_iter().next().map(|c| c.url),
+            Err(_) => None,
+        }
+    };
 
-    let duration_filter = if target_sec > 20 {
+    let smart_query = locked_url.clone().unwrap_or_else(|| {
+        format!(
+            "ytsearch5:{} - {}",
+            track.artist.trim(),
+            track.title.trim()
+        )
+    });
+    let fallback_query = locked_url.clone().unwrap_or_else(|| {
+        format!(
+            "ytsearch1:{} - {}",
+            track.artist.trim(),
+            track.title.trim()
+        )
+    });
+
+    let duration_filter = if locked_url.is_none() && target_sec > 20 {
         let min_sec = target_sec.saturating_sub(25);
         let max_sec = target_sec + 35;
         Some(format!("duration>={min_sec} & duration<={max_sec}"))

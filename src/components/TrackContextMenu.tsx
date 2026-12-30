@@ -9,6 +9,7 @@ import {
   Play,
   Trash2,
   User,
+  Wrench,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
@@ -237,6 +238,19 @@ export function TrackContextMenu() {
           Download
         </button>
       )}
+
+      <button
+        onClick={() => {
+          window.dispatchEvent(
+            new CustomEvent("mazzi:fix-audio", { detail: track })
+          );
+          closeContextMenu();
+        }}
+        className={itemClass}
+      >
+        <Wrench size={14} />
+        Fix Wrong Audio
+      </button>
 
       {playlistId && (
         <>
