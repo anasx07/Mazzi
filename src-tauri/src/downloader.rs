@@ -9,10 +9,17 @@ use tokio::sync::Semaphore;
 
 const MAX_CONCURRENT_DOWNLOADS: usize = 3;
 static DOWNLOAD_SEMAPHORE: OnceLock<Semaphore> = OnceLock::new();
+static ENGINE_RWLOCK: OnceLock<tokio::sync::RwLock<()>> = OnceLock::new();
 static ACTIVE_PIDS: OnceLock<StdMutex<HashSet<u32>>> = OnceLock::new();
 
 fn download_semaphore() -> &'static Semaphore {
     DOWNLOAD_SEMAPHORE.get_or_init(|| Semaphore::new(MAX_CONCURRENT_DOWNLOADS))
+}
+
+/// Shared read lock held by downloads; exclusive write lock held by engine updates
+/// so `yt-dlp -U` and `ffmpeg.exe` replacement can never collide with a new download.
+fn engine_rwlock() -> &'static tokio::sync::RwLock<()> {
+    ENGINE_RWLOCK.get_or_init(|| tokio::sync::RwLock::new(()))
 }
 
 fn active_pids() -> &'static StdMutex<HashSet<u32>> {
@@ -441,6 +448,9 @@ pub async fn install_ffmpeg(app: &AppHandle, http: &reqwest::Client) -> Result<(
     if !cfg!(target_os = "windows") {
         return Err("Automatic FFmpeg installer is currently supported on Windows only.".to_string());
     }
+    let Ok(_engine_write_guard) = engine_rwlock().try_write() else {
+        return Err("A download or engine update is currently in progress. Wait for it to finish before updating FFmpeg.".to_string());
+    };
     if has_active_processes() {
         return Err("A download is currently in progress. Wait for it to finish before updating FFmpeg.".to_string());
     }
@@ -556,6 +566,9 @@ pub async fn update_ytdlp(app: &AppHandle) -> Result<String, String> {
     if !managed.exists() {
         return Err("Managed yt-dlp binary not installed yet.".to_string());
     }
+    let Ok(_engine_write_guard) = engine_rwlock().try_write() else {
+        return Err("A download or engine update is currently in progress. Wait for it to finish before updating yt-dlp.".to_string());
+    };
     if has_active_processes() {
         return Err("A download is currently in progress. Wait for it to finish before updating yt-dlp.".to_string());
     }
@@ -953,6 +966,8 @@ pub async fn download_track(
         .acquire()
         .await
         .map_err(|_| "Download queue closed".to_string())?;
+    // Wait cleanly if an engine update (`yt-dlp -U` / FFmpeg extract) holds the write lock.
+    let _engine_read_guard = engine_rwlock().read().await;
 
     let (status, last_stderr) = run_ytdlp(smart_query, duration_filter.clone(), None).await?;
     // yt-dlp returns exit code 101 when --max-downloads limit is reached (expected success).
