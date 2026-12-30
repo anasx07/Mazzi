@@ -5,7 +5,6 @@ import {
   Cloud,
   Download,
   HardDrive,
-  Heart,
   Loader2,
   Play,
   Search,
@@ -14,18 +13,12 @@ import {
 } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
-import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { TrackRowsSkeleton } from "../components/Skeletons";
+import { TrackRow } from "../components/TrackRow";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
-import {
-  formatDurationMs,
-  formatTotalDuration,
-  stripHtml,
-} from "../utils/format";
-import { setTrackDragData } from "../utils/trackDrag";
+import { formatTotalDuration, stripHtml } from "../utils/format";
 import { useShallow } from "zustand/react/shallow";
 
 export function CollectionView() {
@@ -290,7 +283,7 @@ export function CollectionView() {
 
       {/* Tracklist */}
       <div className="px-6">
-        <div className="sticky top-0 z-10 bg-panel/95 backdrop-blur-md grid grid-cols-[36px_minmax(0,1fr)_auto_48px] items-center gap-4 px-4 py-2 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+        <div className="sticky top-0 z-10 bg-panel/95 backdrop-blur-md grid grid-cols-[36px_minmax(0,1fr)_88px_48px] items-center gap-3 px-3 py-2 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
           <span className="text-center">#</span>
           <span>Title</span>
           <span className="text-right">Status</span>
@@ -305,7 +298,6 @@ export function CollectionView() {
             idx: number
           ) => {
             const isCurrent = currentTrack?.id === track.id;
-            const isActivelyPlaying = isCurrent && isPlaying;
             const savedTrack = library.savedTracks.find(
               (t) => t.id === track.id
             );
@@ -320,145 +312,67 @@ export function CollectionView() {
                 dl.status === "processing");
 
             return (
-              <div
+              <TrackRow
                 key={`${track.id}-${idx}`}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = "copy";
-                  setTrackDragData(e, track);
-                }}
+                track={track}
+                index={idx}
+                isCurrent={isCurrent}
+                isPlaying={isPlaying}
+                isLiked={isLiked}
+                showAlbum={false}
+                onPlay={() => playTrack(track, importPreview.tracks)}
+                onToggleLike={() => void toggleLikeTrack(track)}
+                onOpenArtist={openArtist}
                 onContextMenu={(e) =>
                   openTrackContextMenu(e, track, {
                     queue: importPreview.tracks,
                   })
                 }
-                className={`group grid grid-cols-[36px_minmax(0,1fr)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
-                  isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
-                }`}
-              >
-                {/* Index / Equalizer / Play */}
-                <button
-                  onClick={() => playTrack(track, importPreview.tracks)}
-                  className="w-7 h-7 flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer"
-                >
-                  {isActivelyPlaying ? (
-                    <span className="group-hover:hidden flex items-end gap-[2px] h-3.5">
-                      <span className="eq-bar" />
-                      <span className="eq-bar" />
-                      <span className="eq-bar" />
-                    </span>
-                  ) : (
-                    <span
-                      className={`group-hover:hidden tabular-nums ${
-                        isCurrent ? "text-accent font-bold" : ""
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-                  )}
-                  <Play
-                    size={14}
-                    className="hidden group-hover:inline-block fill-current"
-                  />
-                </button>
-
-                {/* Cover + Title + Clickable Artists */}
-                <button
-                  onClick={() => playTrack(track, importPreview.tracks)}
-                  className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
-                >
-                  <CoverImage
-                    localPath={track.localCoverPath}
-                    remoteUrl={track.coverUrl}
-                    alt={track.title}
-                    className="w-10 h-10 rounded shrink-0"
-                    iconSize={16}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className={`text-sm font-semibold truncate ${
-                        isCurrent ? "text-accent" : "text-white"
-                      }`}
-                    >
-                      {track.title}
-                    </div>
-                    <ArtistLinks
-                      artist={track.artist}
-                      artistId={track.artistId}
-                      trackId={track.id}
-                      enrich
-                      onOpenArtist={openArtist}
-                      className="block text-xs text-zinc-400"
-                    />
-                  </div>
-                </button>
-
-                {/* Status / Actions */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {isLocal && (
-                    <span
-                      title="Downloaded locally"
-                      className="inline-flex items-center justify-center p-1 rounded-full bg-accent/15 text-accent"
-                    >
-                      <HardDrive size={11} />
-                    </span>
-                  )}
-                  {onVps && (
-                    <span
-                      title="Available on Mazzi Server"
-                      className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
-                    >
-                      <Cloud size={11} />
-                    </span>
-                  )}
-                  {!isLocal && (
+                statusSlot={
+                  <>
+                    {isLocal && (
+                      <span
+                        title="Downloaded locally"
+                        className="inline-flex items-center justify-center p-1 rounded-full bg-accent/15 text-accent"
+                      >
+                        <HardDrive size={11} />
+                      </span>
+                    )}
+                    {onVps && (
+                      <span
+                        title="Available on Mazzi Server"
+                        className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
+                      >
+                        <Cloud size={11} />
+                      </span>
+                    )}
+                  </>
+                }
+                extraActions={
+                  !isLocal ? (
                     <button
+                      type="button"
                       disabled={Boolean(busy)}
                       onClick={(e) => {
                         e.stopPropagation();
                         void downloadTrack(track, true);
                       }}
                       title="Download"
+                      aria-label={`Download ${track.title}`}
                       className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 p-1 text-zinc-400 hover:text-accent cursor-pointer transition-opacity disabled:opacity-100"
                     >
                       {busy ? (
-                        <Loader2 size={13} className="animate-spin text-accent" />
+                        <Loader2
+                          size={13}
+                          className="animate-spin text-accent"
+                        />
                       ) : (
                         <Download size={13} />
                       )}
                     </button>
-                  )}
-                  <AddToPlaylistMenu
-                    track={track}
-                    iconSize={15}
-                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
-                  />
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void toggleLikeTrack(track);
-                    }}
-                    title={isLiked ? "Unlike" : "Save to Liked Songs"}
-                    className={`p-1 cursor-pointer transition-colors ${
-                      isLiked
-                        ? "text-accent"
-                        : "text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
-                    }`}
-                  >
-                    <Heart
-                      size={14}
-                      className={isLiked ? "fill-accent text-accent" : ""}
-                    />
-                  </button>
-                </div>
-
-                {/* Duration */}
-                <span className="text-xs text-zinc-400 tabular-nums text-right">
-                  {track.durationMs > 0
-                    ? formatDurationMs(track.durationMs)
-                    : "—"}
-                </span>
-              </div>
+                  ) : null
+                }
+              />
             );
           };
 
