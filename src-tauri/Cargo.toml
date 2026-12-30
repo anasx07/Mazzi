@@ -1,6 +1,6 @@
 [package]
 name = "mazzi"
-version = "0.0.13"
+version = "0.0.14"
 description = "Mazzi — Spotify metadata & offline local music desktop player"
 authors = ["Mazzi"]
 edition = "2021"
