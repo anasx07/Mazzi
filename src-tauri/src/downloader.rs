@@ -42,6 +42,14 @@ impl Drop for PidGuard {
     }
 }
 
+/// Check whether any yt-dlp/ffmpeg child process is currently running.
+pub fn has_active_processes() -> bool {
+    active_pids()
+        .lock()
+        .map(|set| !set.is_empty())
+        .unwrap_or(false)
+}
+
 /// Kill any active yt-dlp/ffmpeg child processes when the app exits.
 pub fn kill_active_processes() {
     let pids: Vec<u32> = active_pids()
@@ -433,6 +441,9 @@ pub async fn install_ffmpeg(app: &AppHandle, http: &reqwest::Client) -> Result<(
     if !cfg!(target_os = "windows") {
         return Err("Automatic FFmpeg installer is currently supported on Windows only.".to_string());
     }
+    if has_active_processes() {
+        return Err("A download is currently in progress. Wait for it to finish before updating FFmpeg.".to_string());
+    }
 
     let asset_name = "ffmpeg-master-latest-win64-gpl.zip";
     let url = format!("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/{asset_name}");
@@ -545,6 +556,9 @@ pub async fn update_ytdlp(app: &AppHandle) -> Result<String, String> {
     if !managed.exists() {
         return Err("Managed yt-dlp binary not installed yet.".to_string());
     }
+    if has_active_processes() {
+        return Err("A download is currently in progress. Wait for it to finish before updating yt-dlp.".to_string());
+    }
     let mut cmd = Command::new(managed);
     cmd.env("PYTHONUTF8", "1")
         .env("PYTHONIOENCODING", "utf-8")
@@ -593,7 +607,7 @@ pub async fn maybe_auto_update_ytdlp(app: &AppHandle) {
     }
     // Wait briefly so app launch stays instant.
     tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-    if !managed_ytdlp_path(app).exists() {
+    if !managed_ytdlp_path(app).exists() || has_active_processes() {
         return;
     }
     let _ = update_ytdlp(app).await;

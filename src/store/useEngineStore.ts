@@ -21,6 +21,7 @@ interface EngineStore {
   dialogOpen: boolean;
   isInstalling: boolean;
   isUpdatingYtdlp: boolean;
+  isUpdatingFfmpeg: boolean;
   hasAutoStarted: boolean;
   initListener: () => Promise<() => void>;
   startInstall: (engines: EngineName[]) => Promise<void>;
@@ -29,6 +30,7 @@ interface EngineStore {
   restore: () => void;
   dismiss: () => void;
   updateYtdlp: () => Promise<void>;
+  updateFfmpeg: () => Promise<void>;
 }
 
 const initialProgress = (): Record<EngineName, EngineInstallProgress> => ({
@@ -56,6 +58,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   dialogOpen: false,
   isInstalling: false,
   isUpdatingYtdlp: false,
+  isUpdatingFfmpeg: false,
   hasAutoStarted: false,
 
   initListener: async () => {
@@ -142,6 +145,16 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
       useMazziStore.getState().showToast(`Update failed: ${String(e)}`);
     } finally {
       set({ isUpdatingYtdlp: false });
+    }
+  },
+
+  updateFfmpeg: async () => {
+    if (get().isUpdatingFfmpeg || get().isInstalling) return;
+    set({ isUpdatingFfmpeg: true });
+    try {
+      await get().startInstall(["ffmpeg"]);
+    } finally {
+      set({ isUpdatingFfmpeg: false });
     }
   },
 }));
