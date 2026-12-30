@@ -333,6 +333,7 @@ function savePendingTempDeletes(map: Map<string, string>) {
 }
 
 const pendingTempDeletes = loadPendingTempDeletes();
+const inFlightStreamPreps = new Set<string>();
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
@@ -1578,10 +1579,18 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   prepareTrackForVpsStream: async (track, opts) => {
     const cfg = get().config;
     if (!cfg.serverUrl?.trim()) return;
-    if (get().preparingStreamId === track.id) return;
-
     const silent = Boolean(opts?.silent);
-    set({ preparingStreamId: track.id });
+    if (inFlightStreamPreps.has(track.id)) {
+      if (!silent) {
+        set({ preparingStreamId: track.id });
+      }
+      return;
+    }
+
+    inFlightStreamPreps.add(track.id);
+    if (!silent || !get().preparingStreamId) {
+      set({ preparingStreamId: track.id });
+    }
     if (!silent) {
       get().showToast(`Preparing "${track.title}"...`);
     }
@@ -1677,6 +1686,8 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       if (!silent || get().currentTrack?.id === track.id) {
         get().showToast(`Stream prep failed: ${String(e)}`);
       }
+    } finally {
+      inFlightStreamPreps.delete(track.id);
     }
   },
 
@@ -1875,10 +1886,13 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }),
 
   playTrack: (track, queue) => {
-    // Clean up any previously played temp files that have finished uploading to VPS
+    // Clean up previously played temp files ONLY once they are safely on VPS
+    // or no longer in the active queue (keeps Previous-track playback working if upload failed).
+    const activeQueueIds = new Set((queue ?? get().queue).map((t) => t.id));
     let changed = false;
     for (const [id, path] of Array.from(pendingTempDeletes.entries())) {
-      if (id !== track.id) {
+      const onServerNow = Boolean(get().serverTracks[id]);
+      if (id !== track.id && (onServerNow || !activeQueueIds.has(id))) {
         pendingTempDeletes.delete(id);
         changed = true;
         void invoke("delete_local_file", { path }).catch(() => {});
