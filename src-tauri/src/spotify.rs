@@ -308,6 +308,7 @@ impl SpotifyClientState {
                             total_tracks,
                             cover_url,
                             release_date,
+                            record_type: None,
                             spotify_url,
                         })
                     })

@@ -1121,43 +1121,56 @@ export function HomeView() {
           title="New Releases in Morocco"
           subtitle="Latest drops from artists trending in Morocco"
         >
-          {homeFeed.moroccoNewReleases.slice(0, 12).map((al) => (
-            <button
-              key={al.id}
-              onClick={() => void handleImportDeezer(al.id, "album")}
-              title={
-                al.releaseDate
-                  ? `${al.name} — Released ${al.releaseDate}`
-                  : al.name
-              }
-              className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
-            >
-              <div className="relative">
-                <CoverImage
-                  remoteUrl={al.coverUrl}
-                  alt={al.name}
-                  className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
-                  iconSize={28}
-                />
-                {al.releaseDate && (
-                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-[10px] font-semibold text-zinc-200 tabular-nums">
-                    {al.releaseDate}
+          {homeFeed.moroccoNewReleases.slice(0, 20).map((al) => {
+            const typeLabel =
+              al.recordType === "single"
+                ? "Single"
+                : al.recordType === "ep"
+                ? "EP"
+                : al.recordType === "album"
+                ? "Album"
+                : al.recordType === "compile"
+                ? "Compilation"
+                : null;
+            return (
+              <button
+                key={al.id}
+                onClick={() => void handleImportDeezer(al.id, "album")}
+                title={
+                  al.releaseDate
+                    ? `${al.name}${typeLabel ? ` (${typeLabel})` : ""} — Released ${al.releaseDate}`
+                    : al.name
+                }
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              >
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={al.coverUrl}
+                    alt={al.name}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  {al.releaseDate && (
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-[10px] font-semibold text-zinc-200 tabular-nums">
+                      {al.releaseDate}
+                    </span>
+                  )}
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <Play size={17} className="fill-black ml-0.5" />
                   </span>
-                )}
-                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                  <Play size={17} className="fill-black ml-0.5" />
-                </span>
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-white truncate">
-                  {al.name}
                 </div>
-                <div className="text-xs text-zinc-400 truncate mt-0.5">
-                  {al.artist}
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-white truncate">
+                    {al.name}
+                  </div>
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
+                    {al.artist}
+                    {typeLabel ? ` · ${typeLabel}` : ""}
+                  </div>
                 </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </CarouselSection>
       )}
 
