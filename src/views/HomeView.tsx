@@ -108,6 +108,7 @@ export function HomeView() {
     loadTasteFeeds,
     setActiveView,
     playTrack,
+    fillQueueFromRadio,
     togglePlayPause,
     openArtist,
     openUserProfile,
@@ -134,6 +135,7 @@ export function HomeView() {
       loadTasteFeeds: s.loadTasteFeeds,
       setActiveView: s.setActiveView,
       playTrack: s.playTrack,
+      fillQueueFromRadio: s.fillQueueFromRadio,
       togglePlayPause: s.togglePlayPause,
       openArtist: s.openArtist,
       openUserProfile: s.openUserProfile,
@@ -299,6 +301,9 @@ export function HomeView() {
       );
       if (album.tracks?.length > 0) {
         playTrack(album.tracks[0], album.tracks);
+        if (album.tracks.length === 1) {
+          void fillQueueFromRadio(album.tracks[0]);
+        }
       } else {
         showToast(`No tracks found in "${name}"`);
       }

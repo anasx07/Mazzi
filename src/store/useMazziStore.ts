@@ -185,6 +185,7 @@ interface MazziStore {
   loadTasteFeeds: () => Promise<void>;
   toggleAutoplay: () => void;
   triggerAutoplayRadio: (seedTrack: TrackMetadata) => Promise<void>;
+  fillQueueFromRadio: (seedTrack: TrackMetadata) => Promise<void>;
 
   // Player
   currentTrack: TrackMetadata | null;
@@ -1771,6 +1772,36 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         return;
       }
       set({ isLoadingRadio: false, isPlaying: false });
+    }
+  },
+
+  fillQueueFromRadio: async (seedTrack) => {
+    const { config, serverConnected, autoplayEnabled, queue } = get();
+    if (!autoplayEnabled || !config.serverUrl?.trim() || !serverConnected) return;
+    try {
+      const exclude = queue.map((t) => t.id).slice(-40);
+      const radioTracks = await invoke<TrackMetadata[]>("server_fetch_radio", {
+        artistId: seedTrack.artistId ?? null,
+        artistName: seedTrack.artist,
+        exclude,
+        limit: 10,
+      });
+      // Guard against the user switching songs while fetching.
+      if (get().currentTrack?.id !== seedTrack.id) return;
+      if (radioTracks.length === 0) return;
+      const curQueue = get().queue;
+      const existingIds = new Set(curQueue.map((t) => t.id));
+      const fresh = radioTracks.filter((t) => !existingIds.has(t.id));
+      if (fresh.length === 0) return;
+      set((state) => ({
+        queue: [...state.queue, ...fresh],
+        originalQueue:
+          state.shuffle && state.originalQueue.length > 0
+            ? [...state.originalQueue, ...fresh]
+            : state.originalQueue,
+      }));
+    } catch {
+      // Silent best-effort queue fill
     }
   },
 
