@@ -128,6 +128,7 @@ export function TrackRow({
             artist={track.artist}
             artistId={track.artistId}
             trackId={track.id}
+            enrich
             onOpenArtist={onOpenArtist}
             className="block text-xs text-zinc-400"
           />

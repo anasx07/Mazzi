@@ -386,6 +386,7 @@ export function CollectionView() {
                       artist={track.artist}
                       artistId={track.artistId}
                       trackId={track.id}
+                      enrich
                       onOpenArtist={openArtist}
                       className="block text-xs text-zinc-400"
                     />
