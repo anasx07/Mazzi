@@ -462,6 +462,33 @@ pub async fn fetch_morocco_chart(
     Ok(parsed.tracks.into_iter().map(Into::into).collect())
 }
 
+pub async fn fetch_morocco_new_releases(
+    http: &Client,
+    cfg: &SpotifyConfig,
+) -> Result<Vec<crate::models::SpotifyAlbumSummary>, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let resp = with_auth(
+        http.get(format!("{base}/api/charts/morocco/releases")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to fetch Morocco new releases from server: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to fetch Morocco new releases").await);
+    }
+    #[derive(serde::Deserialize)]
+    struct Resp {
+        #[serde(default)]
+        releases: Vec<crate::models::SpotifyAlbumSummary>,
+    }
+    let parsed: Resp = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid Morocco new releases JSON: {e}"))?;
+    Ok(parsed.releases)
+}
+
 pub async fn fetch_my_stats(
     http: &Client,
     cfg: &SpotifyConfig,
