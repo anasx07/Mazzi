@@ -297,6 +297,16 @@ async fn server_upload_track(
 }
 
 #[tauri::command]
+async fn server_create_stream_ticket(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    track_id: String,
+) -> Result<Option<server::StreamTicketResult>, String> {
+    let cfg = storage::load_config(&app)?;
+    server::create_stream_ticket(&state.http, &cfg, &track_id).await
+}
+
+#[tauri::command]
 async fn server_list_tracks(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -738,6 +748,7 @@ pub fn run() {
             server_push_library,
             server_pull_library,
             server_upload_track,
+            server_create_stream_ticket,
             server_list_tracks,
             server_download_track,
             server_record_taste_event,

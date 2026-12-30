@@ -204,6 +204,48 @@ pub async fn upload_track(
     Ok(uploaded)
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamTicketResult {
+    pub ticket: String,
+    pub expires_at: i64,
+    pub stream_url: String,
+}
+
+/// Requests a short-lived, track- and device-scoped HMAC stream ticket so <audio> URLs
+/// never carry the long-lived API key in query strings.
+/// Returns `Ok(None)` when talking to an older server that doesn't expose `/api/stream-ticket/{id}` yet.
+pub async fn create_stream_ticket(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    track_id: &str,
+) -> Result<Option<StreamTicketResult>, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let clean_id = track_id.trim();
+    if clean_id.is_empty() {
+        return Err("Missing track ID".to_string());
+    }
+    let resp = with_auth(
+        http.post(format!("{base}/api/stream-ticket/{clean_id}")),
+        &cfg.server_api_key,
+    )
+    .send()
+    .await
+    .map_err(|e| format!("Failed to request stream ticket: {e}"))?;
+
+    if matches!(resp.status().as_u16(), 404 | 405) {
+        return Ok(None);
+    }
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to request stream ticket").await);
+    }
+    let parsed = resp
+        .json::<StreamTicketResult>()
+        .await
+        .map_err(|e| format!("Invalid stream ticket JSON: {e}"))?;
+    Ok(Some(parsed))
+}
+
 pub async fn list_tracks(
     http: &Client,
     cfg: &SpotifyConfig,

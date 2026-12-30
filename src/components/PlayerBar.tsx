@@ -69,6 +69,53 @@ function buildStreamUrl(
   return `${cleanBase}${streamPath}${qs ? `?${qs}` : ""}`;
 }
 
+interface StreamTicketResponse {
+  ticket: string;
+  expiresAt: number;
+  streamUrl: string;
+}
+
+const STREAM_TICKET_MIN_TTL_MS = 60_000;
+const streamTicketCache = new Map<string, { url: string; expiresAt: number }>();
+
+async function resolveVpsStreamUrl(
+  baseUrl: string,
+  trackId: string,
+  streamPath: string,
+  legacyApiKey: string | undefined,
+  deviceId: string
+): Promise<string> {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, "");
+  const cacheKey = `${cleanBase}::${trackId}`;
+  const cached = streamTicketCache.get(cacheKey);
+  if (cached && cached.expiresAt - STREAM_TICKET_MIN_TTL_MS > Date.now()) {
+    return cached.url;
+  }
+
+  try {
+    const res = await invoke<StreamTicketResponse | null>(
+      "server_create_stream_ticket",
+      { trackId }
+    );
+    if (res && res.streamUrl) {
+      const fullUrl = `${cleanBase}${res.streamUrl}`;
+      streamTicketCache.set(cacheKey, {
+        url: fullUrl,
+        expiresAt: res.expiresAt,
+      });
+      if (streamTicketCache.size > 120) {
+        const oldest = streamTicketCache.keys().next().value;
+        if (oldest) streamTicketCache.delete(oldest);
+      }
+      return fullUrl;
+    }
+  } catch {
+    // Fall through to legacy query token only if ticket minting fails on an older server.
+  }
+
+  return buildStreamUrl(cleanBase, streamPath, legacyApiKey, deviceId);
+}
+
 export function PlayerBar() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const preloadRef = useRef<HTMLAudioElement | null>(null);
@@ -209,19 +256,46 @@ export function PlayerBar() {
   }, [deviceIdReady]);
 
   const serverTrack = currentTrack ? serverTracks[currentTrack.id] : undefined;
-  const vpsStreamUrl =
-    deviceIdReady && serverTrack && config.serverUrl?.trim()
-      ? buildStreamUrl(
-          config.serverUrl,
-          serverTrack.streamUrl,
-          config.serverApiKey,
-          deviceId
-        )
-      : null;
+  const [vpsStreamUrl, setVpsStreamUrl] = useState<string | null>(null);
   const localAudioSrc = resolveAudioSrc(
     currentTrack?.localAudioPath ??
       (currentTrack ? tempLocalAudio[currentTrack.id] : null)
   );
+
+  useEffect(() => {
+    const baseUrl = config.serverUrl?.trim();
+    if (!deviceIdReady || !currentTrack || !serverTrack || !baseUrl) {
+      setVpsStreamUrl(null);
+      return;
+    }
+    if (!forceVpsFallback && localAudioSrc) {
+      setVpsStreamUrl(null);
+      return;
+    }
+    let cancelled = false;
+    setVpsStreamUrl(null);
+    void resolveVpsStreamUrl(
+      baseUrl,
+      currentTrack.id,
+      serverTrack.streamUrl,
+      config.serverApiKey,
+      deviceId
+    ).then((url) => {
+      if (!cancelled) setVpsStreamUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    deviceIdReady,
+    currentTrack?.id,
+    serverTrack?.streamUrl,
+    config.serverUrl,
+    config.serverApiKey,
+    deviceId,
+    forceVpsFallback,
+    localAudioSrc,
+  ]);
   const audioSrc =
     !forceVpsFallback && localAudioSrc ? localAudioSrc : vpsStreamUrl;
   const usingLocalAudio = Boolean(!forceVpsFallback && localAudioSrc);
@@ -548,22 +622,27 @@ export function PlayerBar() {
       nextTrack.localAudioPath ?? tempLocalAudio[nextTrack.id]
     );
     const nextOnVps = serverTracks[nextTrack.id];
-    const nextVpsUrl =
-      deviceIdReady && nextOnVps && baseUrl
-        ? buildStreamUrl(
-            baseUrl,
-            nextOnVps.streamUrl,
-            config.serverApiKey,
-            deviceId
-          )
-        : null;
-    const nextSrc = nextLocalSrc ?? nextVpsUrl;
+    let preloadCancelled = false;
 
-    if (nextSrc && preloadRef.current) {
-      if (preloadRef.current.getAttribute("src") !== nextSrc) {
-        preloadRef.current.setAttribute("src", nextSrc);
+    if (nextLocalSrc && preloadRef.current) {
+      if (preloadRef.current.getAttribute("src") !== nextLocalSrc) {
+        preloadRef.current.setAttribute("src", nextLocalSrc);
         preloadRef.current.load();
       }
+    } else if (deviceIdReady && nextOnVps && baseUrl && preloadRef.current) {
+      void resolveVpsStreamUrl(
+        baseUrl,
+        nextTrack.id,
+        nextOnVps.streamUrl,
+        config.serverApiKey,
+        deviceId
+      ).then((nextVpsUrl) => {
+        if (preloadCancelled || !preloadRef.current) return;
+        if (preloadRef.current.getAttribute("src") !== nextVpsUrl) {
+          preloadRef.current.setAttribute("src", nextVpsUrl);
+          preloadRef.current.load();
+        }
+      });
     }
 
     // 2. Sequentially pre-warm the first uncached, unattempted track inside the `prefetchCount` window
@@ -579,6 +658,9 @@ export function PlayerBar() {
 
     prefetchedForRef.current.add(firstUncached.id);
     void prepareTrackForVpsStream(firstUncached, { silent: true });
+    return () => {
+      preloadCancelled = true;
+    };
   }, [
     currentTrack,
     passedPrefetchDelay,
