@@ -7,11 +7,43 @@ export interface ArtistCredit {
 }
 
 const MAX_CONTRIBUTOR_CACHE = 300;
+const CONTRIBUTOR_CACHE_KEY = "mazzi:track-contributors-v1";
 const contributorCache = new Map<string, ArtistCredit[]>();
 const pendingRequests = new Map<string, Promise<ArtistCredit[]>>();
 const MAX_CONCURRENT_ENRICH = 4;
 let activeEnrich = 0;
 const enrichQueue: (() => void)[] = [];
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+// Hydrate cached featuring artists from localStorage so revisiting albums makes 0 Deezer calls.
+try {
+  const raw = localStorage.getItem(CONTRIBUTOR_CACHE_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw) as [string, ArtistCredit[]][];
+    if (Array.isArray(parsed)) {
+      for (const entry of parsed.slice(-MAX_CONTRIBUTOR_CACHE)) {
+        if (Array.isArray(entry) && typeof entry[0] === "string" && Array.isArray(entry[1])) {
+          contributorCache.set(entry[0], entry[1]);
+        }
+      }
+    }
+  }
+} catch {
+  // ignore corrupted/unavailable storage
+}
+
+function schedulePersistContributorCache() {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    try {
+      const entries = Array.from(contributorCache.entries()).slice(-MAX_CONTRIBUTOR_CACHE);
+      localStorage.setItem(CONTRIBUTOR_CACHE_KEY, JSON.stringify(entries));
+    } catch {
+      // ignore quota/storage errors
+    }
+  }, 500);
+}
 
 function setContributorCache(key: string, value: ArtistCredit[]) {
   if (contributorCache.has(key)) contributorCache.delete(key);
@@ -20,6 +52,7 @@ function setContributorCache(key: string, value: ArtistCredit[]) {
     const oldest = contributorCache.keys().next().value;
     if (oldest !== undefined) contributorCache.delete(oldest);
   }
+  schedulePersistContributorCache();
 }
 
 function runWithEnrichLimit<T>(fn: () => Promise<T>): Promise<T> {
