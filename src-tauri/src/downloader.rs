@@ -168,7 +168,7 @@ async fn probe_command(program: &str, args: &[&str]) -> Option<String> {
 
 /// Returns (program, prefix_args, display_label, version)
 async fn detect_yt_dlp(app: &AppHandle) -> Option<(String, Vec<String>, String, String)> {
-    // Priority 1: Managed self-contained binary in app_data_dir/bin/
+    // Use ONLY the managed self-contained binary in app_data_dir/bin/ (no system/Python fallback).
     let managed = managed_ytdlp_path(app);
     if managed.exists() {
         let managed_str = managed.to_string_lossy().to_string();
@@ -177,27 +177,6 @@ async fn detect_yt_dlp(app: &AppHandle) -> Option<(String, Vec<String>, String, 
                 managed_str,
                 vec![],
                 "Managed yt-dlp (built-in)".to_string(),
-                version,
-            ));
-        }
-    }
-
-    // Priority 2: System yt-dlp / Python module fallback
-    let candidates: Vec<(&str, Vec<&str>, &str)> = vec![
-        ("yt-dlp", vec![], "yt-dlp"),
-        ("py", vec!["-m", "yt_dlp"], "py -m yt_dlp"),
-        ("python", vec!["-m", "yt_dlp"], "python -m yt_dlp"),
-        ("python3", vec!["-m", "yt_dlp"], "python3 -m yt_dlp"),
-    ];
-
-    for (prog, prefix, label) in candidates {
-        let mut args = prefix.clone();
-        args.push("--version");
-        if let Some(version) = probe_command(prog, &args).await {
-            return Some((
-                prog.to_string(),
-                prefix.into_iter().map(|s| s.to_string()).collect(),
-                label.to_string(),
                 version,
             ));
         }
