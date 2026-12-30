@@ -242,6 +242,8 @@ pub struct CacheStats {
 pub struct HomeFeed {
     pub trending_tracks: Vec<TrackMetadata>,
     pub morocco_tracks: Vec<TrackMetadata>,
+    #[serde(default)]
+    pub morocco_new_releases: Vec<SpotifyAlbumSummary>,
     pub top_playlists: Vec<SpotifyPlaylistSummary>,
     pub top_albums: Vec<SpotifyAlbumSummary>,
 }
