@@ -38,6 +38,16 @@ const WIDTH_STORAGE_KEY = "mazzi:right-sidebar-width";
 
 const MAX_ARTIST_CACHE = 150;
 const artistBannerCache = new Map<string, ArtistProfile>();
+const trackReleaseDateCache = new Map<string, string | null>();
+
+function setTrackReleaseDateCache(key: string, value: string | null) {
+  if (trackReleaseDateCache.has(key)) trackReleaseDateCache.delete(key);
+  trackReleaseDateCache.set(key, value);
+  if (trackReleaseDateCache.size > MAX_ARTIST_CACHE) {
+    const oldest = trackReleaseDateCache.keys().next().value;
+    if (oldest !== undefined) trackReleaseDateCache.delete(oldest);
+  }
+}
 
 function setArtistBannerCache(key: string, value: ArtistProfile) {
   if (artistBannerCache.has(key)) artistBannerCache.delete(key);
@@ -116,6 +126,9 @@ export function QueueDrawer() {
   const [aboutArtist, setAboutArtist] = useState<ArtistProfile | null>(null);
   const [aboutArtistLoading, setAboutArtistLoading] = useState(false);
   const [aboutFollowing, setAboutFollowing] = useState(false);
+  const [fetchedReleaseDate, setFetchedReleaseDate] = useState<string | null>(
+    null
+  );
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [playbackSec, setPlaybackSec] = useState(0);
@@ -209,6 +222,43 @@ export function QueueDrawer() {
       currentTrack.coverUrl
     : null;
   const ambientRgb = useDominantColor(queueOpen ? activeCover : null);
+
+  useEffect(() => {
+    if (!queueOpen || tab !== "now" || !currentTrack) {
+      setFetchedReleaseDate(null);
+      return;
+    }
+    if (currentTrack.releaseDate?.trim()) {
+      setFetchedReleaseDate(currentTrack.releaseDate.trim());
+      return;
+    }
+    const id = currentTrack.id;
+    if (!id.startsWith("dz_")) {
+      setFetchedReleaseDate(null);
+      return;
+    }
+    if (trackReleaseDateCache.has(id)) {
+      setFetchedReleaseDate(trackReleaseDateCache.get(id) ?? null);
+      return;
+    }
+    let active = true;
+    setFetchedReleaseDate(null);
+    void invoke<string | null>("deezer_get_track_release_date", { trackId: id })
+      .then((date) => {
+        if (!active) return;
+        const clean = date?.trim() || null;
+        setTrackReleaseDateCache(id, clean);
+        setFetchedReleaseDate(clean);
+      })
+      .catch(() => {
+        if (!active) return;
+        setTrackReleaseDateCache(id, null);
+        setFetchedReleaseDate(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [queueOpen, tab, currentTrack?.id, currentTrack?.releaseDate]);
 
   useEffect(() => {
     const onFollowChanged = () => {
@@ -504,9 +554,20 @@ export function QueueDrawer() {
                     onOpenArtist={openArtist}
                     className="block max-w-full text-left text-sm text-zinc-300/80 mt-1"
                   />
-                  {currentTrack.album && (
-                    <div className="text-xs text-zinc-500 truncate mt-0.5">
+                  {(currentTrack.album || fetchedReleaseDate) && (
+                    <div
+                      className="text-xs text-zinc-500 truncate mt-0.5"
+                      title={
+                        fetchedReleaseDate
+                          ? `Released ${fetchedReleaseDate}`
+                          : undefined
+                      }
+                    >
                       {currentTrack.album}
+                      {currentTrack.album && fetchedReleaseDate ? " · " : ""}
+                      {fetchedReleaseDate
+                        ? fetchedReleaseDate.slice(0, 4)
+                        : ""}
                     </div>
                   )}
                 </div>
