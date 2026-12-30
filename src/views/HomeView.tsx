@@ -269,6 +269,33 @@ export function HomeView() {
     await fetchImportPreview(`deezer:${kind}:${id}`);
   };
 
+  const [playingAlbumId, setPlayingAlbumId] = useState<string | null>(null);
+
+  const handlePlayDeezerAlbum = async (
+    e: React.MouseEvent,
+    id: string,
+    name: string
+  ) => {
+    e.stopPropagation();
+    if (playingAlbumId === id) return;
+    setPlayingAlbumId(id);
+    try {
+      const album = await invoke<import("../types/music").PlaylistMetadata>(
+        "spotify_import_from_url",
+        { input: `deezer:album:${id}` }
+      );
+      if (album.tracks?.length > 0) {
+        playTrack(album.tracks[0], album.tracks);
+      } else {
+        showToast(`No tracks found in "${name}"`);
+      }
+    } catch (err) {
+      showToast(`Could not play "${name}": ${String(err)}`);
+    } finally {
+      setPlayingAlbumId((cur) => (cur === id ? null : cur));
+    }
+  };
+
   // Hero featured track: active playing track, else #1 Morocco, else #1 Trending
   const heroTrack =
     currentTrack ??
@@ -1133,9 +1160,17 @@ export function HomeView() {
                 ? "Compilation"
                 : null;
             return (
-              <button
+              <div
                 key={al.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => void handleImportDeezer(al.id, "album")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void handleImportDeezer(al.id, "album");
+                  }
+                }}
                 title={
                   al.releaseDate
                     ? `${al.name}${typeLabel ? ` (${typeLabel})` : ""} — Released ${al.releaseDate}`
@@ -1155,9 +1190,23 @@ export function HomeView() {
                       {al.releaseDate}
                     </span>
                   )}
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                    <Play size={17} className="fill-black ml-0.5" />
-                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => void handlePlayDeezerAlbum(e, al.id, al.name)}
+                    title={`Play ${al.name}`}
+                    aria-label={`Play ${al.name}`}
+                    className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                      playingAlbumId === al.id
+                        ? "opacity-100 translate-y-0"
+                        : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                    }`}
+                  >
+                    {playingAlbumId === al.id ? (
+                      <Loader2 size={17} className="animate-spin" />
+                    ) : (
+                      <Play size={17} className="fill-black ml-0.5" />
+                    )}
+                  </button>
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-white truncate">
@@ -1168,7 +1217,7 @@ export function HomeView() {
                     {typeLabel ? ` · ${typeLabel}` : ""}
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </CarouselSection>
@@ -1187,9 +1236,17 @@ export function HomeView() {
       {homeFeed.topAlbums.length > 0 && (
         <CarouselSection title="Top Albums">
           {homeFeed.topAlbums.slice(0, 10).map((al) => (
-            <button
+            <div
               key={al.id}
+              role="button"
+              tabIndex={0}
               onClick={() => void handleImportDeezer(al.id, "album")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  void handleImportDeezer(al.id, "album");
+                }
+              }}
               className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
             >
               <div className="relative">
@@ -1199,9 +1256,23 @@ export function HomeView() {
                   className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                   iconSize={28}
                 />
-                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                  <Play size={17} className="fill-black ml-0.5" />
-                </span>
+                <button
+                  type="button"
+                  onClick={(e) => void handlePlayDeezerAlbum(e, al.id, al.name)}
+                  title={`Play ${al.name}`}
+                  aria-label={`Play ${al.name}`}
+                  className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                    playingAlbumId === al.id
+                      ? "opacity-100 translate-y-0"
+                      : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                  }`}
+                >
+                  {playingAlbumId === al.id ? (
+                    <Loader2 size={17} className="animate-spin" />
+                  ) : (
+                    <Play size={17} className="fill-black ml-0.5" />
+                  )}
+                </button>
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-white truncate">
@@ -1211,7 +1282,7 @@ export function HomeView() {
                   {al.artist}
                 </div>
               </div>
-            </button>
+            </div>
           ))}
         </CarouselSection>
       )}
