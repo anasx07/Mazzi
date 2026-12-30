@@ -235,6 +235,28 @@ pub async fn deezer_fetch_track_artists(
     Ok(out)
 }
 
+pub async fn deezer_fetch_track_release_date(
+    http: &Client,
+    track_id: &str,
+) -> Result<Option<String>, String> {
+    let raw = track_id
+        .trim()
+        .strip_prefix("dz_")
+        .unwrap_or(track_id.trim());
+    if raw.is_empty() || !raw.chars().all(|c| c.is_ascii_digit()) {
+        return Ok(None);
+    }
+    let url = format!("https://api.deezer.com/track/{raw}");
+    let json = get_json(http, &url).await?;
+    let date = json
+        .get("release_date")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "0000-00-00")
+        .map(ToString::to_string);
+    Ok(date)
+}
+
 pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, String> {
     let encoded = urlencoding::encode(query.trim());
     let track_url = format!("https://api.deezer.com/search/track?q={encoded}&limit=20");

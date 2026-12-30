@@ -648,6 +648,14 @@ async fn deezer_get_track_artists(
 }
 
 #[tauri::command]
+async fn deezer_get_track_release_date(
+    state: State<'_, SpotifyClientState>,
+    track_id: String,
+) -> Result<Option<String>, String> {
+    metadata::deezer_fetch_track_release_date(&state.http, &track_id).await
+}
+
+#[tauri::command]
 async fn server_toggle_playlist_like(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -743,6 +751,7 @@ pub fn run() {
             get_device_id,
             verify_local_paths,
             deezer_get_track_artists,
+            deezer_get_track_release_date,
             server_toggle_playlist_like,
             update_taskbar_controls,
         ])
