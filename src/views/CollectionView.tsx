@@ -26,6 +26,7 @@ export function CollectionView() {
     importPreview,
     isImporting,
     importError,
+    lastImportUrl,
     saveImportedPlaylist,
     fetchImportPreview,
     goBack,
@@ -44,6 +45,7 @@ export function CollectionView() {
       importPreview: s.importPreview,
       isImporting: s.isImporting,
       importError: s.importError,
+      lastImportUrl: s.lastImportUrl,
       saveImportedPlaylist: s.saveImportedPlaylist,
       fetchImportPreview: s.fetchImportPreview,
       goBack: s.goBack,
@@ -115,7 +117,8 @@ export function CollectionView() {
   }
 
   if (importError || !importPreview) {
-    const retryTarget = importPreview?.spotifyUrl || importPreview?.id || "";
+    const retryTarget =
+      lastImportUrl || importPreview?.spotifyUrl || importPreview?.id || "";
     return (
       <div className="p-8 max-w-xl mx-auto text-center space-y-4">
         <div className="text-base font-bold text-white">
