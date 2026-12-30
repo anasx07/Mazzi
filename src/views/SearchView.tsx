@@ -405,6 +405,7 @@ export function SearchView() {
                           artist={track.artist}
                           artistId={track.artistId}
                           trackId={track.id}
+                          enrich
                           onOpenArtist={openArtist}
                           className="block max-w-full text-xs text-zinc-400"
                         />

@@ -708,8 +708,16 @@ export function UserProfileView() {
               return (
                 <div
                   key={ct.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => playTrack(queue[i], queue)}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.05] cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      playTrack(queue[i], queue);
+                    }
+                  }}
+                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 cursor-pointer"
                 >
                   <CoverImage
                     remoteUrl={ct.coverUrl ?? null}

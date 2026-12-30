@@ -407,6 +407,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
               artist={track.artist}
               artistId={track.artistId}
               trackId={track.id}
+              enrich
               onOpenArtist={openArtist}
               className="block text-xs text-zinc-400"
             />
@@ -531,6 +532,8 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
 
           <button
             onClick={() => void toggleLikeTrack(track)}
+            aria-label={isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"}
+            title={isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"}
             className={`p-1.5 transition-opacity cursor-pointer ${
               isLiked
                 ? "text-accent opacity-100"
