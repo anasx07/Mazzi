@@ -1,11 +1,18 @@
 import { Heart, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import type { TrackMetadata } from "../types/music";
+import { useMazziStore } from "../store/useMazziStore";
 import { formatDurationMs } from "../utils/format";
 import { setTrackDragData } from "../utils/trackDrag";
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import {
+  getTrackPrepMeta,
+  TrackProgressBar,
+  TrackProgressRing,
+  TrackStagePill,
+} from "./TrackProgress";
 
 export interface TrackRowProps {
   track: TrackMetadata;
@@ -36,6 +43,10 @@ export function TrackRow({
   onOpenArtist,
   onContextMenu,
 }: TrackRowProps) {
+  const dl = useMazziStore((s) => s.downloads[track.id]);
+  const isPreparing = useMazziStore((s) => s.preparingStreamId === track.id);
+  const prep = getTrackPrepMeta(dl, isPreparing);
+
   const gridCols = showAlbum
     ? "grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_auto_48px]"
     : "grid-cols-[36px_minmax(0,1fr)_auto_48px]";
@@ -48,18 +59,25 @@ export function TrackRow({
         setTrackDragData(e, track);
       }}
       onContextMenu={onContextMenu}
-      className={`group grid ${gridCols} items-center gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
-        isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
+      className={`relative overflow-hidden group grid ${gridCols} items-center gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
+        isCurrent || prep.active ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
       }`}
     >
       <button
         type="button"
         onClick={onPlay}
-        aria-label={`Play ${track.title}`}
-        title={`Play ${track.title}`}
+        aria-label={prep.active ? prep.stageLabel : `Play ${track.title}`}
+        title={prep.active ? prep.stageLabel : `Play ${track.title}`}
         className="w-6 h-6 flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer"
       >
-        {isCurrent && isPlaying ? (
+        {prep.active ? (
+          <TrackProgressRing
+            size={18}
+            strokeWidth={2.5}
+            percent={prep.percent}
+            indeterminate={prep.indeterminate}
+          />
+        ) : isCurrent && isPlaying ? (
           <span className="group-hover:hidden flex items-end gap-[2px] h-3">
             <span className="eq-bar" />
             <span className="eq-bar" />
@@ -74,7 +92,12 @@ export function TrackRow({
             {index + 1}
           </span>
         )}
-        <Play size={13} className="hidden group-hover:inline-block fill-current" />
+        {!prep.active && (
+          <Play
+            size={13}
+            className="hidden group-hover:inline-block fill-current"
+          />
+        )}
       </button>
 
       <div className="flex items-center gap-3 min-w-0 text-left">
@@ -118,7 +141,7 @@ export function TrackRow({
       )}
 
       <div className="flex items-center gap-1 shrink-0">
-        {statusSlot}
+        {prep.active ? <TrackStagePill label={prep.shortLabel} /> : statusSlot}
         {extraActions}
         <AddToPlaylistMenu
           track={track}
@@ -143,6 +166,13 @@ export function TrackRow({
       <span className="text-xs text-zinc-500 text-right tabular-nums">
         {track.durationMs > 0 ? formatDurationMs(track.durationMs) : "—"}
       </span>
+      {prep.active && (
+        <TrackProgressBar
+          percent={prep.percent}
+          indeterminate={prep.indeterminate}
+          className="absolute bottom-0 left-0 right-0 rounded-none h-[2px]"
+        />
+      )}
     </div>
   );
 }

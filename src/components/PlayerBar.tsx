@@ -32,6 +32,11 @@ import {
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import {
+  getTrackPrepMeta,
+  TrackProgressBar,
+  TrackProgressRing,
+} from "./TrackProgress";
 import { useShallow } from "zustand/react/shallow";
 
 let cachedDeviceId: string | null = null;
@@ -223,6 +228,9 @@ export function PlayerBar() {
   const isPreparingStream = Boolean(
     currentTrack && preparingStreamId === currentTrack.id
   );
+  const activePrep = currentTrack
+    ? getTrackPrepMeta(downloads[currentTrack.id], isPreparingStream)
+    : getTrackPrepMeta(null, false);
   const isLiked = currentTrack
     ? library.savedTracks.some((t) => t.id === currentTrack.id)
     : false;
@@ -724,10 +732,10 @@ export function PlayerBar() {
                       );
                     })()}
                   </>
-                ) : isPreparingStream ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">
-                    <Loader2 size={10} className="animate-spin" /> Preparing
-                    stream...
+                ) : activePrep.active ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent/15 text-accent tabular-nums">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                    {activePrep.stageLabel}
                   </span>
                 ) : null}
               </div>
@@ -822,20 +830,39 @@ export function PlayerBar() {
           >
             <SkipBack size={18} className="fill-current" />
           </button>
-          <button
-            onClick={togglePlayPause}
-            title="Play / Pause (Space)"
-            aria-label={isPlaying ? "Pause" : "Play"}
-            className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-md"
-          >
-            {isPreparingStream ? (
-              <Loader2 size={17} className="animate-spin text-black" />
-            ) : isPlaying ? (
-              <Pause size={17} className="fill-black" />
-            ) : (
-              <Play size={17} className="fill-black ml-0.5" />
+          <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
+            {activePrep.active && (
+              <TrackProgressRing
+                size={42}
+                strokeWidth={2.5}
+                percent={activePrep.percent}
+                indeterminate={activePrep.indeterminate}
+                className="absolute -inset-[1px]"
+              />
             )}
-          </button>
+            <button
+              onClick={togglePlayPause}
+              title={activePrep.active ? activePrep.stageLabel : "Play / Pause (Space)"}
+              aria-label={
+                activePrep.active
+                  ? activePrep.stageLabel
+                  : isPlaying
+                  ? "Pause"
+                  : "Play"
+              }
+              className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-md"
+            >
+              {activePrep.active ? (
+                <span className="text-[9px] font-extrabold tabular-nums">
+                  {activePrep.indeterminate ? "…" : `${activePrep.percent}%`}
+                </span>
+              ) : isPlaying ? (
+                <Pause size={17} className="fill-black" />
+              ) : (
+                <Play size={17} className="fill-black ml-0.5" />
+              )}
+            </button>
+          </div>
           <button
             onClick={() => {
               if (currentTrack && currentTime > 0 && currentTime < 15) {
@@ -887,19 +914,29 @@ export function PlayerBar() {
           <span className="w-9 text-right">
             {formatDurationSecs(currentTime)}
           </span>
-          <input
-            type="range"
-            aria-label="Seek position"
-            title="Seek position"
-            min={0}
-            max={maxSec}
-            step={0.5}
-            value={currentTime}
-            disabled={!audioSrc}
-            style={{ "--progress": `${seekPercent}%` } as React.CSSProperties}
-            onChange={(e) => handleSeek(Number(e.target.value))}
-            className="mazzi-slider flex-1"
-          />
+          {activePrep.active ? (
+            <div className="flex-1 flex items-center h-3" title={activePrep.stageLabel}>
+              <TrackProgressBar
+                percent={activePrep.percent}
+                indeterminate={activePrep.indeterminate}
+                className="h-1"
+              />
+            </div>
+          ) : (
+            <input
+              type="range"
+              aria-label="Seek position"
+              title="Seek position"
+              min={0}
+              max={maxSec}
+              step={0.5}
+              value={currentTime}
+              disabled={!audioSrc}
+              style={{ "--progress": `${seekPercent}%` } as React.CSSProperties}
+              onChange={(e) => handleSeek(Number(e.target.value))}
+              className="mazzi-slider flex-1"
+            />
+          )}
           <span className="w-9">
             {formatDurationSecs(
               duration || (currentTrack ? currentTrack.durationMs / 1000 : 0)
