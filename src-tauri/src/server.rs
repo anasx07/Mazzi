@@ -1114,6 +1114,7 @@ pub async fn download_track_from_server(
     }
     let mut tmp_guard = TempFileGuard(Some(tmp_path.clone()));
     let mut downloaded: u64 = 0;
+    let mut last_emit: Option<std::time::Instant> = None;
 
     while let Some(chunk) = resp
         .chunk()
@@ -1126,16 +1127,24 @@ pub async fn download_track_from_server(
         downloaded += chunk.len() as u64;
         if total > 0 {
             let pct = ((downloaded as f64 / total as f64) * 100.0).clamp(0.0, 99.0) as f32;
-            let _ = app.emit(
-                "download-progress",
-                crate::models::DownloadProgress {
-                    track_id: track.id.clone(),
-                    status: "downloading".to_string(),
-                    percent: pct,
-                    message: format!("Saving from VPS {pct:.0}%"),
-                    file_path: None,
-                },
-            );
+            let now = std::time::Instant::now();
+            let should_emit = pct >= 99.0
+                || last_emit
+                    .map(|t| now.duration_since(t) >= std::time::Duration::from_millis(100))
+                    .unwrap_or(true);
+            if should_emit {
+                last_emit = Some(now);
+                let _ = app.emit(
+                    "download-progress",
+                    crate::models::DownloadProgress {
+                        track_id: track.id.clone(),
+                        status: "downloading".to_string(),
+                        percent: pct,
+                        message: format!("Saving from VPS {pct:.0}%"),
+                        file_path: None,
+                    },
+                );
+            }
         }
     }
 

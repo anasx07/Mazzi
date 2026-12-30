@@ -911,18 +911,27 @@ pub async fn download_track(
             let stdout_task = tokio::spawn(async move {
                 if let Some(out) = stdout {
                     let mut reader = BufReader::new(out).lines();
+                    let mut last_emit: Option<std::time::Instant> = None;
                     while let Ok(Some(line)) = reader.next_line().await {
                         if let Some(pct) = parse_percent(&line) {
-                            emit_progress(
-                                &app_clone,
-                                DownloadProgress {
-                                    track_id: track_id_clone.clone(),
-                                    status: "downloading".to_string(),
-                                    percent: pct,
-                                    message: format!("Downloading {pct:.0}%"),
-                                    file_path: None,
-                                },
-                            );
+                            let now = std::time::Instant::now();
+                            let should_emit = pct >= 99.0
+                                || last_emit
+                                    .map(|t| now.duration_since(t) >= std::time::Duration::from_millis(100))
+                                    .unwrap_or(true);
+                            if should_emit {
+                                last_emit = Some(now);
+                                emit_progress(
+                                    &app_clone,
+                                    DownloadProgress {
+                                        track_id: track_id_clone.clone(),
+                                        status: "downloading".to_string(),
+                                        percent: pct,
+                                        message: format!("Downloading {pct:.0}%"),
+                                        file_path: None,
+                                    },
+                                );
+                            }
                         } else if line.contains("[ExtractAudio]")
                             || line.contains("[Metadata]")
                             || line.contains("[EmbedThumbnail]")
