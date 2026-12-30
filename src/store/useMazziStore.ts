@@ -115,6 +115,7 @@ interface MazziStore {
   importPreview: PlaylistMetadata | null;
   isImporting: boolean;
   importError: string | null;
+  lastImportUrl: string | null;
   cachingProgress: string | null;
   fetchImportPreview: (urlOrId: string) => Promise<void>;
   saveImportedPlaylist: (playlist: PlaylistMetadata, cacheCovers?: boolean) => Promise<void>;
@@ -841,10 +842,16 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   importPreview: null,
   isImporting: false,
   importError: null,
+  lastImportUrl: null,
   cachingProgress: null,
 
   fetchImportPreview: async (urlOrId) => {
-    set({ isImporting: true, importError: null, importPreview: null });
+    set({
+      isImporting: true,
+      importError: null,
+      importPreview: null,
+      lastImportUrl: urlOrId,
+    });
     try {
       const pl = await invoke<PlaylistMetadata>("spotify_import_from_url", {
         input: urlOrId,
@@ -910,7 +917,8 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     get().showToast(`Imported "${cloned.name}" (${cloned.tracks.length} tracks)`);
   },
 
-  clearImportPreview: () => set({ importPreview: null, importError: null }),
+  clearImportPreview: () =>
+    set({ importPreview: null, importError: null, lastImportUrl: null }),
 
   toggleLikeTrack: async (track) => {
     const current = get().library;
