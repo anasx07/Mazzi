@@ -6,8 +6,41 @@ export interface ArtistCredit {
   name: string;
 }
 
+const MAX_CONTRIBUTOR_CACHE = 300;
 const contributorCache = new Map<string, ArtistCredit[]>();
 const pendingRequests = new Map<string, Promise<ArtistCredit[]>>();
+const MAX_CONCURRENT_ENRICH = 4;
+let activeEnrich = 0;
+const enrichQueue: (() => void)[] = [];
+
+function setContributorCache(key: string, value: ArtistCredit[]) {
+  if (contributorCache.has(key)) contributorCache.delete(key);
+  contributorCache.set(key, value);
+  if (contributorCache.size > MAX_CONTRIBUTOR_CACHE) {
+    const oldest = contributorCache.keys().next().value;
+    if (oldest !== undefined) contributorCache.delete(oldest);
+  }
+}
+
+function runWithEnrichLimit<T>(fn: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      activeEnrich += 1;
+      fn()
+        .then(resolve, reject)
+        .finally(() => {
+          activeEnrich -= 1;
+          const next = enrichQueue.shift();
+          if (next) next();
+        });
+    };
+    if (activeEnrich < MAX_CONCURRENT_ENRICH) {
+      start();
+    } else {
+      enrichQueue.push(start);
+    }
+  });
+}
 
 function fetchTrackContributors(trackId: string): Promise<ArtistCredit[]> {
   const cached = contributorCache.get(trackId);
@@ -15,17 +48,18 @@ function fetchTrackContributors(trackId: string): Promise<ArtistCredit[]> {
   const existing = pendingRequests.get(trackId);
   if (existing) return existing;
 
-  const promise = invoke<{ id: string; name: string }[]>(
-    "deezer_get_track_artists",
-    { trackId }
+  const promise = runWithEnrichLimit(() =>
+    invoke<{ id: string; name: string }[]>("deezer_get_track_artists", {
+      trackId,
+    })
   )
     .then((items) => {
       const normalized = items.map((i) => ({ id: i.id || null, name: i.name }));
-      contributorCache.set(trackId, normalized);
+      setContributorCache(trackId, normalized);
       return normalized;
     })
     .catch(() => {
-      contributorCache.set(trackId, []);
+      setContributorCache(trackId, []);
       return [] as ArtistCredit[];
     })
     .finally(() => {
