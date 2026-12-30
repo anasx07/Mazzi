@@ -14,6 +14,12 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
+import {
+  getTrackPrepMeta,
+  TrackProgressBar,
+  TrackProgressRing,
+  TrackStagePill,
+} from "../components/TrackProgress";
 import { useMazziStore } from "../store/useMazziStore";
 import type {
   CommunityFeedResponse,
@@ -108,6 +114,8 @@ export function HomeView() {
     toggleLikeTrack,
     fetchImportPreview,
     serverTracks,
+    downloads,
+    preparingStreamId,
     currentTrack,
     isPlaying,
     config,
@@ -131,6 +139,8 @@ export function HomeView() {
       toggleLikeTrack: s.toggleLikeTrack,
       fetchImportPreview: s.fetchImportPreview,
       serverTracks: s.serverTracks,
+      downloads: s.downloads,
+      preparingStreamId: s.preparingStreamId,
       currentTrack: s.currentTrack,
       isPlaying: s.isPlaying,
       config: s.config,
@@ -340,6 +350,10 @@ export function HomeView() {
     const liked = library.savedTracks.some((t) => t.id === track.id);
     const onVps = Boolean(serverTracks[track.id]);
     const isCurrent = currentTrack?.id === track.id;
+    const prep = getTrackPrepMeta(
+      downloads[track.id],
+      preparingStreamId === track.id
+    );
 
     return (
       <div
@@ -347,7 +361,7 @@ export function HomeView() {
         onContextMenu={(e) => openTrackContextMenu(e, track, { queue: list })}
         className="group w-[182px] shrink-0 p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3"
       >
-        <div className="relative">
+        <div className="relative overflow-hidden rounded-lg">
           <button
             onClick={() => playTrack(track, list)}
             className="w-full block cursor-pointer"
@@ -361,13 +375,20 @@ export function HomeView() {
             />
           </button>
 
-          {rank !== undefined && (
-            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[10px] font-bold text-white tabular-nums">
-              #{rank + 1}
-            </span>
+          {prep.active ? (
+            <TrackStagePill
+              label={prep.shortLabel}
+              className="absolute top-2 left-2"
+            />
+          ) : (
+            rank !== undefined && (
+              <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[10px] font-bold text-white tabular-nums">
+                #{rank + 1}
+              </span>
+            )
           )}
 
-          {onVps && (
+          {onVps && !prep.active && (
             <span
               title="Ready to stream from Mazzi Server"
               className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/70 backdrop-blur-sm text-sky-400 flex items-center justify-center"
@@ -376,18 +397,49 @@ export function HomeView() {
             </span>
           )}
 
-          {/* Floating Emerald Play FAB */}
-          <button
-            onClick={() => playTrack(track, list)}
-            title={`Play ${track.title}`}
-            className={`absolute bottom-2 right-2 w-11 h-11 rounded-full bg-accent hover:bg-accent-hover text-black flex items-center justify-center shadow-2xl shadow-black/60 transition-all duration-200 cursor-pointer hover:scale-105 ${
-              isCurrent && isPlaying
+          {/* Floating Play FAB with Circular Progress Ring while loading/converting */}
+          <div
+            className={`absolute bottom-2 right-2 w-11 h-11 transition-all duration-200 ${
+              prep.active || (isCurrent && isPlaying)
                 ? "opacity-100 translate-y-0"
                 : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
             }`}
           >
-            <Play size={19} className="fill-black ml-0.5" />
-          </button>
+            <button
+              onClick={() => playTrack(track, list)}
+              title={prep.active ? prep.stageLabel : `Play ${track.title}`}
+              className={`relative w-11 h-11 rounded-full flex items-center justify-center shadow-2xl shadow-black/60 cursor-pointer transition-transform ${
+                prep.active
+                  ? "bg-black/80 backdrop-blur-md text-accent"
+                  : "bg-accent hover:bg-accent-hover text-black hover:scale-105"
+              }`}
+            >
+              {prep.active ? (
+                <>
+                  <TrackProgressRing
+                    size={44}
+                    strokeWidth={3}
+                    percent={prep.percent}
+                    indeterminate={prep.indeterminate}
+                    className="absolute inset-0"
+                  />
+                  <span className="text-[10px] font-bold tabular-nums">
+                    {prep.indeterminate ? "…" : `${prep.percent}%`}
+                  </span>
+                </>
+              ) : (
+                <Play size={19} className="fill-black ml-0.5" />
+              )}
+            </button>
+          </div>
+
+          {prep.active && (
+            <TrackProgressBar
+              percent={prep.percent}
+              indeterminate={prep.indeterminate}
+              className="absolute bottom-0 left-0 right-0 rounded-none bg-black/45 h-[3px]"
+            />
+          )}
         </div>
 
         <div className="flex items-start justify-between gap-2 min-w-0">

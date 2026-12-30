@@ -105,6 +105,17 @@
   animation: mazzi-shimmer 1.6s ease-in-out infinite;
 }
 
+.mazzi-progress-indeterminate {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.18) 0%,
+    var(--accent) 45%,
+    rgba(var(--accent-rgb), 0.18) 90%
+  );
+  background-size: 200% 100%;
+  animation: mazzi-shimmer 1.25s ease-in-out infinite;
+}
+
 /* Spotify-style filled progress & volume slider */
 input[type="range"].mazzi-slider {
   --progress: 0%;
