@@ -371,6 +371,12 @@ async fn verify_sha256_from_sums_url(
 }
 
 pub async fn install_ytdlp(app: &AppHandle, http: &reqwest::Client) -> Result<(), String> {
+    let Ok(_engine_write_guard) = engine_rwlock().try_write() else {
+        return Err("A download or engine update is currently in progress. Wait for it to finish before installing yt-dlp.".to_string());
+    };
+    if has_active_processes() {
+        return Err("A download is currently in progress. Wait for it to finish before installing yt-dlp.".to_string());
+    }
     let asset_name = if cfg!(target_os = "windows") {
         "yt-dlp.exe"
     } else if cfg!(target_os = "macos") {
@@ -623,9 +629,8 @@ pub async fn maybe_auto_update_ytdlp(app: &AppHandle) {
     if !managed_ytdlp_path(app).exists() || has_active_processes() {
         return;
     }
+    // update_ytdlp writes .ytdlp-last-update on success only, so failed/skipped runs retry next launch.
     let _ = update_ytdlp(app).await;
-    // Record attempt timestamp so offline launches don't retry on every restart.
-    let _ = tokio::fs::write(&stamp, now.to_string()).await;
 }
 
 fn sanitize_filename(input: &str) -> String {
