@@ -373,10 +373,13 @@ export function CommunityView() {
 
   const renderPlaylistCard = (pl: CommunityPlaylist) => {
     const saved = library.playlists.some((p) => p.id === pl.id);
+    const isOfficial = pl.sourceType === "official" || pl.ownerId === "admin";
     return (
       <div
         key={`${pl.ownerId}::${pl.id}`}
-        className="group rounded-2xl bg-card hover:bg-card-hover ring-1 ring-white/[0.06] p-3.5 flex flex-col gap-3 transition-colors"
+        className={`group rounded-2xl bg-card hover:bg-card-hover p-3.5 flex flex-col gap-3 transition-colors ${
+          isOfficial ? "ring-1 ring-accent/25" : "ring-1 ring-white/[0.06]"
+        }`}
       >
         <div className="relative">
           <CoverImage
@@ -385,6 +388,11 @@ export function CommunityView() {
             className="w-full aspect-square rounded-xl shadow-lg"
             iconSize={28}
           />
+          {isOfficial && (
+            <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent text-black text-[10px] font-extrabold uppercase tracking-wide shadow">
+              Mazzi
+            </span>
+          )}
           {pl.tracks?.length > 0 && (
             <button
               type="button"
@@ -403,8 +411,8 @@ export function CommunityView() {
             onClick={() => openUserProfile(pl.ownerId)}
             className="text-[11px] text-zinc-400 hover:text-white hover:underline truncate block cursor-pointer"
           >
-            by {pl.isMine ? "You" : pl.ownerName} · {pl.trackCount}{" "}
-            {pl.trackCount === 1 ? "song" : "songs"}
+            by {isOfficial ? "Mazzi" : pl.isMine ? "You" : pl.ownerName} ·{" "}
+            {pl.trackCount} {pl.trackCount === 1 ? "song" : "songs"}
           </button>
         </div>
 

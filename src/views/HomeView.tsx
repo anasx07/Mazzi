@@ -1188,13 +1188,86 @@ export function HomeView() {
         </CarouselSection>
       )}
 
+      {/* Official Mazzi Playlists (Curated by Admin) */}
+      {(() => {
+        const officialPlaylists = (community?.publicPlaylists ?? []).filter(
+          (pl) => pl.sourceType === "official" || pl.ownerId === "admin"
+        );
+        if (officialPlaylists.length === 0) return null;
+        return (
+          <CarouselSection
+            title="Mazzi Playlists"
+            subtitle="Official playlists curated by Mazzi"
+          >
+            {officialPlaylists.map((pl) => (
+              <div
+                key={`mp-${pl.ownerId}-${pl.id}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+                  }
+                }}
+                className="group w-[196px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-accent/20 transition-colors flex flex-col gap-3 cursor-pointer"
+              >
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={pl.coverUrl}
+                    localPath={null}
+                    alt={pl.name}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent text-black text-[10px] font-extrabold uppercase tracking-wide shadow">
+                    Mazzi
+                  </span>
+                  <button
+                    type="button"
+                    title="Save to my library"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleSaveCommunityPlaylist(pl);
+                    }}
+                    className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    <Plus size={15} />
+                  </button>
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <Play size={18} className="fill-black ml-0.5" />
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-white truncate">
+                    {pl.name}
+                  </div>
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
+                    Mazzi · {pl.trackCount}{" "}
+                    {pl.trackCount === 1 ? "song" : "songs"}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </CarouselSection>
+        );
+      })()}
+
       {/* Community: Public Playlists */}
-      {community && community.publicPlaylists.length > 0 && (
+      {(() => {
+        const communityOnly = (community?.publicPlaylists ?? []).filter(
+          (pl) => pl.sourceType !== "official" && pl.ownerId !== "admin"
+        );
+        if (communityOnly.length === 0) return null;
+        return (
         <CarouselSection
           title="Community Playlists"
           subtitle="Public playlists shared by Friends & Family"
         >
-          {community.publicPlaylists.map((pl) => (
+          {communityOnly.map((pl) => (
             <div
               key={`cp-${pl.ownerId}-${pl.id}`}
               role="button"
@@ -1258,7 +1331,8 @@ export function HomeView() {
             </div>
           ))}
         </CarouselSection>
-      )}
+        );
+      })()}
 
       {/* Community: Fresh on Mazzi */}
       {community && community.recentlyAdded.length > 0 && (
