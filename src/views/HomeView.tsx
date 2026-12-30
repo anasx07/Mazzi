@@ -856,6 +856,87 @@ export function HomeView() {
         </div>
       )}
 
+      {/* New Releases · Popular in Morocco Carousel */}
+      {homeFeed.moroccoNewReleases && homeFeed.moroccoNewReleases.length > 0 && (
+        <CarouselSection
+          title="New Releases in Morocco"
+          subtitle="Latest drops from artists trending in Morocco"
+        >
+          {homeFeed.moroccoNewReleases.slice(0, 20).map((al) => {
+            const typeLabel =
+              al.recordType === "single"
+                ? "Single"
+                : al.recordType === "ep"
+                ? "EP"
+                : al.recordType === "album"
+                ? "Album"
+                : al.recordType === "compile"
+                ? "Compilation"
+                : null;
+            return (
+              <div
+                key={al.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => void handleImportDeezer(al.id, "album")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void handleImportDeezer(al.id, "album");
+                  }
+                }}
+                title={
+                  al.releaseDate
+                    ? `${al.name}${typeLabel ? ` (${typeLabel})` : ""} — Released ${al.releaseDate}`
+                    : al.name
+                }
+                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
+              >
+                <div className="relative">
+                  <CoverImage
+                    remoteUrl={al.coverUrl}
+                    alt={al.name}
+                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
+                    iconSize={28}
+                  />
+                  {al.releaseDate && (
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-[10px] font-semibold text-zinc-200 tabular-nums">
+                      {al.releaseDate}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => void handlePlayDeezerAlbum(e, al.id, al.name)}
+                    title={`Play ${al.name}`}
+                    aria-label={`Play ${al.name}`}
+                    className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                      playingAlbumId === al.id
+                        ? "opacity-100 translate-y-0"
+                        : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                    }`}
+                  >
+                    {playingAlbumId === al.id ? (
+                      <Loader2 size={17} className="animate-spin" />
+                    ) : (
+                      <Play size={17} className="fill-black ml-0.5" />
+                    )}
+                  </button>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-white truncate">
+                    {al.name}
+                  </div>
+                  <div className="text-xs text-zinc-400 truncate mt-0.5">
+                    {al.artist}
+                    {typeLabel ? ` · ${typeLabel}` : ""}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </CarouselSection>
+      )}
+
       {/* Made For You (VPS Taste Engine) */}
       {forYouFeed.tracks.length > 0 && (
         <CarouselSection
@@ -1134,87 +1215,6 @@ export function HomeView() {
                   <div className="text-xs text-zinc-400 truncate mt-0.5">
                     {ct.artist}
                     {ct.uploadedByName ? ` · ${ct.uploadedByName}` : ""}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </CarouselSection>
-      )}
-
-      {/* New Releases · Popular in Morocco Carousel */}
-      {homeFeed.moroccoNewReleases && homeFeed.moroccoNewReleases.length > 0 && (
-        <CarouselSection
-          title="New Releases in Morocco"
-          subtitle="Latest drops from artists trending in Morocco"
-        >
-          {homeFeed.moroccoNewReleases.slice(0, 20).map((al) => {
-            const typeLabel =
-              al.recordType === "single"
-                ? "Single"
-                : al.recordType === "ep"
-                ? "EP"
-                : al.recordType === "album"
-                ? "Album"
-                : al.recordType === "compile"
-                ? "Compilation"
-                : null;
-            return (
-              <div
-                key={al.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => void handleImportDeezer(al.id, "album")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    void handleImportDeezer(al.id, "album");
-                  }
-                }}
-                title={
-                  al.releaseDate
-                    ? `${al.name}${typeLabel ? ` (${typeLabel})` : ""} — Released ${al.releaseDate}`
-                    : al.name
-                }
-                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
-              >
-                <div className="relative">
-                  <CoverImage
-                    remoteUrl={al.coverUrl}
-                    alt={al.name}
-                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
-                    iconSize={28}
-                  />
-                  {al.releaseDate && (
-                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-[10px] font-semibold text-zinc-200 tabular-nums">
-                      {al.releaseDate}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => void handlePlayDeezerAlbum(e, al.id, al.name)}
-                    title={`Play ${al.name}`}
-                    aria-label={`Play ${al.name}`}
-                    className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
-                      playingAlbumId === al.id
-                        ? "opacity-100 translate-y-0"
-                        : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
-                    }`}
-                  >
-                    {playingAlbumId === al.id ? (
-                      <Loader2 size={17} className="animate-spin" />
-                    ) : (
-                      <Play size={17} className="fill-black ml-0.5" />
-                    )}
-                  </button>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-white truncate">
-                    {al.name}
-                  </div>
-                  <div className="text-xs text-zinc-400 truncate mt-0.5">
-                    {al.artist}
-                    {typeLabel ? ` · ${typeLabel}` : ""}
                   </div>
                 </div>
               </div>
