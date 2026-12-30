@@ -11,7 +11,6 @@ import {
   getTrackPrepMeta,
   TrackProgressBar,
   TrackProgressRing,
-  TrackStagePill,
 } from "./TrackProgress";
 
 export interface TrackRowProps {
@@ -48,8 +47,8 @@ export function TrackRow({
   const prep = getTrackPrepMeta(dl, isPreparing);
 
   const gridCols = showAlbum
-    ? "grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_auto_48px]"
-    : "grid-cols-[36px_minmax(0,1fr)_auto_48px]";
+    ? "grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_88px_48px]"
+    : "grid-cols-[36px_minmax(0,1fr)_88px_48px]";
 
   return (
     <div
@@ -166,12 +165,8 @@ export function TrackRow({
         </div>
       )}
 
-      <div className="relative z-10 flex items-center gap-1 shrink-0">
-        {prep.active ? (
-          <TrackStagePill label={prep.shortLabel} className="mr-1" />
-        ) : (
-          statusSlot
-        )}
+      <div className="relative z-10 flex items-center justify-end gap-1 shrink-0">
+        {statusSlot}
         {extraActions}
         <AddToPlaylistMenu
           track={track}
@@ -193,14 +188,25 @@ export function TrackRow({
         </button>
       </div>
 
-      <span className="relative z-10 text-xs text-zinc-500 text-right tabular-nums">
-        {track.durationMs > 0 ? formatDurationMs(track.durationMs) : "—"}
+      <span
+        className={`relative z-10 text-xs text-right tabular-nums ${
+          prep.active ? "text-accent font-semibold" : "text-zinc-500"
+        }`}
+        title={prep.active ? prep.stageLabel : undefined}
+      >
+        {prep.active
+          ? prep.indeterminate
+            ? "…"
+            : `${prep.percent}%`
+          : track.durationMs > 0
+          ? formatDurationMs(track.durationMs)
+          : "—"}
       </span>
       {prep.active && (
         <TrackProgressBar
           percent={prep.percent}
           indeterminate={prep.indeterminate}
-          className="absolute bottom-0 left-0 right-0 rounded-none h-[2px] bg-transparent"
+          className="absolute bottom-0 left-0 right-0 rounded-none h-[2.5px] bg-white/[0.06]"
         />
       )}
     </div>
