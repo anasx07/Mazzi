@@ -291,6 +291,13 @@ export function PlayerBar() {
     el.volume = muted ? 0 : volume;
   }, [volume, muted]);
 
+  const playbackRateRef = useRef<number>(playbackRate);
+  playbackRateRef.current = playbackRate;
+  const audioSrcRef = useRef<string | null>(audioSrc);
+  audioSrcRef.current = audioSrc;
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  isPlayingRef.current = isPlaying;
+
   useEffect(() => {
     const el = audioRef.current;
     if (el) el.playbackRate = playbackRate;
@@ -313,6 +320,7 @@ export function PlayerBar() {
     if (el.getAttribute("src") !== audioSrc) {
       el.setAttribute("src", audioSrc);
       el.load();
+      el.playbackRate = playbackRateRef.current;
     }
     if (isPlaying) {
       el.play().catch((err: unknown) => {
@@ -455,19 +463,20 @@ export function PlayerBar() {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
     void listen<string>("mazzi:taskbar-action", (event) => {
+      const st = useMazziStore.getState();
       if (event.payload === "play-pause") {
-        togglePlayPause();
+        st.togglePlayPause();
       } else if (event.payload === "next") {
-        playNext();
+        st.playNext();
       } else if (event.payload === "prev") {
         const el = audioRef.current;
-        if (el && audioSrc && el.currentTime > 3) {
+        if (el && audioSrcRef.current && el.currentTime > 3) {
           el.currentTime = 0;
           setCurrentTime(0);
-          if (!isPlaying) setIsPlaying(true);
+          if (!isPlayingRef.current) st.setIsPlaying(true);
           return;
         }
-        playPrevious();
+        st.playPrevious();
       }
     }).then((fn) => {
       if (cancelled) fn();
@@ -477,7 +486,7 @@ export function PlayerBar() {
       cancelled = true;
       unlisten?.();
     };
-  }, [audioSrc, isPlaying, playNext, playPrevious, setIsPlaying, togglePlayPause]);
+  }, []);
 
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
@@ -488,13 +497,13 @@ export function PlayerBar() {
     try {
       ms.setPositionState({
         duration: total,
-        playbackRate: 1,
+        playbackRate,
         position: Math.max(0, Math.min(currentTime, total)),
       });
     } catch {
       // Ignore transient invalid position states during track switch
     }
-  }, [currentTrack, duration, currentTime]);
+  }, [currentTrack, duration, currentTime, playbackRate]);
 
   const passedPrefetchDelay = currentTime >= 5;
 
@@ -608,6 +617,7 @@ export function PlayerBar() {
           window.dispatchEvent(new CustomEvent("mazzi:time-update", { detail: t }));
         }}
         onLoadedMetadata={(e) => {
+          e.currentTarget.playbackRate = playbackRateRef.current;
           const d = e.currentTarget.duration || 0;
           setDuration(d);
           window.dispatchEvent(new CustomEvent("mazzi:duration-update", { detail: d }));
