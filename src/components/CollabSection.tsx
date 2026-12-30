@@ -388,8 +388,16 @@ export function CollabSection({ users }: { users: UserProfileSummary[] }) {
                 return (
                   <div
                     key={`${entry.track.id}-${idx}`}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => playTrack(entry.track, queue)}
-                    className="group flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-white/[0.05] cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        playTrack(entry.track, queue);
+                      }
+                    }}
+                    className="group flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 cursor-pointer"
                   >
                     <span className="w-5 text-center text-xs text-zinc-500 group-hover:hidden">
                       {idx + 1}

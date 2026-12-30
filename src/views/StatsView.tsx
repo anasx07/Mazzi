@@ -526,8 +526,16 @@ export function StatsView() {
                   return (
                     <div
                       key={t.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => playTrack(queue[i], queue)}
-                      className="group flex items-center gap-3.5 py-2.5 px-2 rounded-lg hover:bg-white/[0.05] transition-colors cursor-pointer"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          playTrack(queue[i], queue);
+                        }
+                      }}
+                      className="group flex items-center gap-3.5 py-2.5 px-2 rounded-lg hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 transition-colors cursor-pointer"
                     >
                       <span className="w-6 text-center text-xs font-bold text-zinc-400 group-hover:hidden">
                         {i + 1}
