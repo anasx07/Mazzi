@@ -6,6 +6,7 @@ import {
   Globe,
   Heart,
   Loader2,
+  Pause,
   Play,
   Plus,
   Radio,
@@ -107,6 +108,7 @@ export function HomeView() {
     loadTasteFeeds,
     setActiveView,
     playTrack,
+    togglePlayPause,
     openArtist,
     openUserProfile,
     openRadioMix,
@@ -132,6 +134,7 @@ export function HomeView() {
       loadTasteFeeds: s.loadTasteFeeds,
       setActiveView: s.setActiveView,
       playTrack: s.playTrack,
+      togglePlayPause: s.togglePlayPause,
       openArtist: s.openArtist,
       openUserProfile: s.openUserProfile,
       openRadioMix: s.openRadioMix,
@@ -406,8 +409,23 @@ export function HomeView() {
             }`}
           >
             <button
-              onClick={() => playTrack(track, list)}
-              title={prep.active ? prep.stageLabel : `Play ${track.title}`}
+              onClick={() =>
+                isCurrent ? togglePlayPause() : playTrack(track, list)
+              }
+              title={
+                prep.active
+                  ? prep.stageLabel
+                  : isCurrent && isPlaying
+                  ? `Pause ${track.title}`
+                  : `Play ${track.title}`
+              }
+              aria-label={
+                prep.active
+                  ? prep.stageLabel
+                  : isCurrent && isPlaying
+                  ? `Pause ${track.title}`
+                  : `Play ${track.title}`
+              }
               className={`relative w-11 h-11 rounded-full flex items-center justify-center shadow-2xl shadow-black/60 cursor-pointer transition-transform ${
                 prep.active
                   ? "bg-black/80 backdrop-blur-md text-accent"
@@ -426,6 +444,18 @@ export function HomeView() {
                   <span className="text-[10px] font-bold tabular-nums">
                     {prep.indeterminate ? "…" : `${prep.percent}%`}
                   </span>
+                </>
+              ) : isCurrent && isPlaying ? (
+                <>
+                  <span className="group-hover:hidden flex items-end gap-[2.5px] h-4">
+                    <span className="eq-bar !bg-black !h-4" />
+                    <span className="eq-bar !bg-black !h-4" />
+                    <span className="eq-bar !bg-black !h-4" />
+                  </span>
+                  <Pause
+                    size={19}
+                    className="hidden group-hover:block fill-black"
+                  />
                 </>
               ) : (
                 <Play size={19} className="fill-black ml-0.5" />
