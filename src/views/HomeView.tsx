@@ -1115,11 +1115,11 @@ export function HomeView() {
         </CarouselSection>
       )}
 
-      {/* New Releases in Morocco Carousel */}
+      {/* New Releases · Popular in Morocco Carousel */}
       {homeFeed.moroccoNewReleases && homeFeed.moroccoNewReleases.length > 0 && (
         <CarouselSection
           title="New Releases in Morocco"
-          subtitle="Latest singles, EPs & albums from Moroccan artists"
+          subtitle="Latest drops from artists trending in Morocco"
         >
           {homeFeed.moroccoNewReleases.slice(0, 12).map((al) => (
             <button
