@@ -583,11 +583,43 @@ pub async fn update_ytdlp(app: &AppHandle) -> Result<String, String> {
     if !output.status.success() {
         return Err(if !stderr.is_empty() { stderr } else { stdout });
     }
+    let stamp = managed_bin_dir(app).join(".ytdlp-last-update");
+    if let Ok(secs) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        let _ = tokio::fs::write(&stamp, secs.as_secs().to_string()).await;
+    }
     Ok(if !stdout.is_empty() {
         stdout
     } else {
         "yt-dlp is up to date".to_string()
     })
+}
+
+/// Silently auto-update managed `yt-dlp` at most once every 24 hours in the background.
+pub async fn maybe_auto_update_ytdlp(app: &AppHandle) {
+    const INTERVAL_SECS: u64 = 24 * 60 * 60;
+    if !managed_ytdlp_path(app).exists() {
+        return;
+    }
+    let stamp = managed_bin_dir(app).join(".ytdlp-last-update");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(raw) = tokio::fs::read_to_string(&stamp).await {
+        if let Ok(last) = raw.trim().parse::<u64>() {
+            if now.saturating_sub(last) < INTERVAL_SECS {
+                return;
+            }
+        }
+    }
+    // Wait briefly so app launch stays instant.
+    tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+    if !managed_ytdlp_path(app).exists() {
+        return;
+    }
+    let _ = update_ytdlp(app).await;
+    // Record attempt timestamp so offline launches don't retry on every restart.
+    let _ = tokio::fs::write(&stamp, now.to_string()).await;
 }
 
 fn sanitize_filename(input: &str) -> String {
@@ -943,9 +975,22 @@ pub async fn download_track(
     let reload_err = last_stderr.to_lowercase().contains("page needs to be reloaded");
     let (status, last_stderr) = if !status.success() && status.code() != Some(101) && reload_err {
         run_ytdlp(
-            fallback_query,
+            fallback_query.clone(),
             None,
             Some("youtube:player_client=tv,web_embedded,android"),
+        )
+        .await?
+    } else {
+        (status, last_stderr)
+    };
+
+    // Second fallback client chain (`ios,mweb`) if `tv,web_embedded,android` also hit reload error.
+    let reload_err_2 = last_stderr.to_lowercase().contains("page needs to be reloaded");
+    let (status, last_stderr) = if !status.success() && status.code() != Some(101) && reload_err_2 {
+        run_ytdlp(
+            fallback_query,
+            None,
+            Some("youtube:player_client=ios,mweb"),
         )
         .await?
     } else {
