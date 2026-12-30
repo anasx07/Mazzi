@@ -1376,6 +1376,7 @@ pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
 pub async fn fetch_home_feed(
     http: &Client,
     server_morocco: Option<Vec<TrackMetadata>>,
+    server_morocco_releases: Option<Vec<SpotifyAlbumSummary>>,
 ) -> Result<HomeFeed, String> {
     let chart_url = "https://api.deezer.com/chart/0?limit=15";
     let chart_res = get_json(http, chart_url).await;
@@ -1613,7 +1614,12 @@ pub async fn fetch_home_feed(
         }
     };
 
-    let morocco_new_releases = fetch_morocco_new_releases(http, &morocco_tracks).await;
+    let morocco_new_releases =
+        if let Some(from_server) = server_morocco_releases.filter(|v| !v.is_empty()) {
+            from_server
+        } else {
+            fetch_morocco_new_releases(http, &morocco_tracks).await
+        };
 
     Ok(HomeFeed {
         trending_tracks,

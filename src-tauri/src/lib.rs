@@ -142,13 +142,17 @@ async fn fetch_home_feed(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
 ) -> Result<HomeFeed, String> {
-    let server_morocco = match storage::load_config(&app) {
+    let (server_morocco, server_morocco_releases) = match storage::load_config(&app) {
         Ok(cfg) if !cfg.server_url.trim().is_empty() => {
-            server::fetch_morocco_chart(&state.http, &cfg).await.ok()
+            let (chart_res, releases_res) = tokio::join!(
+                server::fetch_morocco_chart(&state.http, &cfg),
+                server::fetch_morocco_new_releases(&state.http, &cfg),
+            );
+            (chart_res.ok(), releases_res.ok())
         }
-        _ => None,
+        _ => (None, None),
     };
-    metadata::fetch_home_feed(&state.http, server_morocco).await
+    metadata::fetch_home_feed(&state.http, server_morocco, server_morocco_releases).await
 }
 
 #[tauri::command]
