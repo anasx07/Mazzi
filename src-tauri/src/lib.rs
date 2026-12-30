@@ -6,6 +6,7 @@ mod server;
 mod spotify;
 mod storage;
 mod taskbar;
+mod ytmatch;
 
 use models::{
     ArtistProfile, CacheStats, DownloaderStatus, ForYouFeed, HomeFeed, LibraryState,
@@ -178,6 +179,73 @@ fn clear_cover_cache(app: AppHandle) -> Result<(), String> {
 async fn check_downloader_status(app: AppHandle) -> Result<DownloaderStatus, String> {
     let cfg = storage::load_config(&app)?;
     Ok(downloader::check_status(&app, &cfg).await)
+}
+
+#[tauri::command]
+async fn youtube_search_candidates(
+    app: AppHandle,
+    artist: String,
+    title: String,
+    duration_ms: Option<u64>,
+    query: Option<String>,
+) -> Result<Vec<ytmatch::YouTubeCandidate>, String> {
+    let target_sec = duration_ms.unwrap_or(0) / 1000;
+    ytmatch::search_candidates(&app, &artist, &title, target_sec, query.as_deref(), 8).await
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FixTrackAudioResult {
+    local_path: String,
+    server_track: Option<ServerUploadResult>,
+}
+
+#[tauri::command]
+async fn fix_track_audio(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    track: TrackMetadata,
+    youtube_url: String,
+    quality: Option<String>,
+) -> Result<FixTrackAudioResult, String> {
+    let cfg = storage::load_config(&app)?;
+    let chosen = match quality {
+        Some(q) if !q.trim().is_empty() => q,
+        _ if !cfg.server_url.trim().is_empty() => server::fetch_audio_quality(&state.http, &cfg).await,
+        _ => "high".to_string(),
+    };
+    let (preset_id, _fmt, bitrate_kbps, _label) = downloader::resolve_preset(&chosen);
+    let local_path = downloader::download_track_with_override(
+        &app,
+        &cfg,
+        &track,
+        preset_id,
+        Some(&youtube_url),
+        true,
+    )
+    .await?;
+
+    let server_track = if !cfg.server_url.trim().is_empty() {
+        Some(
+            server::upload_track_with_opts(
+                &state.http,
+                &cfg,
+                &track,
+                &local_path,
+                Some(preset_id),
+                Some(bitrate_kbps),
+                true,
+            )
+            .await?,
+        )
+    } else {
+        None
+    };
+
+    Ok(FixTrackAudioResult {
+        local_path,
+        server_track,
+    })
 }
 
 #[tauri::command]
@@ -750,6 +818,8 @@ pub fn run() {
             clear_cover_cache,
             check_downloader_status,
             download_track,
+            youtube_search_candidates,
+            fix_track_audio,
             install_missing_engines,
             update_ytdlp_engine,
             update_ffmpeg_engine,

@@ -129,6 +129,18 @@ pub async fn upload_track(
     audio_quality: Option<&str>,
     bitrate_kbps: Option<u32>,
 ) -> Result<ServerUploadResult, String> {
+    upload_track_with_opts(http, cfg, track, file_path, audio_quality, bitrate_kbps, false).await
+}
+
+pub async fn upload_track_with_opts(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    track: &TrackMetadata,
+    file_path: &str,
+    audio_quality: Option<&str>,
+    bitrate_kbps: Option<u32>,
+    overwrite: bool,
+) -> Result<ServerUploadResult, String> {
     let base = normalize_base_url(&cfg.server_url)?;
     let path = Path::new(file_path);
     if !path.exists() {
@@ -168,6 +180,10 @@ pub async fn upload_track(
         if br > 0 {
             form = form.text("bitrateKbps", br.to_string());
         }
+    }
+
+    if overwrite {
+        form = form.text("overwrite", "true");
     }
 
     if let Some(cover) = &track.cover_url {

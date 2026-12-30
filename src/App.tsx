@@ -5,6 +5,7 @@ import { EngineSetupDialog } from "./components/EngineSetupDialog";
 import { FullScreenPlayer } from "./components/FullScreenPlayer";
 import { PlayerBar } from "./components/PlayerBar";
 import { QueueDrawer } from "./components/QueueDrawer";
+import { FixAudioModal } from "./components/FixAudioModal";
 import { ShortcutsModal } from "./components/ShortcutsModal";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
@@ -239,6 +240,7 @@ export function App() {
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
       />
+      <FixAudioModal />
       <TrackContextMenu />
       <TopBar />
       <UpdateBanner />
