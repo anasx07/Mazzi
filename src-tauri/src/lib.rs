@@ -375,6 +375,18 @@ async fn server_create_stream_ticket(
 }
 
 #[tauri::command]
+async fn server_resolve_track(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    id: String,
+    artist: String,
+    title: String,
+) -> Result<Option<ServerTrackInfo>, String> {
+    let cfg = storage::load_config(&app)?;
+    server::resolve_track(&state.http, &cfg, &id, &artist, &title).await
+}
+
+#[tauri::command]
 async fn server_list_tracks(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -828,6 +840,7 @@ pub fn run() {
             server_pull_library,
             server_upload_track,
             server_create_stream_ticket,
+            server_resolve_track,
             server_list_tracks,
             server_download_track,
             server_record_taste_event,

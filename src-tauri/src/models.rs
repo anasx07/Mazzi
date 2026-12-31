@@ -48,6 +48,8 @@ impl Default for SpotifyConfig {
 #[serde(rename_all = "camelCase")]
 pub struct ServerTrackInfo {
     pub id: String,
+    #[serde(default)]
+    pub aliases: Vec<String>,
     pub title: String,
     pub artist: String,
     #[serde(default)]

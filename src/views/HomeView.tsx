@@ -106,6 +106,7 @@ export function HomeView() {
     isLoadingHome,
     loadHomeFeed,
     loadTasteFeeds,
+    refreshServerTracks,
     setActiveView,
     playTrack,
     fillQueueFromRadio,
@@ -133,6 +134,7 @@ export function HomeView() {
       isLoadingHome: s.isLoadingHome,
       loadHomeFeed: s.loadHomeFeed,
       loadTasteFeeds: s.loadTasteFeeds,
+      refreshServerTracks: s.refreshServerTracks,
       setActiveView: s.setActiveView,
       playTrack: s.playTrack,
       fillQueueFromRadio: s.fillQueueFromRadio,
@@ -230,14 +232,15 @@ export function HomeView() {
       return;
     }
     try {
-      const data = await invoke<CommunityFeedResponse>(
-        "server_fetch_community_feed"
-      );
+      const [data] = await Promise.all([
+        invoke<CommunityFeedResponse>("server_fetch_community_feed"),
+        refreshServerTracks(),
+      ]);
       setCommunity(data);
     } catch {
       // silent if offline or older server
     }
-  }, [config.serverUrl]);
+  }, [config.serverUrl, refreshServerTracks]);
 
   useEffect(() => {
     void loadCommunity();

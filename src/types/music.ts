@@ -15,6 +15,7 @@ export type AudioQuality = "low" | "medium" | "high" | "max";
 
 export interface ServerTrackInfo {
   id: string;
+  aliases?: string[];
   title: string;
   artist: string;
   album: string;

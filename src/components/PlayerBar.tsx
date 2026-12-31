@@ -276,7 +276,7 @@ export function PlayerBar() {
     setVpsStreamUrl(null);
     void resolveVpsStreamUrl(
       baseUrl,
-      currentTrack.id,
+      serverTrack.id,
       serverTrack.streamUrl,
       config.serverApiKey,
       deviceId
@@ -632,7 +632,7 @@ export function PlayerBar() {
     } else if (deviceIdReady && nextOnVps && baseUrl && preloadRef.current) {
       void resolveVpsStreamUrl(
         baseUrl,
-        nextTrack.id,
+        nextOnVps.id,
         nextOnVps.streamUrl,
         config.serverApiKey,
         deviceId
