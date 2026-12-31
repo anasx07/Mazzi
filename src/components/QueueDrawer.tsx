@@ -144,6 +144,7 @@ export function QueueDrawer() {
     if (!queueOpen || tab !== "now" || !config.serverUrl?.trim()) return;
     let active = true;
     const loadLive = () => {
+      if (document.visibilityState !== "visible") return;
       void invoke<{ users: UserProfileSummary[] }>("server_list_users")
         .then((res) => {
           if (!active) return;
@@ -154,9 +155,11 @@ export function QueueDrawer() {
     };
     loadLive();
     const timer = setInterval(loadLive, 20_000);
+    document.addEventListener("visibilitychange", loadLive);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", loadLive);
     };
   }, [queueOpen, tab, config.serverUrl]);
 
