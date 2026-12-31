@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useRef, useState } from "react";
 import { DownloadManager } from "./components/DownloadManager";
 import { EngineSetupDialog } from "./components/EngineSetupDialog";
 import { FullScreenPlayer } from "./components/FullScreenPlayer";
@@ -149,6 +150,52 @@ export function App() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
+
+  const presenceTrack = useMazziStore((s) => s.currentTrack);
+  const presencePlaying = useMazziStore((s) => s.isPlaying);
+  const presenceHasServer = useMazziStore((s) =>
+    Boolean(s.config.serverUrl?.trim())
+  );
+  const wasPresenceLiveRef = useRef(false);
+
+  // Keep live listening presence accurate on Mazzi Server:
+  // heartbeat every 30s while playing, clear immediately on pause/close.
+  useEffect(() => {
+    if (!presenceHasServer) {
+      wasPresenceLiveRef.current = false;
+      return;
+    }
+    const sendPresence = (
+      presenceState: "playing" | "paused" | "stopped",
+      track: typeof presenceTrack
+    ) => {
+      void invoke("server_update_presence", {
+        presenceState,
+        trackId: track?.id || "",
+        title: track?.title || "",
+        artist: track?.artist || "",
+      }).catch(() => {});
+    };
+
+    if (presencePlaying && presenceTrack) {
+      wasPresenceLiveRef.current = true;
+      sendPresence("playing", presenceTrack);
+      const timer = window.setInterval(() => {
+        sendPresence("playing", presenceTrack);
+      }, 30_000);
+      const onUnload = () => sendPresence("stopped", presenceTrack);
+      window.addEventListener("beforeunload", onUnload);
+      return () => {
+        window.clearInterval(timer);
+        window.removeEventListener("beforeunload", onUnload);
+      };
+    }
+
+    if (wasPresenceLiveRef.current) {
+      wasPresenceLiveRef.current = false;
+      sendPresence("paused", presenceTrack);
+    }
+  }, [presenceHasServer, presencePlaying, presenceTrack]);
 
   // Global keyboard shortcuts: Space, Ctrl+K, M, ArrowLeft/Right (seek ±5s), ArrowUp/Down (vol ±5%), Shift+N/P
   useEffect(() => {
