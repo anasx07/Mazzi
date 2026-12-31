@@ -132,6 +132,24 @@ export function App() {
     checkForUpdates,
   ]);
 
+  // Keep serverTracks index fresh in the background (every 60s & on tab focus)
+  // so tracks recently uploaded by friends show as cached and stream directly.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") {
+        void useMazziStore.getState().refreshServerTracks();
+      }
+    };
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+
   // Global keyboard shortcuts: Space, Ctrl+K, M, ArrowLeft/Right (seek ±5s), ArrowUp/Down (vol ±5%), Shift+N/P
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

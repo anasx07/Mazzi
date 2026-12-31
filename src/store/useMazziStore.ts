@@ -1445,6 +1445,13 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       const map: Record<string, ServerTrackInfo> = {};
       for (const item of list) {
         map[item.id] = item;
+        if (Array.isArray(item.aliases)) {
+          for (const alias of item.aliases) {
+            if (alias && !map[alias]) {
+              map[alias] = item;
+            }
+          }
+        }
       }
       set({ serverTracks: map });
     } catch {
@@ -1604,6 +1611,37 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     }
 
     try {
+      // 0. Fast pre-flight check against Mazzi Server (ID, aliases, ISRC, artist+title)
+      //    so tracks recently uploaded by friends stream immediately with 0 download.
+      try {
+        const resolved = await invoke<ServerTrackInfo | null>(
+          "server_resolve_track",
+          {
+            id: track.id,
+            artist: track.artist,
+            title: track.title,
+          }
+        );
+        if (resolved && resolved.streamUrl) {
+          set((state) => ({
+            preparingStreamId:
+              state.preparingStreamId === track.id
+                ? null
+                : state.preparingStreamId,
+            serverTracks: {
+              ...state.serverTracks,
+              [resolved.id]: resolved,
+              [track.id]: resolved,
+            },
+            isPlaying:
+              state.currentTrack?.id === track.id ? true : state.isPlaying,
+          }));
+          return;
+        }
+      } catch {
+        // Offline or older server — continue to local yt-dlp fallback.
+      }
+
       // 1. Download on PC home IP via yt-dlp + ffmpeg
       const filePath = await invoke<string>("download_track", { track });
       const activeQuality = get().serverHealth?.audioQuality || "high";

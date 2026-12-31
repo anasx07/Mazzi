@@ -262,6 +262,49 @@ pub async fn create_stream_ticket(
     Ok(Some(parsed))
 }
 
+pub async fn resolve_track(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    id: &str,
+    artist: &str,
+    title: &str,
+) -> Result<Option<ServerTrackInfo>, String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let url = format!(
+        "{base}/api/tracks/resolve?id={}&artist={}&title={}",
+        urlencoding::encode(id.trim()),
+        urlencoding::encode(artist.trim()),
+        urlencoding::encode(title.trim()),
+    );
+    let resp = with_auth(http.get(url), &cfg.server_api_key)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to resolve track on server: {e}"))?;
+
+    if matches!(resp.status().as_u16(), 404 | 405) {
+        return Ok(None);
+    }
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to resolve track on server").await);
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ResolveResp {
+        #[serde(default)]
+        found: bool,
+        track: Option<ServerTrackInfo>,
+    }
+    let parsed: ResolveResp = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid resolve JSON from server: {e}"))?;
+    if parsed.found {
+        Ok(parsed.track)
+    } else {
+        Ok(None)
+    }
+}
+
 pub async fn list_tracks(
     http: &Client,
     cfg: &SpotifyConfig,
