@@ -674,6 +674,37 @@ pub async fn get_my_profile(http: &Client, cfg: &SpotifyConfig) -> Result<serde_
         .map_err(|e| format!("Invalid profile JSON: {e}"))
 }
 
+pub async fn update_presence(
+    http: &Client,
+    cfg: &SpotifyConfig,
+    state: &str,
+    track_id: &str,
+    title: &str,
+    artist: &str,
+) -> Result<(), String> {
+    let base = normalize_base_url(&cfg.server_url)?;
+    let body = serde_json::json!({
+        "state": state,
+        "trackId": track_id,
+        "title": title,
+        "artist": artist,
+    });
+    let resp = with_auth(http.post(format!("{base}/api/me/presence")), &cfg.server_api_key)
+        .timeout(std::time::Duration::from_secs(4))
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to update presence: {e}"))?;
+
+    if matches!(resp.status().as_u16(), 404 | 405) {
+        return Ok(());
+    }
+    if !resp.status().is_success() {
+        return Err(extract_server_error(resp, "Failed to update presence").await);
+    }
+    Ok(())
+}
+
 pub async fn update_my_profile(
     http: &Client,
     cfg: &SpotifyConfig,

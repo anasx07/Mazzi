@@ -496,6 +496,22 @@ async fn server_get_my_profile(
 }
 
 #[tauri::command]
+async fn server_update_presence(
+    app: AppHandle,
+    state: State<'_, SpotifyClientState>,
+    presence_state: String,
+    track_id: String,
+    title: String,
+    artist: String,
+) -> Result<(), String> {
+    let cfg = storage::load_config(&app)?;
+    if cfg.server_url.trim().is_empty() {
+        return Ok(());
+    }
+    server::update_presence(&state.http, &cfg, &presence_state, &track_id, &title, &artist).await
+}
+
+#[tauri::command]
 async fn server_update_my_profile(
     app: AppHandle,
     state: State<'_, SpotifyClientState>,
@@ -850,6 +866,7 @@ pub fn run() {
             server_fetch_my_stats,
             server_fetch_community_feed,
             server_get_my_profile,
+            server_update_presence,
             server_update_my_profile,
             server_upload_avatar,
             server_list_users,
