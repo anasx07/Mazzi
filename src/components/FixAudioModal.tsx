@@ -108,7 +108,7 @@ export function FixAudioModal() {
         quality: null,
       });
       if (hasServer && res.serverTrack) {
-        await refreshServerTracks();
+        await refreshServerTracks(true);
       }
       showToast(
         hasServer
