@@ -169,7 +169,7 @@ interface MazziStore {
   tempLocalAudio: Record<string, string>;
   preparingStreamId: string | null;
   testServerConnection: (url?: string, apiKey?: string) => Promise<boolean>;
-  refreshServerTracks: () => Promise<void>;
+  refreshServerTracks: (force?: boolean) => Promise<void>;
   syncLibraryWithServer: () => Promise<void>;
   uploadTrackToServer: (track: TrackMetadata, filePath: string) => Promise<ServerUploadResult | null>;
   prepareTrackForVpsStream: (
@@ -335,6 +335,9 @@ function savePendingTempDeletes(map: Map<string, string>) {
 
 const pendingTempDeletes = loadPendingTempDeletes();
 const inFlightStreamPreps = new Set<string>();
+const SERVER_TRACKS_REFRESH_COOLDOWN_MS = 10_000;
+let serverTracksRefreshInFlight: Promise<void> | null = null;
+let lastServerTracksRefreshAt = 0;
 
 export const useMazziStore = create<MazziStore>((set, get) => ({
   activeView: "home",
@@ -1437,26 +1440,41 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   tempLocalAudio: {},
   preparingStreamId: null,
 
-  refreshServerTracks: async () => {
+  refreshServerTracks: async (force = false) => {
     const cfg = get().config;
     if (!cfg.serverUrl?.trim()) return;
-    try {
-      const list = await invoke<ServerTrackInfo[]>("server_list_tracks");
-      const map: Record<string, ServerTrackInfo> = {};
-      for (const item of list) {
-        map[item.id] = item;
-        if (Array.isArray(item.aliases)) {
-          for (const alias of item.aliases) {
-            if (alias && !map[alias]) {
-              map[alias] = item;
+    if (serverTracksRefreshInFlight) {
+      return serverTracksRefreshInFlight;
+    }
+    if (
+      !force &&
+      Date.now() - lastServerTracksRefreshAt < SERVER_TRACKS_REFRESH_COOLDOWN_MS
+    ) {
+      return;
+    }
+    serverTracksRefreshInFlight = (async () => {
+      try {
+        const list = await invoke<ServerTrackInfo[]>("server_list_tracks");
+        const map: Record<string, ServerTrackInfo> = {};
+        for (const item of list) {
+          map[item.id] = item;
+          if (Array.isArray(item.aliases)) {
+            for (const alias of item.aliases) {
+              if (alias && !map[alias]) {
+                map[alias] = item;
+              }
             }
           }
         }
+        lastServerTracksRefreshAt = Date.now();
+        set({ serverTracks: map });
+      } catch {
+        // Ignore silent refresh errors
+      } finally {
+        serverTracksRefreshInFlight = null;
       }
-      set({ serverTracks: map });
-    } catch {
-      // Ignore silent refresh errors
-    }
+    })();
+    return serverTracksRefreshInFlight;
   },
 
   testServerConnection: async (url, apiKey) => {
@@ -1467,7 +1485,7 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
         serverApiKey: (apiKey ?? cfg.serverApiKey ?? "").trim(),
       });
       set({ serverHealth: health, serverConnected: true, serverError: null });
-      void get().refreshServerTracks();
+      void get().refreshServerTracks(true);
       void get().loadTasteFeeds();
       return true;
     } catch (e) {

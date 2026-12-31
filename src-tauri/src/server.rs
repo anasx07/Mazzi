@@ -277,6 +277,7 @@ pub async fn resolve_track(
         urlencoding::encode(title.trim()),
     );
     let resp = with_auth(http.get(url), &cfg.server_api_key)
+        .timeout(std::time::Duration::from_secs(3))
         .send()
         .await
         .map_err(|e| format!("Failed to resolve track on server: {e}"))?;
