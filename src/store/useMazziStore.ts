@@ -118,6 +118,7 @@ interface MazziStore {
   lastImportUrl: string | null;
   cachingProgress: string | null;
   fetchImportPreview: (urlOrId: string) => Promise<void>;
+  openPlaylistPreview: (playlist: PlaylistMetadata) => void;
   saveImportedPlaylist: (playlist: PlaylistMetadata, cacheCovers?: boolean) => Promise<void>;
   clearImportPreview: () => void;
 
@@ -918,6 +919,16 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
       activePlaylistId: cloned.id,
     });
     get().showToast(`Imported "${cloned.name}" (${cloned.tracks.length} tracks)`);
+  },
+
+  openPlaylistPreview: (playlist) => {
+    set({
+      importPreview: playlist,
+      importError: null,
+      isImporting: false,
+      lastImportUrl: null,
+    });
+    get().setActiveView("collection");
   },
 
   clearImportPreview: () =>

@@ -45,6 +45,7 @@ export function UserProfileView() {
     openUserProfile,
     openArtist,
     playTrack,
+    openPlaylistPreview,
     saveImportedPlaylist,
     showToast,
   } = useMazziStore(
@@ -56,6 +57,7 @@ export function UserProfileView() {
       openUserProfile: s.openUserProfile,
       openArtist: s.openArtist,
       playTrack: s.playTrack,
+      openPlaylistPreview: s.openPlaylistPreview,
       saveImportedPlaylist: s.saveImportedPlaylist,
       showToast: s.showToast,
     }))
@@ -641,13 +643,35 @@ export function UserProfileView() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {profile.publicPlaylists.map((pl) => (
+            {profile.publicPlaylists.map((pl) => {
+              const handleOpen = () => {
+                openPlaylistPreview({
+                  id: `community_${pl.ownerId}_${pl.id}`,
+                  name: pl.name,
+                  description: `Public playlist by ${pl.ownerName || profile.displayName}`,
+                  owner: pl.ownerName || profile.displayName,
+                  coverUrl: pl.coverUrl ?? pl.tracks[0]?.coverUrl ?? null,
+                  localCoverPath: null,
+                  spotifyUrl: null,
+                  sourceType: "custom",
+                  isPublic: true,
+                  tracks: pl.tracks.map((t) => ({ ...t })),
+                  importedAt: Date.now(),
+                });
+              };
+              return (
               <div
                 key={pl.id}
-                onClick={() => {
-                  if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+                role="button"
+                tabIndex={0}
+                onClick={handleOpen}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleOpen();
+                  }
                 }}
-                className="group p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.04] flex flex-col gap-3 cursor-pointer"
+                className="group p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 flex flex-col gap-3 cursor-pointer"
               >
                 <div className="relative">
                   <CoverImage
@@ -672,9 +696,18 @@ export function UserProfileView() {
                       <Plus size={15} />
                     </button>
                   )}
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    title={`Play ${pl.name}`}
+                    aria-label={`Play ${pl.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (pl.tracks.length > 0) playTrack(pl.tracks[0], pl.tracks);
+                    }}
+                    className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity hover:scale-105 cursor-pointer"
+                  >
                     <Play size={18} className="fill-black ml-0.5" />
-                  </span>
+                  </button>
                 </div>
                 <div>
                   <div className="text-sm font-bold text-white truncate">
@@ -685,7 +718,8 @@ export function UserProfileView() {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
