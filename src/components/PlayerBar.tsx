@@ -220,7 +220,6 @@ export function PlayerBar() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [sleepEndAt, setIsPlaying, showToast]);
-  const [, setDeviceId] = useState<string>(cachedDeviceId ?? "");
   const [deviceIdReady, setDeviceIdReady] = useState<boolean>(
     cachedDeviceId !== null
   );
@@ -228,9 +227,8 @@ export function PlayerBar() {
   useEffect(() => {
     if (deviceIdReady) return;
     let active = true;
-    void getDeviceId().then((id) => {
+    void getDeviceId().then(() => {
       if (!active) return;
-      setDeviceId(id);
       setDeviceIdReady(true);
     });
     return () => {
