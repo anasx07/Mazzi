@@ -55,20 +55,6 @@ function getDeviceId(): Promise<string> {
 // Eagerly resolve deviceId on module load so it is ready before playback starts.
 void getDeviceId();
 
-function buildStreamUrl(
-  baseUrl: string,
-  streamPath: string,
-  token: string | undefined,
-  deviceId: string
-): string {
-  const cleanBase = baseUrl.trim().replace(/\/+$/, "");
-  const params = new URLSearchParams();
-  if (token?.trim()) params.set("token", token.trim());
-  if (deviceId) params.set("did", deviceId);
-  const qs = params.toString();
-  return `${cleanBase}${streamPath}${qs ? `?${qs}` : ""}`;
-}
-
 interface StreamTicketResponse {
   ticket: string;
   expiresAt: number;
@@ -80,11 +66,8 @@ const streamTicketCache = new Map<string, { url: string; expiresAt: number }>();
 
 async function resolveVpsStreamUrl(
   baseUrl: string,
-  trackId: string,
-  streamPath: string,
-  legacyApiKey: string | undefined,
-  deviceId: string
-): Promise<string> {
+  trackId: string
+): Promise<string | null> {
   const cleanBase = baseUrl.trim().replace(/\/+$/, "");
   const cacheKey = `${cleanBase}::${trackId}`;
   const cached = streamTicketCache.get(cacheKey);
@@ -110,10 +93,10 @@ async function resolveVpsStreamUrl(
       return fullUrl;
     }
   } catch {
-    // Fall through to legacy query token only if ticket minting fails on an older server.
+    // Do not fall back to exposing the long-lived API key in query strings.
   }
 
-  return buildStreamUrl(cleanBase, streamPath, legacyApiKey, deviceId);
+  return null;
 }
 
 export function PlayerBar() {
@@ -237,7 +220,7 @@ export function PlayerBar() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [sleepEndAt, setIsPlaying, showToast]);
-  const [deviceId, setDeviceId] = useState<string>(cachedDeviceId ?? "");
+  const [, setDeviceId] = useState<string>(cachedDeviceId ?? "");
   const [deviceIdReady, setDeviceIdReady] = useState<boolean>(
     cachedDeviceId !== null
   );
@@ -274,13 +257,7 @@ export function PlayerBar() {
     }
     let cancelled = false;
     setVpsStreamUrl(null);
-    void resolveVpsStreamUrl(
-      baseUrl,
-      serverTrack.id,
-      serverTrack.streamUrl,
-      config.serverApiKey,
-      deviceId
-    ).then((url) => {
+    void resolveVpsStreamUrl(baseUrl, serverTrack.id).then((url) => {
       if (!cancelled) setVpsStreamUrl(url);
     });
     return () => {
@@ -289,10 +266,8 @@ export function PlayerBar() {
   }, [
     deviceIdReady,
     currentTrack?.id,
-    serverTrack?.streamUrl,
+    serverTrack?.id,
     config.serverUrl,
-    config.serverApiKey,
-    deviceId,
     forceVpsFallback,
     localAudioSrc,
   ]);
@@ -630,14 +605,8 @@ export function PlayerBar() {
         preloadRef.current.load();
       }
     } else if (deviceIdReady && nextOnVps && baseUrl && preloadRef.current) {
-      void resolveVpsStreamUrl(
-        baseUrl,
-        nextOnVps.id,
-        nextOnVps.streamUrl,
-        config.serverApiKey,
-        deviceId
-      ).then((nextVpsUrl) => {
-        if (preloadCancelled || !preloadRef.current) return;
+      void resolveVpsStreamUrl(baseUrl, nextOnVps.id).then((nextVpsUrl) => {
+        if (preloadCancelled || !nextVpsUrl || !preloadRef.current) return;
         if (preloadRef.current.getAttribute("src") !== nextVpsUrl) {
           preloadRef.current.setAttribute("src", nextVpsUrl);
           preloadRef.current.load();
@@ -671,8 +640,6 @@ export function PlayerBar() {
     serverTracks,
     tempLocalAudio,
     config.serverUrl,
-    config.serverApiKey,
-    deviceId,
     deviceIdReady,
     preparingStreamId,
     prepareTrackForVpsStream,
