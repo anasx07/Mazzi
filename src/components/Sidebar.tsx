@@ -15,7 +15,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { getDraggedTrack, hasTrackDragData } from "../utils/trackDrag";
 import { CoverImage } from "./CoverImage";
-import { MazziLogo } from "./MazziLogo";
 import { useShallow } from "zustand/react/shallow";
 
 interface SidebarArtistItem {
@@ -135,22 +134,9 @@ export function Sidebar() {
 
   return (
     <aside className="w-[260px] shrink-0 flex flex-col gap-2 h-full">
-      {/* Top Bento Card: Brand + Primary Nav */}
-      <div className="rounded-xl bg-panel ring-1 ring-white/[0.04] p-3 flex flex-col gap-2">
-        <button
-          onClick={() => setActiveView("home")}
-          className="flex items-center gap-2.5 px-2 py-1 text-left cursor-pointer group"
-        >
-          <MazziLogo
-            size={34}
-            className="group-hover:scale-105 transition-transform"
-          />
-          <span className="text-lg font-extrabold tracking-tight text-white">
-            Mazzi
-          </span>
-        </button>
-
-        <nav className="flex flex-col gap-0.5 mt-1">
+      {/* Top Bento Card: Primary Nav */}
+      <div className="rounded-xl bg-panel ring-1 ring-white/[0.04] p-3 flex flex-col">
+        <nav className="flex flex-col gap-0.5">
           {navItem("home", "Home", Home)}
           {navItem("search", "Search", Search)}
           {navItem("import", "Import URL", Link2)}
