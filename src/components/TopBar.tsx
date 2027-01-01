@@ -19,6 +19,7 @@ import { useEngineStore } from "../store/useEngineStore";
 import { useMazziStore } from "../store/useMazziStore";
 import type { UserProfileSummary } from "../types/music";
 import { Avatar } from "./Avatar";
+import { MazziLogo } from "./MazziLogo";
 import { NotificationBell } from "./NotificationBell";
 import { useShallow } from "zustand/react/shallow";
 
@@ -205,24 +206,40 @@ export function TopBar() {
       }}
       className="h-12 shrink-0 pl-3 pr-1 flex items-center justify-between gap-4 bg-canvas select-none"
     >
-      {/* Left: Navigation History */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Left: Brand + Navigation History */}
+      <div className="flex items-center gap-3 shrink-0">
         <button
-          onClick={goBack}
-          disabled={!canBack}
-          title="Go back"
-          className="w-8 h-8 rounded-full bg-card/80 text-white flex items-center justify-center hover:bg-card-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          onClick={() => setActiveView("home")}
+          title="Mazzi Home"
+          className="flex items-center gap-2 pr-1 text-left cursor-pointer group"
         >
-          <ChevronLeft size={18} />
+          <MazziLogo
+            size={26}
+            className="group-hover:scale-105 transition-transform"
+          />
+          <span className="text-[15px] font-extrabold tracking-tight text-white">
+            Mazzi
+          </span>
         </button>
-        <button
-          onClick={goForward}
-          disabled={!canForward}
-          title="Go forward"
-          className="w-8 h-8 rounded-full bg-card/80 text-white flex items-center justify-center hover:bg-card-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-        >
-          <ChevronRight size={18} />
-        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={goBack}
+            disabled={!canBack}
+            title="Go back"
+            className="w-8 h-8 rounded-full bg-card/80 text-white flex items-center justify-center hover:bg-card-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            onClick={goForward}
+            disabled={!canForward}
+            title="Go forward"
+            className="w-8 h-8 rounded-full bg-card/80 text-white flex items-center justify-center hover:bg-card-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Center: Global Search */}
