@@ -214,6 +214,16 @@ export function App() {
         return;
       }
 
+      if (e.altKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        useMazziStore.getState().goBack();
+        return;
+      }
+      if (e.altKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        useMazziStore.getState().goForward();
+        return;
+      }
       if (inInput) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -248,6 +258,37 @@ export function App() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [togglePlayPause, playNext, playPrevious, setVolume]);
+
+  // Support mouse side buttons (Back = button 3, Forward = button 4) using Mazzi's nav stack
+  useEffect(() => {
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) {
+        e.preventDefault();
+      }
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      if (e.button === 3) {
+        e.preventDefault();
+        useMazziStore.getState().goBack();
+      } else if (e.button === 4) {
+        e.preventDefault();
+        useMazziStore.getState().goForward();
+      }
+    };
+    const onAuxClick = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("auxclick", onAuxClick);
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("auxclick", onAuxClick);
+    };
+  }, []);
 
   // Disable browser default right-click menu (keep it inside text inputs for Copy/Paste)
   useEffect(() => {
