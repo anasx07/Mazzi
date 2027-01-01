@@ -214,7 +214,8 @@ export function TopBar() {
           className="flex items-center gap-2 pr-1 text-left cursor-pointer group"
         >
           <MazziLogo
-            size={26}
+            size={28}
+            withBadge={false}
             className="group-hover:scale-105 transition-transform"
           />
           <span className="text-[15px] font-extrabold tracking-tight text-white">
