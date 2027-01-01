@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { recordRecentContext } from "../utils/recentContexts";
 import type {
   ActiveView,
   ArtistProfile,
@@ -352,6 +353,14 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
   activeRadio: null,
   openRadioMix: async (seed) => {
+    recordRecentContext({
+      id: `radio:${seed.artistName.trim().toLowerCase()}`,
+      kind: "radio",
+      title: `${seed.artistName} Radio`,
+      coverUrl: seed.pictureUrl ?? null,
+      artistName: seed.artistName,
+      artistId: seed.artistId ?? undefined,
+    });
     const reqId = ++radioRefreshSeq;
     set({
       activeRadio: {
@@ -489,6 +498,26 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
     set((state) => {
       if (state.activeView === view && state.activePlaylistId === playlistId) {
         return state;
+      }
+      if (view === "liked") {
+        recordRecentContext({
+          id: "liked",
+          kind: "liked",
+          title: "Liked Songs",
+          coverUrl: null,
+        });
+      } else if (view === "playlist" && playlistId) {
+        const pl = state.library.playlists.find((p) => p.id === playlistId);
+        if (pl) {
+          recordRecentContext({
+            id: `pl:${pl.id}`,
+            kind: "playlist",
+            title: pl.name,
+            coverUrl: pl.coverUrl ?? pl.tracks[0]?.coverUrl ?? null,
+            localCoverPath: pl.localCoverPath ?? null,
+            playlistId: pl.id,
+          });
+        }
       }
       const nextHistory = [
         ...state.navHistory.slice(0, state.navIndex + 1),
@@ -922,6 +951,14 @@ export const useMazziStore = create<MazziStore>((set, get) => ({
   },
 
   openPlaylistPreview: (playlist) => {
+    if (playlist.id.startsWith("community_")) {
+      recordRecentContext({
+        id: playlist.id,
+        kind: "community",
+        title: playlist.name,
+        coverUrl: playlist.coverUrl ?? playlist.tracks[0]?.coverUrl ?? null,
+      });
+    }
     set({
       importPreview: playlist,
       importError: null,
