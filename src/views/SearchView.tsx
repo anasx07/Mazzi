@@ -14,6 +14,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
+import { ExplicitBadge } from "../components/ExplicitBadge";
 import { SearchViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata } from "../types/music";
@@ -300,6 +301,7 @@ export function SearchView() {
                   <span className="px-2 py-0.5 rounded-full bg-black/50 text-zinc-200 font-semibold">
                     Song
                   </span>
+                  {topTrack.explicit && <ExplicitBadge />}
                   <ArtistLinks
                     artist={topTrack.artist}
                     artistId={topTrack.artistId}
@@ -401,14 +403,17 @@ export function SearchView() {
                         >
                           {track.title}
                         </button>
-                        <ArtistLinks
-                          artist={track.artist}
-                          artistId={track.artistId}
-                          trackId={track.id}
-                          enrich
-                          onOpenArtist={openArtist}
-                          className="block max-w-full text-xs text-zinc-400"
-                        />
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {track.explicit && <ExplicitBadge />}
+                          <ArtistLinks
+                            artist={track.artist}
+                            artistId={track.artistId}
+                            trackId={track.id}
+                            enrich
+                            onOpenArtist={openArtist}
+                            className="block min-w-0 max-w-full text-xs text-zinc-400"
+                          />
+                        </div>
                       </div>
                     </div>
 

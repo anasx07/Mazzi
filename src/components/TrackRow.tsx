@@ -7,6 +7,7 @@ import { setTrackDragData } from "../utils/trackDrag";
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import { ExplicitBadge } from "./ExplicitBadge";
 import {
   getTrackPrepMeta,
   TrackProgressBar,
@@ -148,14 +149,17 @@ export function TrackRow({
           >
             {track.title}
           </button>
-          <ArtistLinks
-            artist={track.artist}
-            artistId={track.artistId}
-            trackId={track.id}
-            enrich
-            onOpenArtist={onOpenArtist}
-            className="block text-xs text-zinc-400"
-          />
+          <div className="flex items-center gap-1.5 min-w-0">
+            {track.explicit && <ExplicitBadge />}
+            <ArtistLinks
+              artist={track.artist}
+              artistId={track.artistId}
+              trackId={track.id}
+              enrich
+              onOpenArtist={onOpenArtist}
+              className="block min-w-0 text-xs text-zinc-400"
+            />
+          </div>
         </div>
       </div>
 

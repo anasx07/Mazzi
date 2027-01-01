@@ -28,6 +28,7 @@ import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
+import { ExplicitBadge } from "../components/ExplicitBadge";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
@@ -403,14 +404,17 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
             >
               {track.title}
             </div>
-            <ArtistLinks
-              artist={track.artist}
-              artistId={track.artistId}
-              trackId={track.id}
-              enrich
-              onOpenArtist={openArtist}
-              className="block text-xs text-zinc-400"
-            />
+            <div className="flex items-center gap-1.5 min-w-0">
+              {track.explicit && <ExplicitBadge />}
+              <ArtistLinks
+                artist={track.artist}
+                artistId={track.artistId}
+                trackId={track.id}
+                enrich
+                onOpenArtist={openArtist}
+                className="block min-w-0 text-xs text-zinc-400"
+              />
+            </div>
           </div>
         </button>
 

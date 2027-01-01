@@ -395,6 +395,7 @@ impl From<TasteTrackWire> for TrackMetadata {
             local_audio_path: None,
             release_date: None,
             spotify_url: w.spotify_url.filter(|s| !s.is_empty()),
+            explicit: false,
             is_liked: false,
             added_at: 0,
         }
