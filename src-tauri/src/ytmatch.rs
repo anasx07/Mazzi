@@ -360,3 +360,57 @@ pub async fn search_candidates(
     out.sort_by(|a, b| b.score.cmp(&a.score));
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mk_entry(id: &str, title: &str, channel: &str, duration: f64, views: f64) -> YtFlatEntry {
+        YtFlatEntry {
+            id: Some(id.to_string()),
+            title: Some(title.to_string()),
+            channel: Some(channel.to_string()),
+            uploader: None,
+            duration: Some(duration),
+            view_count: Some(views),
+            webpage_url: None,
+        }
+    }
+
+    #[test]
+    fn rejects_reaction_video_over_official_track() {
+        let official = mk_entry("off1", "MONS - Van helsing (Prod. Nega)", "MONS", 121.0, 1_400_000.0);
+        let reaction = mk_entry("rx1", "Hamritox Reacts MONS - Van helsing", "Hamritox Clips", 176.0, 28_000.0);
+
+        let s_off = score_entry(&official, "Mons", "Van Helsing", 121);
+        let s_rx = score_entry(&reaction, "Mons", "Van Helsing", 121);
+        assert!(s_off > s_rx + 100, "expected official ({s_off}) >> reaction ({s_rx})");
+    }
+
+    #[test]
+    fn bidirectional_slowed_matching() {
+        let slowed = mk_entry("s1", "QMIIR, SALIMA CHICA - TIKI TIKI (Slowed)", "QMIIR - Topic", 121.0, 500_000.0);
+        let normal = mk_entry("n1", "QMIIR, SALIMA CHICA - TIKI TIKI", "QMIIR - Topic", 121.0, 800_000.0);
+
+        assert!(
+            score_entry(&slowed, "QMIIR", "TIKI TIKI (Slowed)", 121)
+                > score_entry(&normal, "QMIIR", "TIKI TIKI (Slowed)", 121)
+        );
+        assert!(
+            score_entry(&normal, "QMIIR", "TIKI TIKI", 121)
+                > score_entry(&slowed, "QMIIR", "TIKI TIKI", 121)
+        );
+    }
+
+    #[test]
+    fn validate_youtube_url_accepts_valid_and_rejects_unsafe() {
+        assert!(validate_youtube_url("https://www.youtube.com/watch?v=abc123").is_ok());
+        assert!(validate_youtube_url("https://youtu.be/abc123").is_ok());
+        assert!(validate_youtube_url("https://music.youtube.com/watch?v=abc123").is_ok());
+
+        assert!(validate_youtube_url("").is_err());
+        assert!(validate_youtube_url("--exec=calc").is_err());
+        assert!(validate_youtube_url("file:///etc/passwd").is_err());
+        assert!(validate_youtube_url("https://evil.com/watch?v=abc123").is_err());
+    }
+}
