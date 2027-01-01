@@ -22,6 +22,7 @@ import {
   TrackStagePill,
 } from "../components/TrackProgress";
 import { useMazziStore } from "../store/useMazziStore";
+import { getRecentContexts, type RecentContext } from "../utils/recentContexts";
 import type {
   CommunityFeedResponse,
   CommunityPlaylist,
@@ -521,11 +522,93 @@ export function HomeView() {
     );
   };
 
-  // Quick-Pick Hero Items (Liked Songs + up to 5 playlists or featured playlists)
-  const quickPlaylists = library.playlists.slice(0, 5);
-  const quickFeatured =
-    quickPlaylists.length < 5
-      ? homeFeed.topPlaylists.slice(0, 5 - quickPlaylists.length)
+  const [recentContexts, setRecentContexts] = useState<RecentContext[]>(() =>
+    getRecentContexts()
+  );
+
+  useEffect(() => {
+    const sync = () => setRecentContexts(getRecentContexts());
+    window.addEventListener("mazzi:recent-contexts-changed", sync);
+    return () =>
+      window.removeEventListener("mazzi:recent-contexts-changed", sync);
+  }, []);
+
+  // Build up to 6 Spotify-style Quick-Pick tiles:
+  // 1. Recent playlists / Liked Songs / Radio Stations you actually opened
+  // 2. Remaining slots filled with your Library playlists -> your Radio Seeds -> Community/Mazzi playlists
+  //    (Deezer global charts ONLY if literally nothing else exists)
+  const quickPickItems = (() => {
+    const seen = new Set<string>();
+    const items: RecentContext[] = [];
+    const push = (item: RecentContext) => {
+      if (seen.has(item.id) || items.length >= 6) return;
+      seen.add(item.id);
+      items.push(item);
+    };
+
+    for (const rc of recentContexts) {
+      if (rc.kind === "playlist" && rc.playlistId) {
+        const livePl = library.playlists.find((p) => p.id === rc.playlistId);
+        if (!livePl) continue;
+        push({
+          ...rc,
+          title: livePl.name,
+          coverUrl: livePl.coverUrl ?? livePl.tracks[0]?.coverUrl ?? rc.coverUrl,
+          localCoverPath: livePl.localCoverPath ?? rc.localCoverPath,
+        });
+      } else {
+        push(rc);
+      }
+    }
+
+    push({
+      id: "liked",
+      kind: "liked",
+      title: "Liked Songs",
+      coverUrl: null,
+      lastPlayedAt: 0,
+    });
+
+    for (const pl of library.playlists) {
+      push({
+        id: `pl:${pl.id}`,
+        kind: "playlist",
+        title: pl.name,
+        coverUrl: pl.coverUrl ?? pl.tracks[0]?.coverUrl ?? null,
+        localCoverPath: pl.localCoverPath ?? null,
+        playlistId: pl.id,
+        lastPlayedAt: 0,
+      });
+    }
+
+    for (const seed of radioSeeds) {
+      push({
+        id: `radio:${seed.name.trim().toLowerCase()}`,
+        kind: "radio",
+        title: `${seed.name} Radio`,
+        coverUrl: seed.pictureUrl ?? null,
+        artistName: seed.name,
+        artistId: seed.artistId,
+        lastPlayedAt: 0,
+      });
+    }
+
+    for (const pl of community?.publicPlaylists ?? []) {
+      push({
+        id: `community_${pl.ownerId}_${pl.id}`,
+        kind: "community",
+        title: pl.name,
+        coverUrl: pl.coverUrl ?? pl.tracks[0]?.coverUrl ?? null,
+        lastPlayedAt: 0,
+      });
+    }
+
+    return items;
+  })();
+
+  const quickFallbackDeezer =
+    quickPickItems.length < 6
+      ? homeFeed.topPlaylists.slice(0, 6 - quickPickItems.length)
       : [];
 
   return (
@@ -632,84 +715,134 @@ export function HomeView() {
         </section>
       )}
 
-      {/* Quick-Pick Hero Grid (2x3 compact horizontal cards) */}
+      {/* Quick-Pick Hero Grid (2x3 Spotify-style recent playlists & radio stations) */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-3">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => setActiveView("liked")}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
+        {quickPickItems.map((item) => {
+          const isLiked = item.kind === "liked";
+          const isRadio = item.kind === "radio";
+          const livePl =
+            item.kind === "playlist" && item.playlistId
+              ? library.playlists.find((p) => p.id === item.playlistId)
+              : undefined;
+          const communityPl =
+            item.kind === "community"
+              ? (community?.publicPlaylists ?? []).find(
+                  (p) => `community_${p.ownerId}_${p.id}` === item.id
+                )
+              : undefined;
+
+          const handleOpen = () => {
+            if (isLiked) {
               setActiveView("liked");
+            } else if (item.kind === "playlist" && item.playlistId) {
+              setActiveView("playlist", item.playlistId);
+            } else if (isRadio && item.artistName) {
+              void openRadioMix({
+                artistId: item.artistId ?? null,
+                artistName: item.artistName,
+                pictureUrl: item.coverUrl ?? null,
+              });
+            } else if (communityPl) {
+              const isOfficial =
+                communityPl.sourceType === "official" ||
+                communityPl.ownerId === "admin";
+              openPlaylistPreview({
+                id: item.id,
+                name: communityPl.name,
+                description: isOfficial
+                  ? "Official playlist curated by Mazzi"
+                  : `Public playlist by ${communityPl.ownerName}`,
+                owner: isOfficial ? "Mazzi" : communityPl.ownerName,
+                coverUrl:
+                  communityPl.coverUrl ??
+                  communityPl.tracks[0]?.coverUrl ??
+                  null,
+                localCoverPath: null,
+                spotifyUrl: null,
+                sourceType: isOfficial ? "official" : "custom",
+                isPublic: true,
+                tracks: communityPl.tracks.map((t) => ({ ...t })),
+                importedAt: Date.now(),
+              });
             }
-          }}
-          className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
-        >
-          <div className="w-14 h-14 bg-gradient-to-br from-accent via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0">
-            <Heart size={20} className="text-white fill-white" />
-          </div>
-          <span className="text-sm font-bold text-white truncate flex-1">
-            Liked Songs
-          </span>
-          {library.savedTracks.length > 0 && (
-            <button
-              type="button"
-              aria-label="Play Liked Songs"
-              title="Play Liked Songs"
-              onClick={(e) => {
-                e.stopPropagation();
-                playTrack(library.savedTracks[0], library.savedTracks);
+          };
+
+          const canPlayDirect =
+            (isLiked && library.savedTracks.length > 0) ||
+            (Boolean(livePl) && (livePl?.tracks.length ?? 0) > 0) ||
+            (Boolean(communityPl) && (communityPl?.tracks.length ?? 0) > 0) ||
+            (isRadio && Boolean(item.artistName));
+
+          const handlePlay = (e: React.MouseEvent) => {
+            e.stopPropagation();
+            if (isLiked && library.savedTracks.length > 0) {
+              playTrack(library.savedTracks[0], library.savedTracks);
+            } else if (livePl && livePl.tracks.length > 0) {
+              playTrack(livePl.tracks[0], livePl.tracks);
+            } else if (communityPl && communityPl.tracks.length > 0) {
+              playTrack(communityPl.tracks[0], communityPl.tracks);
+            } else if (isRadio && item.artistName) {
+              void openRadioMix({
+                artistId: item.artistId ?? null,
+                artistName: item.artistName,
+                pictureUrl: item.coverUrl ?? null,
+              });
+            }
+          };
+
+          return (
+            <div
+              key={item.id}
+              role="button"
+              tabIndex={0}
+              onClick={handleOpen}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleOpen();
+                }
               }}
-              className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 cursor-pointer hover:scale-105"
+              className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
             >
-              <Play size={15} className="fill-black ml-0.5" />
-            </button>
-          )}
-        </div>
+              {isLiked ? (
+                <div className="w-14 h-14 bg-gradient-to-br from-accent via-[#EA580C] to-[#BE123C] flex items-center justify-center shrink-0">
+                  <Heart size={20} className="text-white fill-white" />
+                </div>
+              ) : (
+                <div className="relative w-14 h-14 shrink-0">
+                  <CoverImage
+                    localPath={item.localCoverPath ?? null}
+                    remoteUrl={item.coverUrl}
+                    alt={item.title}
+                    className="w-14 h-14 rounded-none"
+                    iconSize={18}
+                  />
+                  {isRadio && (
+                    <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-accent text-black flex items-center justify-center shadow">
+                      <Radio size={9} />
+                    </span>
+                  )}
+                </div>
+              )}
+              <span className="text-sm font-bold text-white truncate flex-1">
+                {item.title}
+              </span>
+              {canPlayDirect && (
+                <button
+                  type="button"
+                  aria-label={`Play ${item.title}`}
+                  title={`Play ${item.title}`}
+                  onClick={handlePlay}
+                  className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 cursor-pointer hover:scale-105"
+                >
+                  <Play size={15} className="fill-black ml-0.5" />
+                </button>
+              )}
+            </div>
+          );
+        })}
 
-        {quickPlaylists.map((pl) => (
-          <div
-            key={pl.id}
-            role="button"
-            tabIndex={0}
-            onClick={() => setActiveView("playlist", pl.id)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setActiveView("playlist", pl.id);
-              }
-            }}
-            className="group relative h-14 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.03] overflow-hidden flex items-center gap-3.5 pr-4 transition-colors cursor-pointer text-left"
-          >
-            <CoverImage
-              localPath={pl.localCoverPath}
-              remoteUrl={pl.coverUrl}
-              alt={pl.name}
-              className="w-14 h-14 rounded-none"
-              iconSize={18}
-            />
-            <span className="text-sm font-bold text-white truncate flex-1">
-              {pl.name}
-            </span>
-            {pl.tracks.length > 0 && (
-              <button
-                type="button"
-                aria-label={`Play ${pl.name}`}
-                title={`Play ${pl.name}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  playTrack(pl.tracks[0], pl.tracks);
-                }}
-                className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 cursor-pointer hover:scale-105"
-              >
-                <Play size={15} className="fill-black ml-0.5" />
-              </button>
-            )}
-          </div>
-        ))}
-
-        {quickFeatured.map((pl) => (
+        {quickFallbackDeezer.map((pl) => (
           <button
             key={pl.id}
             onClick={() => void handleImportDeezer(pl.id, "playlist")}
