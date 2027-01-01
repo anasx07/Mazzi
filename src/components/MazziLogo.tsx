@@ -59,7 +59,7 @@ export function MazziLogo({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`rounded-xl bg-[#141210] ring-1 ring-white/[0.08] shadow-lg shadow-accent/20 flex items-center justify-center shrink-0 overflow-hidden ${className}`}
+      className={`rounded-xl bg-[#141210] ring-1 ring-white/[0.08] flex items-center justify-center shrink-0 overflow-hidden ${className}`}
     >
       <svg
         width={Math.round(size * 0.92)}
