@@ -117,6 +117,7 @@ export function HomeView() {
     openTrackContextMenu,
     toggleLikeTrack,
     fetchImportPreview,
+    openPlaylistPreview,
     serverTracks,
     downloads,
     preparingStreamId,
@@ -145,6 +146,7 @@ export function HomeView() {
       openTrackContextMenu: s.openTrackContextMenu,
       toggleLikeTrack: s.toggleLikeTrack,
       fetchImportPreview: s.fetchImportPreview,
+      openPlaylistPreview: s.openPlaylistPreview,
       serverTracks: s.serverTracks,
       downloads: s.downloads,
       preparingStreamId: s.preparingStreamId,
@@ -768,183 +770,310 @@ export function HomeView() {
           </div>
         )}
 
-      {/* Split Section: Top Charts (Left) + Playlists 2x3 Tiles (Right) — inspired by Designs #1 & #2 */}
-      {(chartTracks.length > 0 || homeFeed.topPlaylists.length > 0) && (
-        <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6 items-start">
-          {/* Top Charts Numbered List */}
-          {chartTracks.length > 0 && (
-            <section className="@3xl:col-span-7 space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-white">
-                Top Charts
-              </h2>
-              <div className="rounded-2xl bg-card ring-1 ring-white/[0.04] p-2 space-y-1">
-                {chartTracks.map((track, idx) => {
-                  const isCurrent = currentTrack?.id === track.id;
-                  const liked = library.savedTracks.some(
-                    (t) => t.id === track.id
-                  );
-                  const onVps = Boolean(serverTracks[track.id]);
-                  return (
-                    <div
-                      key={track.id}
-                      onContextMenu={(e) =>
-                        openTrackContextMenu(e, track, { queue: chartFullList })
-                      }
-                      className={`group flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
-                        isCurrent
-                          ? "bg-accent/15 ring-1 ring-accent/30"
-                          : "hover:bg-white/[0.06]"
-                      }`}
-                    >
-                      <button
-                        onClick={() => playTrack(track, chartFullList)}
-                        className="w-6 text-center text-xs font-bold tabular-nums text-zinc-500 group-hover:text-white cursor-pointer shrink-0"
-                      >
-                        {isCurrent && isPlaying ? (
-                          <span className="inline-flex items-end gap-[2px] h-3 group-hover:hidden">
-                            <span className="eq-bar" />
-                            <span className="eq-bar" />
-                            <span className="eq-bar" />
-                          </span>
-                        ) : (
-                          <span
-                            className={`group-hover:hidden ${
-                              isCurrent ? "text-accent" : ""
-                            }`}
-                          >
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                        )}
-                        <Play
-                          size={13}
-                          className="hidden group-hover:inline-block fill-current"
-                        />
-                      </button>
+      {/* Split Section: Top Songs on Mazzi (Left) + Top Playlists on Mazzi 2x3 Tiles (Right) */}
+      {(() => {
+        const hasMazziTopSongs = Boolean(
+          community && community.mostPlayed.length > 0
+        );
+        const topSongsQueue = hasMazziTopSongs
+          ? community!.mostPlayed.map(toMeta)
+          : chartFullList;
+        const topSongsRows = hasMazziTopSongs
+          ? topSongsQueue.slice(0, 5)
+          : chartTracks;
+        const playCountById = new Map<string, number>();
+        if (hasMazziTopSongs) {
+          for (const ct of community!.mostPlayed) {
+            playCountById.set(ct.id, ct.playCount);
+          }
+        }
 
-                      <button
-                        onClick={() => playTrack(track, chartFullList)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+        const mazziPlaylists = [...(community?.publicPlaylists ?? [])]
+          .sort((a, b) => {
+            const aOfficial =
+              a.sourceType === "official" || a.ownerId === "admin" ? 1 : 0;
+            const bOfficial =
+              b.sourceType === "official" || b.ownerId === "admin" ? 1 : 0;
+            if (aOfficial !== bOfficial) return bOfficial - aOfficial;
+            if ((b.likesCount ?? 0) !== (a.likesCount ?? 0)) {
+              return (b.likesCount ?? 0) - (a.likesCount ?? 0);
+            }
+            return b.trackCount - a.trackCount;
+          })
+          .slice(0, 6);
+        const hasMazziPlaylists = mazziPlaylists.length > 0;
+
+        if (
+          topSongsRows.length === 0 &&
+          !hasMazziPlaylists &&
+          homeFeed.topPlaylists.length === 0
+        ) {
+          return null;
+        }
+
+        return (
+          <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6 items-start">
+            {/* Top Songs on Mazzi (falls back to Deezer Top Charts when offline/empty) */}
+            {topSongsRows.length > 0 && (
+              <section className="@3xl:col-span-7 space-y-3">
+                <h2 className="text-xl font-bold tracking-tight text-white">
+                  {hasMazziTopSongs ? "Top Songs on Mazzi" : "Top Charts"}
+                </h2>
+                <div className="rounded-2xl bg-card ring-1 ring-white/[0.04] p-2 space-y-1">
+                  {topSongsRows.map((track, idx) => {
+                    const isCurrent = currentTrack?.id === track.id;
+                    const liked = library.savedTracks.some(
+                      (t) => t.id === track.id
+                    );
+                    const onVps = Boolean(serverTracks[track.id]);
+                    const plays = playCountById.get(track.id);
+                    return (
+                      <div
+                        key={track.id}
+                        onContextMenu={(e) =>
+                          openTrackContextMenu(e, track, {
+                            queue: topSongsQueue,
+                          })
+                        }
+                        className={`group flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                          isCurrent
+                            ? "bg-accent/15 ring-1 ring-accent/30"
+                            : "hover:bg-white/[0.06]"
+                        }`}
                       >
-                        <CoverImage
-                          localPath={track.localCoverPath}
-                          remoteUrl={track.coverUrl}
-                          alt={track.title}
-                          className="w-10 h-10 rounded-md"
-                          iconSize={16}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className={`text-sm font-semibold truncate ${
-                              isCurrent ? "text-accent" : "text-white"
-                            }`}
-                          >
-                            {track.title}
-                          </div>
-                          <div className="text-xs text-zinc-400 truncate flex items-center gap-1.5">
-                            {onVps && (
-                              <Cloud
-                                size={10}
-                                className="text-sky-400 shrink-0"
-                              />
-                            )}
+                        <button
+                          onClick={() => playTrack(track, topSongsQueue)}
+                          className="w-6 text-center text-xs font-bold tabular-nums text-zinc-500 group-hover:text-white cursor-pointer shrink-0"
+                        >
+                          {isCurrent && isPlaying ? (
+                            <span className="inline-flex items-end gap-[2px] h-3 group-hover:hidden">
+                              <span className="eq-bar" />
+                              <span className="eq-bar" />
+                              <span className="eq-bar" />
+                            </span>
+                          ) : (
                             <span
-                              role="link"
-                              tabIndex={0}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void openArtist({
-                                  id: track.artistId,
-                                  name: track.artist,
-                                });
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
+                              className={`group-hover:hidden ${
+                                isCurrent ? "text-accent" : ""
+                              }`}
+                            >
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                          )}
+                          <Play
+                            size={13}
+                            className="hidden group-hover:inline-block fill-current"
+                          />
+                        </button>
+
+                        <button
+                          onClick={() => playTrack(track, topSongsQueue)}
+                          className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <CoverImage
+                            localPath={track.localCoverPath}
+                            remoteUrl={track.coverUrl}
+                            alt={track.title}
+                            className="w-10 h-10 rounded-md"
+                            iconSize={16}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className={`text-sm font-semibold truncate ${
+                                isCurrent ? "text-accent" : "text-white"
+                              }`}
+                            >
+                              {track.title}
+                            </div>
+                            <div className="text-xs text-zinc-400 truncate flex items-center gap-1.5">
+                              {onVps && (
+                                <Cloud
+                                  size={10}
+                                  className="text-sky-400 shrink-0"
+                                />
+                              )}
+                              <span
+                                role="link"
+                                tabIndex={0}
+                                onClick={(e) => {
                                   e.stopPropagation();
                                   void openArtist({
                                     id: track.artistId,
                                     name: track.artist,
                                   });
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.stopPropagation();
+                                    void openArtist({
+                                      id: track.artistId,
+                                      name: track.artist,
+                                    });
+                                  }
+                                }}
+                                className="truncate hover:underline hover:text-white cursor-pointer"
+                              >
+                                {track.artist}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {typeof plays === "number" && plays > 0 && (
+                            <span className="hidden sm:inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-300 tabular-nums mr-1">
+                              {plays}×
+                            </span>
+                          )}
+                          {track.durationMs > 0 && (
+                            <span className="text-xs text-zinc-400 tabular-nums mr-1.5">
+                              {formatDurationMs(track.durationMs)}
+                            </span>
+                          )}
+                          <AddToPlaylistMenu
+                            track={track}
+                            iconSize={14}
+                            className="opacity-0 group-hover:opacity-100"
+                          />
+                          <button
+                            onClick={() => void toggleLikeTrack(track)}
+                            title={liked ? "Unlike" : "Save to Liked Songs"}
+                            className={`p-1.5 transition-opacity cursor-pointer ${
+                              liked
+                                ? "text-accent opacity-100"
+                                : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
+                            }`}
+                          >
+                            <Heart
+                              size={14}
+                              className={liked ? "fill-accent" : ""}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Top Playlists on Mazzi (Official + Community; falls back to Deezer only when empty/offline) */}
+            {(hasMazziPlaylists || homeFeed.topPlaylists.length > 0) && (
+              <section className="@3xl:col-span-5 space-y-3">
+                <h2 className="text-xl font-bold tracking-tight text-white">
+                  {hasMazziPlaylists ? "Top Playlists on Mazzi" : "Playlists"}
+                </h2>
+                <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3">
+                  {hasMazziPlaylists
+                    ? mazziPlaylists.map((pl) => {
+                        const isOfficial =
+                          pl.sourceType === "official" ||
+                          pl.ownerId === "admin";
+                        const handleOpen = () =>
+                          openPlaylistPreview({
+                            id: `community_${pl.ownerId}_${pl.id}`,
+                            name: pl.name,
+                            description: isOfficial
+                              ? "Official playlist curated by Mazzi"
+                              : `Public playlist by ${pl.ownerName}`,
+                            owner: isOfficial ? "Mazzi" : pl.ownerName,
+                            coverUrl:
+                              pl.coverUrl ?? pl.tracks[0]?.coverUrl ?? null,
+                            localCoverPath: null,
+                            spotifyUrl: null,
+                            sourceType: isOfficial ? "official" : "custom",
+                            isPublic: true,
+                            tracks: pl.tracks.map((t) => ({ ...t })),
+                            importedAt: Date.now(),
+                          });
+                        return (
+                          <div
+                            key={`${pl.ownerId}-${pl.id}`}
+                            role="button"
+                            tabIndex={0}
+                            onClick={handleOpen}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                handleOpen();
+                              }
+                            }}
+                            className="group relative h-[92px] rounded-xl overflow-hidden bg-card ring-1 ring-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 text-left cursor-pointer"
+                          >
+                            <CoverImage
+                              remoteUrl={
+                                pl.coverUrl ?? pl.tracks[0]?.coverUrl ?? null
+                              }
+                              alt={pl.name}
+                              className="absolute inset-0 w-full h-full rounded-none opacity-65 group-hover:opacity-80 group-hover:scale-105 transition-all duration-300"
+                              iconSize={28}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+                            {isOfficial && (
+                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-accent/90 text-black text-[9px] font-extrabold uppercase tracking-wider">
+                                Mazzi
+                              </span>
+                            )}
+                            <div className="relative h-full p-3 flex flex-col justify-end">
+                              <div className="text-xs font-bold text-white truncate">
+                                {pl.name}
+                              </div>
+                              <div className="text-[10px] text-zinc-300/85 truncate mt-0.5">
+                                {isOfficial ? "by Mazzi" : `by ${pl.ownerName}`}{" "}
+                                · {pl.trackCount} songs
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={`Play ${pl.name}`}
+                              title={`Play ${pl.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (pl.tracks.length > 0) {
+                                  playTrack(pl.tracks[0], pl.tracks);
                                 }
                               }}
-                              className="truncate hover:underline hover:text-white cursor-pointer"
+                              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 hover:scale-105 transition-all cursor-pointer"
                             >
-                              {track.artist}
-                            </span>
+                              <Play size={13} className="fill-black ml-0.5" />
+                            </button>
                           </div>
-                        </div>
-                      </button>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        {track.durationMs > 0 && (
-                          <span className="text-xs text-zinc-400 tabular-nums mr-1.5">
-                            {formatDurationMs(track.durationMs)}
-                          </span>
-                        )}
-                        <AddToPlaylistMenu
-                          track={track}
-                          iconSize={14}
-                          className="opacity-0 group-hover:opacity-100"
-                        />
+                        );
+                      })
+                    : homeFeed.topPlaylists.slice(0, 6).map((pl) => (
                         <button
-                          onClick={() => void toggleLikeTrack(track)}
-                          title={liked ? "Unlike" : "Save to Liked Songs"}
-                          className={`p-1.5 transition-opacity cursor-pointer ${
-                            liked
-                              ? "text-accent opacity-100"
-                              : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
-                          }`}
+                          key={pl.id}
+                          onClick={() =>
+                            void handleImportDeezer(pl.id, "playlist")
+                          }
+                          className="group relative h-[92px] rounded-xl overflow-hidden bg-card ring-1 ring-white/[0.05] text-left cursor-pointer"
                         >
-                          <Heart
-                            size={14}
-                            className={liked ? "fill-accent" : ""}
+                          <CoverImage
+                            remoteUrl={pl.coverUrl}
+                            alt={pl.name}
+                            className="absolute inset-0 w-full h-full rounded-none opacity-65 group-hover:opacity-80 group-hover:scale-105 transition-all duration-300"
+                            iconSize={28}
                           />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+                          <div className="relative h-full p-3 flex flex-col justify-end">
+                            <div className="text-xs font-bold text-white truncate">
+                              {pl.name}
+                            </div>
+                            <div className="text-[10px] text-zinc-300/85 truncate mt-0.5">
+                              {pl.totalTracks} songs
+                            </div>
+                          </div>
+                          <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Play size={13} className="fill-black ml-0.5" />
+                          </span>
                         </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* Featured Playlists 2x3 Visual Tiles */}
-          {homeFeed.topPlaylists.length > 0 && (
-            <section className="@3xl:col-span-5 space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-white">
-                Playlists
-              </h2>
-              <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-                {homeFeed.topPlaylists.slice(0, 6).map((pl) => (
-                  <button
-                    key={pl.id}
-                    onClick={() => void handleImportDeezer(pl.id, "playlist")}
-                    className="group relative h-[92px] rounded-xl overflow-hidden bg-card ring-1 ring-white/[0.05] text-left cursor-pointer"
-                  >
-                    <CoverImage
-                      remoteUrl={pl.coverUrl}
-                      alt={pl.name}
-                      className="absolute inset-0 w-full h-full rounded-none opacity-65 group-hover:opacity-80 group-hover:scale-105 transition-all duration-300"
-                      iconSize={28}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
-                    <div className="relative h-full p-3 flex flex-col justify-end">
-                      <div className="text-xs font-bold text-white truncate">
-                        {pl.name}
-                      </div>
-                      <div className="text-[10px] text-zinc-300/85 truncate mt-0.5">
-                        {pl.totalTracks} songs
-                      </div>
-                    </div>
-                    <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Play size={13} className="fill-black ml-0.5" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      )}
+                      ))}
+                </div>
+              </section>
+            )}
+          </div>
+        );
+      })()}
 
       {/* New Releases · Popular in Morocco Carousel */}
       {homeFeed.moroccoNewReleases && homeFeed.moroccoNewReleases.length > 0 && (
@@ -1139,57 +1268,7 @@ export function HomeView() {
         </CarouselSection>
       )}
 
-      {/* Community: Most Played on Mazzi (Instant VPS Streaming) */}
-      {community && community.mostPlayed.length > 0 && (
-        <CarouselSection
-          title="Most Played on Mazzi"
-          subtitle="Instant playback — already cached on Mazzi Server"
-        >
-          {community.mostPlayed.map((ct, idx) => {
-            const queue = community.mostPlayed.map(toMeta);
-            const meta = queue[idx];
-            return (
-              <div
-                key={`mp-${ct.id}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => playTrack(meta, queue)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    playTrack(meta, queue);
-                  }
-                }}
-                className="group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-card hover:bg-card-hover ring-1 ring-white/[0.03] transition-colors flex flex-col gap-3 cursor-pointer"
-              >
-                <div className="relative">
-                  <CoverImage
-                    remoteUrl={ct.coverUrl ?? null}
-                    localPath={null}
-                    alt={ct.title}
-                    className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
-                    iconSize={28}
-                  />
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-accent">
-                    #{idx + 1} · {ct.playCount} plays
-                  </span>
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                    <Play size={18} className="fill-black ml-0.5" />
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-white truncate">
-                    {ct.title}
-                  </div>
-                  <div className="text-xs text-zinc-400 truncate mt-0.5">
-                    {ct.artist}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </CarouselSection>
-      )}
+      {/* (Most Played on Mazzi is now promoted to "Top Songs on Mazzi" above) */}
 
       {/* Official Mazzi Playlists (Curated by Admin) */}
       {(() => {
