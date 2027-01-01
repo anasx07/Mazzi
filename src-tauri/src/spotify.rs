@@ -150,6 +150,11 @@ fn parse_track_value(item: &Value, fallback_album: Option<&str>, fallback_cover:
         .and_then(|v| v.as_str())
         .map(String::from);
 
+    let explicit = item
+        .get("explicit")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
     Some(TrackMetadata {
         id,
         title,
@@ -162,6 +167,7 @@ fn parse_track_value(item: &Value, fallback_album: Option<&str>, fallback_cover:
         local_audio_path: None,
         release_date,
         spotify_url,
+        explicit,
         is_liked: false,
         added_at: now_epoch_ms(),
     })

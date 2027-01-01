@@ -140,6 +140,8 @@ pub struct TrackMetadata {
     pub local_audio_path: Option<String>,
     pub release_date: Option<String>,
     pub spotify_url: Option<String>,
+    #[serde(default)]
+    pub explicit: bool,
     pub is_liked: bool,
     pub added_at: u64,
 }

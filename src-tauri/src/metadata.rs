@@ -284,6 +284,11 @@ async fn resolve_deezer_track(http: &Client, title: &str, artist: &str) -> Optio
     let duration_ms = picked.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
     let link = picked.get("link").and_then(|v| v.as_str()).map(String::from);
 
+    let explicit = picked
+        .get("explicit_lyrics")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
     Some(TrackMetadata {
         id: format!("dz_{id}"),
         title: dz_title,
@@ -296,6 +301,7 @@ async fn resolve_deezer_track(http: &Client, title: &str, artist: &str) -> Optio
         local_audio_path: None,
         release_date: None,
         spotify_url: link,
+        explicit,
         is_liked: false,
         added_at: now_epoch_ms(),
     })
@@ -507,6 +513,11 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                     let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
                     let spotify_url = item.get("link").and_then(|v| v.as_str()).map(String::from);
 
+                    let explicit = item
+                        .get("explicit_lyrics")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+
                     Some(TrackMetadata {
                         id: format!("dz_{id}"),
                         title,
@@ -519,6 +530,7 @@ pub async fn deezer_search(http: &Client, query: &str) -> Result<SearchResults, 
                         local_audio_path: None,
                         release_date: None,
                         spotify_url,
+                        explicit,
                         is_liked: false,
                         added_at: now_epoch_ms(),
                     })
@@ -826,6 +838,11 @@ pub async fn deezer_fetch_artist(
                         item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
                     let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
 
+                    let explicit = item
+                        .get("explicit_lyrics")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+
                     Some(TrackMetadata {
                         id: format!("dz_{tid}"),
                         title,
@@ -838,6 +855,7 @@ pub async fn deezer_fetch_artist(
                         local_audio_path: None,
                         release_date: None,
                         spotify_url: link,
+                        explicit,
                         is_liked: false,
                         added_at: now_epoch_ms(),
                     })
@@ -1012,6 +1030,11 @@ pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMe
                     let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
                     let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
 
+                    let explicit = item
+                        .get("explicit_lyrics")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+
                     Some(TrackMetadata {
                         id: format!("dz_{tid}"),
                         title,
@@ -1024,6 +1047,7 @@ pub async fn deezer_fetch_playlist(http: &Client, id: &str) -> Result<PlaylistMe
                         local_audio_path: None,
                         release_date: None,
                         spotify_url: link,
+                        explicit,
                         is_liked: false,
                         added_at: now_epoch_ms(),
                     })
@@ -1105,6 +1129,11 @@ pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                     let duration_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
                     let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
 
+                    let explicit = item
+                        .get("explicit_lyrics")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+
                     Some(TrackMetadata {
                         id: format!("dz_{tid}"),
                         title,
@@ -1121,6 +1150,7 @@ pub async fn deezer_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                             Some(release_date.clone())
                         },
                         spotify_url: link,
+                        explicit,
                         is_liked: false,
                         added_at: now_epoch_ms(),
                     })
@@ -1196,6 +1226,12 @@ pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, 
                         .and_then(|v| v.as_str())
                         .map(String::from);
 
+                    let explicit = item
+                        .get("trackExplicitness")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.eq_ignore_ascii_case("explicit"))
+                        .unwrap_or(false);
+
                     Some(TrackMetadata {
                         id: format!("it_{id}"),
                         title,
@@ -1208,6 +1244,7 @@ pub async fn itunes_search(http: &Client, query: &str) -> Result<SearchResults, 
                         local_audio_path: None,
                         release_date,
                         spotify_url,
+                        explicit,
                         is_liked: false,
                         added_at: now_epoch_ms(),
                     })
@@ -1328,6 +1365,12 @@ pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                 .and_then(|v| v.as_str())
                 .map(String::from);
 
+            let explicit = item
+                .get("trackExplicitness")
+                .and_then(|v| v.as_str())
+                .map(|s| s.eq_ignore_ascii_case("explicit"))
+                .unwrap_or(false);
+
             Some(TrackMetadata {
                 id: format!("it_{tid}"),
                 title,
@@ -1344,6 +1387,7 @@ pub async fn itunes_fetch_album(http: &Client, id: &str) -> Result<PlaylistMetad
                     Some(release_date.clone())
                 },
                 spotify_url: link,
+                explicit,
                 is_liked: false,
                 added_at: now_epoch_ms(),
             })
@@ -1417,6 +1461,11 @@ pub async fn fetch_home_feed(
                         item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0) * 1000;
                     let link = item.get("link").and_then(|v| v.as_str()).map(String::from);
 
+                    let explicit = item
+                        .get("explicit_lyrics")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+
                     Some(TrackMetadata {
                         id: format!("dz_{id}"),
                         title,
@@ -1429,6 +1478,7 @@ pub async fn fetch_home_feed(
                         local_audio_path: None,
                         release_date: None,
                         spotify_url: link,
+                        explicit,
                         is_liked: false,
                         added_at: now_epoch_ms(),
                     })
@@ -1574,6 +1624,7 @@ pub async fn fetch_home_feed(
                                 local_audio_path: None,
                                 release_date,
                                 spotify_url: link,
+                                explicit: false,
                                 is_liked: false,
                                 added_at: now_epoch_ms(),
                             })

@@ -84,6 +84,7 @@ export interface TrackMetadata {
   localAudioPath: string | null;
   releaseDate: string | null;
   spotifyUrl: string | null;
+  explicit?: boolean;
   isLiked: boolean;
   addedAt: number;
 }
