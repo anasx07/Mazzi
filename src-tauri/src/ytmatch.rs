@@ -206,13 +206,26 @@ fn score_entry(entry: &YtFlatEntry, artist: &str, title: &str, target_sec: u64) 
         }
     }
 
+    let norm_req_title = normalize_text(title);
     let t_tokens = match_tokens(title);
     if !t_tokens.is_empty() {
         let matched = t_tokens
             .iter()
             .filter(|tok| contains_whole_phrase(&norm_title, tok))
             .count();
-        score += ((matched * 30) / t_tokens.len()) as i32;
+        if matched == 0 {
+            // Different song by the same artist (even on a "- Topic" channel with matching duration)
+            // must never outrank an actual title match.
+            score -= 100;
+        } else {
+            score += ((matched * 35) / t_tokens.len()) as i32;
+            if matched * 2 < t_tokens.len() {
+                score -= 35;
+            }
+            if !norm_req_title.is_empty() && contains_whole_phrase(&norm_title, &norm_req_title) {
+                score += 20;
+            }
+        }
     }
 
     // 6. View count tie-breaker (0..15)
@@ -399,6 +412,31 @@ mod tests {
         assert!(
             score_entry(&normal, "QMIIR", "TIKI TIKI", 121)
                 > score_entry(&slowed, "QMIIR", "TIKI TIKI", 121)
+        );
+    }
+
+    #[test]
+    fn rejects_different_song_by_same_artist_on_topic_channel() {
+        let right_song = mk_entry(
+            "kan1",
+            "Fat Mizzo - Kan Drik (Official Music Video)",
+            "Fat Mizzo",
+            205.0,
+            2_500_000.0,
+        );
+        let wrong_song = mk_entry(
+            "kurt1",
+            "KURT",
+            "Fat Mizzo - Topic",
+            189.0,
+            1_000_000.0,
+        );
+
+        let s_right = score_entry(&right_song, "Fat Mizzo", "Kan Drik", 188);
+        let s_wrong = score_entry(&wrong_song, "Fat Mizzo", "Kan Drik", 188);
+        assert!(
+            s_right > s_wrong + 50,
+            "expected Kan Drik ({s_right}) >> KURT ({s_wrong})"
         );
     }
 
