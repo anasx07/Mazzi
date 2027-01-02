@@ -240,9 +240,26 @@ input[type="range"].mazzi-slider:disabled {
   animation: viewEnter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Crisp 120ms popover / context-menu pop-in */
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-popover-in {
+  animation: popoverIn 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-heart-pop,
-  .animate-view-enter {
+  .animate-view-enter,
+  .animate-popover-in {
     animation: none;
   }
   input[type="range"].mazzi-slider,
