@@ -125,6 +125,104 @@ function writeArtistAvatarCache(cache: Record<string, string>): void {
   }
 }
 
+interface RadioSeedItem {
+  artistId?: string;
+  name: string;
+  pictureUrl?: string;
+}
+
+function RadioStationCard({
+  seed,
+  leftArtist,
+  rightArtist,
+  busy,
+  onOpen,
+  onPlay,
+}: {
+  seed: RadioSeedItem;
+  leftArtist: RadioSeedItem | null;
+  rightArtist: RadioSeedItem | null;
+  busy: boolean;
+  onOpen: () => void;
+  onPlay: () => void;
+}) {
+  const cardRgb = useDominantColor(seed.pictureUrl ?? null);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      style={{
+        background: `linear-gradient(160deg, rgba(${cardRgb}, 0.42) 0%, #1B1815 58%, #141210 100%)`,
+      }}
+      className="group w-[192px] shrink-0 text-left p-3.5 rounded-xl ring-1 ring-white/[0.07] hover:ring-white/[0.18] transition-all duration-300 flex flex-col gap-3 cursor-pointer overflow-hidden"
+    >
+      <div className="relative h-[116px] flex items-center justify-center pt-3">
+        <span className="absolute top-0 left-0 inline-flex items-center gap-1 text-[9px] font-extrabold tracking-widest uppercase text-white/80 z-20">
+          <Radio size={10} className="text-accent" /> Radio
+        </span>
+        {leftArtist && (
+          <CoverImage
+            remoteUrl={leftArtist.pictureUrl ?? null}
+            localPath={null}
+            alt={leftArtist.name}
+            className="absolute left-1.5 w-[64px] h-[64px] rounded-full opacity-80 shadow-lg shadow-black/60 ring-1 ring-black/40 transition-all duration-300 ease-out group-hover:-translate-x-2 group-hover:-rotate-6 group-hover:opacity-100"
+            iconSize={20}
+          />
+        )}
+        {rightArtist && (
+          <CoverImage
+            remoteUrl={rightArtist.pictureUrl ?? null}
+            localPath={null}
+            alt={rightArtist.name}
+            className="absolute right-1.5 w-[64px] h-[64px] rounded-full opacity-80 shadow-lg shadow-black/60 ring-1 ring-black/40 transition-all duration-300 ease-out group-hover:translate-x-2 group-hover:rotate-6 group-hover:opacity-100"
+            iconSize={20}
+          />
+        )}
+        <CoverImage
+          remoteUrl={seed.pictureUrl ?? null}
+          localPath={null}
+          alt={seed.name}
+          className="relative z-10 w-[88px] h-[88px] rounded-full shadow-2xl shadow-black/75 ring-2 ring-black/45 transition-transform duration-300 ease-out group-hover:scale-105"
+          iconSize={30}
+        />
+        <button
+          type="button"
+          disabled={busy}
+          title={`Play ${seed.name} Radio`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlay();
+          }}
+          className="absolute bottom-0 right-0 z-20 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-100"
+        >
+          {busy ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <Play size={17} className="fill-black ml-0.5" />
+          )}
+        </button>
+      </div>
+      <div className="min-w-0">
+        <div className="text-sm font-extrabold text-white truncate">
+          {seed.name}
+        </div>
+        <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+          {leftArtist && rightArtist
+            ? `With ${leftArtist.name}, ${rightArtist.name} and more`
+            : "Mix · Non-stop radio"}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function HomeView() {
   const {
     library,
@@ -1404,115 +1502,37 @@ export function HomeView() {
         </CarouselSection>
       )}
 
-      {/* Artist Radio Stations (Most Listened + Followed Fallback) */}
+      {/* Artist Radio Stations (Dynamic Artist Glow + 3-Artist Fan-Out Hover) */}
       {radioSeeds.length > 0 && (
         <CarouselSection
           title="Radio Stations"
           subtitle="Endless mixes inspired by your most listened & followed artists"
         >
-          {radioSeeds.map((seed, idx) => {
-            const gradients = [
-              "from-accent/40 via-card to-panel",
-              "from-orange-500/35 via-card to-panel",
-              "from-accent/30 via-card to-panel",
-              "from-rose-500/30 via-card to-panel",
-              "from-accent/35 via-card to-panel",
-              "from-sky-500/30 via-card to-panel",
-            ];
-            const busy = startingRadio === seed.name;
-            const leftArtist =
-              radioSeeds.length >= 3
-                ? radioSeeds[(idx + 1) % radioSeeds.length]
-                : null;
-            const rightArtist =
-              radioSeeds.length >= 3
-                ? radioSeeds[(idx + 2) % radioSeeds.length]
-                : null;
-            return (
-              <div
-                key={seed.artistId || seed.name}
-                role="button"
-                tabIndex={0}
-                onClick={() =>
-                  void openRadioMix({
-                    artistId: seed.artistId ?? null,
-                    artistName: seed.name,
-                    pictureUrl: seed.pictureUrl ?? null,
-                  })
-                }
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    void openRadioMix({
-                      artistId: seed.artistId ?? null,
-                      artistName: seed.name,
-                      pictureUrl: seed.pictureUrl ?? null,
-                    });
-                  }
-                }}
-                className={`group w-[192px] shrink-0 text-left p-3.5 rounded-xl bg-gradient-to-br ${
-                  gradients[idx % gradients.length]
-                } ring-1 ring-white/[0.06] hover:ring-accent/40 transition-all flex flex-col gap-3 cursor-pointer`}
-              >
-                <div className="relative h-[116px] flex items-center justify-center pt-3">
-                  <span className="absolute top-0 left-0 inline-flex items-center gap-1 text-[9px] font-extrabold tracking-widest uppercase text-white/75 z-20">
-                    <Radio size={10} className="text-accent" /> Radio
-                  </span>
-                  {leftArtist && (
-                    <CoverImage
-                      remoteUrl={leftArtist.pictureUrl ?? null}
-                      localPath={null}
-                      alt={leftArtist.name}
-                      className="absolute left-0.5 w-[64px] h-[64px] rounded-full opacity-85 shadow-lg shadow-black/50 ring-1 ring-black/40"
-                      iconSize={20}
-                    />
-                  )}
-                  {rightArtist && (
-                    <CoverImage
-                      remoteUrl={rightArtist.pictureUrl ?? null}
-                      localPath={null}
-                      alt={rightArtist.name}
-                      className="absolute right-0.5 w-[64px] h-[64px] rounded-full opacity-85 shadow-lg shadow-black/50 ring-1 ring-black/40"
-                      iconSize={20}
-                    />
-                  )}
-                  <CoverImage
-                    remoteUrl={seed.pictureUrl ?? null}
-                    localPath={null}
-                    alt={seed.name}
-                    className="relative z-10 w-[88px] h-[88px] rounded-full shadow-2xl shadow-black/70 ring-2 ring-black/40"
-                    iconSize={30}
-                  />
-                  <button
-                    type="button"
-                    disabled={busy}
-                    title={`Play ${seed.name} Radio`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleStartRadio(seed);
-                    }}
-                    className="absolute bottom-0 right-0 z-20 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-100"
-                  >
-                    {busy ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <Play size={17} className="fill-black ml-0.5" />
-                    )}
-                  </button>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-white truncate">
-                    {seed.name}
-                  </div>
-                  <div className="text-[11px] text-zinc-400 truncate mt-0.5">
-                    {leftArtist && rightArtist
-                      ? `With ${leftArtist.name}, ${rightArtist.name} and more`
-                      : "Mix · Non-stop radio"}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {radioSeeds.map((seed, idx) => (
+            <RadioStationCard
+              key={seed.artistId || seed.name}
+              seed={seed}
+              leftArtist={
+                radioSeeds.length >= 3
+                  ? radioSeeds[(idx + 1) % radioSeeds.length]
+                  : null
+              }
+              rightArtist={
+                radioSeeds.length >= 3
+                  ? radioSeeds[(idx + 2) % radioSeeds.length]
+                  : null
+              }
+              busy={startingRadio === seed.name}
+              onOpen={() =>
+                void openRadioMix({
+                  artistId: seed.artistId ?? null,
+                  artistName: seed.name,
+                  pictureUrl: seed.pictureUrl ?? null,
+                })
+              }
+              onPlay={() => void handleStartRadio(seed)}
+            />
+          ))}
         </CarouselSection>
       )}
 
