@@ -57,14 +57,14 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-backdrop-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard Shortcuts"
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-card ring-1 ring-white/[0.1] shadow-2xl shadow-black/70 overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-card ring-1 ring-white/[0.1] shadow-2xl shadow-black/70 overflow-hidden animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

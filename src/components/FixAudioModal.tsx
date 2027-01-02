@@ -125,7 +125,7 @@ export function FixAudioModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[105] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[105] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-backdrop-in"
       role="dialog"
       aria-modal="true"
       aria-label="Fix wrong audio"
@@ -134,7 +134,7 @@ export function FixAudioModal() {
       }}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-[#1A1714] border border-white/[0.1] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        className="w-full max-w-2xl rounded-2xl bg-[#1A1714] border border-white/[0.1] shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
