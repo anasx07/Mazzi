@@ -31,6 +31,8 @@ import { useShallow } from "zustand/react/shallow";
 export function App() {
   const {
     activeView,
+    activePlaylistId,
+    activeArtistId,
     loadConfig,
     loadLibrary,
     loadHomeFeed,
@@ -47,6 +49,8 @@ export function App() {
   } = useMazziStore(
     useShallow((s) => ({
       activeView: s.activeView,
+      activePlaylistId: s.activePlaylistId,
+      activeArtistId: s.activeArtistId,
       loadConfig: s.loadConfig,
       loadLibrary: s.loadLibrary,
       loadHomeFeed: s.loadHomeFeed,
@@ -354,7 +358,18 @@ export function App() {
         <Sidebar />
         <main className="flex-1 min-w-0 rounded-xl bg-panel ring-1 ring-white/[0.04] flex flex-col overflow-hidden">
           <div id="mazzi-main-scroll" className="flex-1 overflow-y-auto @container">
-            {renderView()}
+            <div
+              key={
+                activeView === "playlist"
+                  ? `playlist:${activePlaylistId ?? ""}`
+                  : activeView === "artist"
+                  ? `artist:${activeArtistId ?? ""}`
+                  : activeView
+              }
+              className="animate-view-enter min-h-full"
+            >
+              {renderView()}
+            </div>
           </div>
         </main>
         <QueueDrawer />
