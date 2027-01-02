@@ -16,7 +16,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import type { ArtistProfile, UserProfileSummary } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
-import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
+import {
+  fetchLyrics,
+  formatLyricsOffset,
+  getLyricsOffset,
+  LYRICS_OFFSET_CHANGE_EVENT,
+  setLyricsOffset,
+  type LyricsResult,
+} from "../utils/lyrics";
 import { setTrackDragData } from "../utils/trackDrag";
 import {
   formatDurationMs,
@@ -207,12 +214,35 @@ export function QueueDrawer() {
     };
   }, [queueOpen, tab, currentTrack?.id]);
 
+  const [lyricOffset, setLyricOffset] = useState<number>(() =>
+    getLyricsOffset(currentTrack?.id)
+  );
+
+  useEffect(() => {
+    setLyricOffset(getLyricsOffset(currentTrack?.id));
+  }, [currentTrack?.id]);
+
+  useEffect(() => {
+    const onOffsetChanged = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ trackId: string; offsetSec: number }>
+      ).detail;
+      if (detail && detail.trackId === currentTrack?.id) {
+        setLyricOffset(detail.offsetSec);
+      }
+    };
+    window.addEventListener(LYRICS_OFFSET_CHANGE_EVENT, onOffsetChanged);
+    return () =>
+      window.removeEventListener(LYRICS_OFFSET_CHANGE_EVENT, onOffsetChanged);
+  }, [currentTrack?.id]);
+
   const activeLyricIdx =
     lyrics && lyrics.synced.length > 0
       ? (() => {
           let idx = -1;
           for (let i = 0; i < lyrics.synced.length; i++) {
-            if (lyrics.synced[i].timeSec <= playbackSec + 0.2) idx = i;
+            if (lyrics.synced[i].timeSec <= playbackSec + lyricOffset + 0.2)
+              idx = i;
             else break;
           }
           return idx;
@@ -941,6 +971,7 @@ export function QueueDrawer() {
           )}
         </div>
       ) : tab === "lyrics" ? (
+        <div className="relative flex-1 min-h-0 flex flex-col">
         <div
           ref={lyricsBoxRef}
           className="relative flex-1 overflow-y-auto px-5 py-4"
@@ -985,7 +1016,7 @@ export function QueueDrawer() {
                     onClick={() =>
                       window.dispatchEvent(
                         new CustomEvent("mazzi:seek-to", {
-                          detail: line.timeSec,
+                          detail: Math.max(0, line.timeSec - lyricOffset),
                         })
                       )
                     }
@@ -1019,6 +1050,55 @@ export function QueueDrawer() {
               </div>
             </div>
           )}
+        </div>
+        {currentTrack && lyrics && lyrics.synced.length > 0 && (
+          <div className="shrink-0 px-3 py-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11px] bg-black/20">
+            <span className="text-zinc-400 font-medium">Lyrics Sync</span>
+            <div className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] p-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setLyricOffset(
+                    setLyricsOffset(currentTrack.id, lyricOffset - 0.5)
+                  )
+                }
+                title="Delay lyrics by 0.5s (use if video has an intro)"
+                aria-label="Delay lyrics by 0.5 seconds"
+                className="px-2 py-0.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
+              >
+                -0.5s
+              </button>
+              <button
+                type="button"
+                disabled={lyricOffset === 0}
+                onClick={() =>
+                  setLyricOffset(setLyricsOffset(currentTrack.id, 0))
+                }
+                title={lyricOffset !== 0 ? "Reset sync offset to 0.0s" : "In sync"}
+                className={`px-2 py-0.5 rounded-full font-mono text-[10px] tabular-nums transition-colors ${
+                  lyricOffset !== 0
+                    ? "bg-accent/20 text-accent hover:bg-accent/30 cursor-pointer"
+                    : "text-zinc-400 cursor-default"
+                }`}
+              >
+                {formatLyricsOffset(lyricOffset)}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setLyricOffset(
+                    setLyricsOffset(currentTrack.id, lyricOffset + 0.5)
+                  )
+                }
+                title="Advance lyrics by 0.5s"
+                aria-label="Advance lyrics by 0.5 seconds"
+                className="px-2 py-0.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
+              >
+                +0.5s
+              </button>
+            </div>
+          </div>
+        )}
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-3 space-y-5">

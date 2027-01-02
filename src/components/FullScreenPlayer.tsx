@@ -17,7 +17,14 @@ import { useEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationSecs, resolveImageSrc } from "../utils/format";
-import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
+import {
+  fetchLyrics,
+  formatLyricsOffset,
+  getLyricsOffset,
+  LYRICS_OFFSET_CHANGE_EVENT,
+  setLyricsOffset,
+  type LyricsResult,
+} from "../utils/lyrics";
 import { CoverImage } from "./CoverImage";
 import { LikeHeart } from "./LikeHeart";
 import { MazziLogo } from "./MazziLogo";
@@ -123,12 +130,35 @@ export function FullScreenPlayer() {
     };
   }, [open, currentTrack?.id]);
 
+  const [lyricOffset, setLyricOffset] = useState<number>(() =>
+    getLyricsOffset(currentTrack?.id)
+  );
+
+  useEffect(() => {
+    setLyricOffset(getLyricsOffset(currentTrack?.id));
+  }, [currentTrack?.id]);
+
+  useEffect(() => {
+    const onOffsetChanged = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ trackId: string; offsetSec: number }>
+      ).detail;
+      if (detail && detail.trackId === currentTrack?.id) {
+        setLyricOffset(detail.offsetSec);
+      }
+    };
+    window.addEventListener(LYRICS_OFFSET_CHANGE_EVENT, onOffsetChanged);
+    return () =>
+      window.removeEventListener(LYRICS_OFFSET_CHANGE_EVENT, onOffsetChanged);
+  }, [currentTrack?.id]);
+
   const activeLyricIdx =
     lyrics && lyrics.synced.length > 0
       ? (() => {
           let idx = -1;
           for (let i = 0; i < lyrics.synced.length; i++) {
-            if (lyrics.synced[i].timeSec <= currentTime + 0.2) idx = i;
+            if (lyrics.synced[i].timeSec <= currentTime + lyricOffset + 0.2)
+              idx = i;
             else break;
           }
           return idx;
@@ -198,15 +228,62 @@ export function FullScreenPlayer() {
           </span>
         </div>
 
-        <button
-          onClick={() => setOpen(false)}
-          title="Exit Full Screen (Esc)"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 ring-1 ring-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
-        >
-          <Minimize2 size={14} />
-          <span>Exit</span>
-          <X size={14} className="opacity-70" />
-        </button>
+        <div className="flex items-center gap-2.5">
+          {lyrics && lyrics.synced.length > 0 && (
+            <div className="inline-flex items-center gap-1 rounded-full bg-white/10 ring-1 ring-white/10 px-1.5 py-1 text-[11px]">
+              <button
+                type="button"
+                onClick={() =>
+                  setLyricOffset(
+                    setLyricsOffset(currentTrack.id, lyricOffset - 0.5)
+                  )
+                }
+                title="Delay lyrics by 0.5s"
+                aria-label="Delay lyrics by 0.5 seconds"
+                className="px-2 py-0.5 rounded-full text-white/75 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
+              >
+                -0.5s
+              </button>
+              <button
+                type="button"
+                disabled={lyricOffset === 0}
+                onClick={() =>
+                  setLyricOffset(setLyricsOffset(currentTrack.id, 0))
+                }
+                title={lyricOffset !== 0 ? "Reset sync offset to 0.0s" : "Lyrics sync offset"}
+                className={`px-2 py-0.5 rounded-full font-mono text-[10px] tabular-nums transition-colors ${
+                  lyricOffset !== 0
+                    ? "bg-accent/25 text-accent hover:bg-accent/35 cursor-pointer"
+                    : "text-white/60 cursor-default"
+                }`}
+              >
+                {formatLyricsOffset(lyricOffset)}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setLyricOffset(
+                    setLyricsOffset(currentTrack.id, lyricOffset + 0.5)
+                  )
+                }
+                title="Advance lyrics by 0.5s"
+                aria-label="Advance lyrics by 0.5 seconds"
+                className="px-2 py-0.5 rounded-full text-white/75 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
+              >
+                +0.5s
+              </button>
+            </div>
+          )}
+          <button
+            onClick={() => setOpen(false)}
+            title="Exit Full Screen (Esc)"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 ring-1 ring-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+          >
+            <Minimize2 size={14} />
+            <span>Exit</span>
+            <X size={14} className="opacity-70" />
+          </button>
+        </div>
       </div>
 
       {/* Main Two-Column Cinema Content */}
@@ -421,7 +498,7 @@ export function FullScreenPlayer() {
                     onClick={() =>
                       window.dispatchEvent(
                         new CustomEvent("mazzi:seek-to", {
-                          detail: line.timeSec,
+                          detail: Math.max(0, line.timeSec - lyricOffset),
                         })
                       )
                     }

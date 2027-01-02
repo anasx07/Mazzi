@@ -12,6 +12,65 @@ export interface LyricsResult {
 const MAX_LYRICS_CACHE = 150;
 const cache = new Map<string, LyricsResult>();
 
+const LYRICS_OFFSET_KEY = "mazzi:lyrics-offset-v1";
+const MAX_OFFSET_ENTRIES = 200;
+const LYRICS_OFFSET_EVENT = "mazzi:lyrics-offset-changed";
+
+function readOffsetMap(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(LYRICS_OFFSET_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return parsed as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+export function getLyricsOffset(trackId?: string | null): number {
+  if (!trackId) return 0;
+  const val = readOffsetMap()[trackId];
+  return typeof val === "number" && Number.isFinite(val) ? val : 0;
+}
+
+export function setLyricsOffset(trackId: string, offsetSec: number): number {
+  const clamped = Math.max(-30, Math.min(30, Math.round(offsetSec * 10) / 10));
+  const clean = Math.abs(clamped) < 0.05 ? 0 : clamped;
+  const map = readOffsetMap();
+  delete map[trackId];
+  if (clean !== 0) {
+    map[trackId] = clean;
+    const keys = Object.keys(map);
+    if (keys.length > MAX_OFFSET_ENTRIES) {
+      for (const k of keys.slice(0, keys.length - MAX_OFFSET_ENTRIES)) {
+        delete map[k];
+      }
+    }
+  }
+  try {
+    localStorage.setItem(LYRICS_OFFSET_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+  window.dispatchEvent(
+    new CustomEvent(LYRICS_OFFSET_EVENT, {
+      detail: { trackId, offsetSec: clean },
+    })
+  );
+  return clean;
+}
+
+export function formatLyricsOffset(offsetSec: number): string {
+  if (Math.abs(offsetSec) < 0.05) return "0.0s";
+  const sign = offsetSec > 0 ? "+" : "";
+  return `${sign}${offsetSec.toFixed(1)}s`;
+}
+
+export const LYRICS_OFFSET_CHANGE_EVENT = LYRICS_OFFSET_EVENT;
+
 function setLyricsCache(key: string, value: LyricsResult) {
   if (cache.has(key)) cache.delete(key);
   cache.set(key, value);
