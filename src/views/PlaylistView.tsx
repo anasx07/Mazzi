@@ -25,18 +25,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
-import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
-import { ExplicitBadge } from "../components/ExplicitBadge";
-import { LikeHeart } from "../components/LikeHeart";
 import { SaharaSelect } from "../components/SaharaSelect";
+import { TrackRow } from "../components/TrackRow";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
 import { setTrackDragData } from "../utils/trackDrag";
 import {
-  formatDurationMs,
   formatQualityBadge,
   formatTotalDuration,
   resolveImageSrc,
@@ -307,10 +303,135 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
     const isDropAfter =
       canReorder && dragIdx !== null && dropIdx === idx && idx > dragIdx;
 
+    const onVps = Boolean(serverTracks[track.id]);
+    const dl = downloads[track.id];
+    const busy =
+      preparingStreamId === track.id ||
+      (dl &&
+        (dl.status === "searching" ||
+          dl.status === "downloading" ||
+          dl.status === "processing"));
+
+    const statusSlot = track.localAudioPath ? (
+      <div className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-medium">
+          <HardDrive size={11} /> Local
+        </span>
+        {(() => {
+          const q = formatQualityBadge(null, track.localAudioPath, null);
+          return (
+            <span
+              title={q.tooltip}
+              className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-semibold ${q.className}`}
+            >
+              {q.label}
+            </span>
+          );
+        })()}
+        <button
+          type="button"
+          onClick={() => void clearLocalAudioForTrack(track.id, playlist.id)}
+          title="Unlink local file"
+          className="p-1 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+        >
+          <Unlink size={13} />
+        </button>
+      </div>
+    ) : (
+      <div className="inline-flex items-center gap-1.5">
+        {onVps && !busy && (() => {
+          const sTrack = serverTracks[track.id];
+          const q = formatQualityBadge(
+            sTrack?.audioQuality,
+            sTrack?.ext || sTrack?.fileName,
+            sTrack?.bitrateKbps
+          );
+          return (
+            <>
+              <span
+                title="Available on Mazzi Server"
+                className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
+              >
+                <Cloud size={12} />
+              </span>
+              <span
+                title={q.tooltip}
+                className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-semibold ${q.className}`}
+              >
+                {q.label}
+              </span>
+            </>
+          );
+        })()}
+        {!busy && (
+          <button
+            type="button"
+            onClick={() => void downloadTrack(track, false)}
+            title={
+              dl?.status === "error"
+                ? dl.message
+                : onVps
+                ? "Keep offline copy on PC"
+                : "Download audio"
+            }
+            className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full cursor-pointer transition-all ${
+              dl?.status === "error"
+                ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
+                : onVps
+                ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                : "bg-accent/15 hover:bg-accent text-accent hover:text-black font-semibold opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+            }`}
+          >
+            <Download size={11} />
+            {dl?.status === "error" ? "Retry" : "Download"}
+          </button>
+        )}
+      </div>
+    );
+
     return (
-      <div
+      <TrackRow
         key={`${track.id}-${idx}`}
-        draggable
+        track={track}
+        index={idx}
+        isCurrent={isCurrent}
+        isPlaying={isActivelyPlaying}
+        isLiked={isLiked}
+        showAlbum
+        gridClassName="grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] gap-4 px-4"
+        className={`${isDragging ? "opacity-40" : ""} ${
+          isDropBefore ? "border-t-2 border-accent" : ""
+        } ${isDropAfter ? "border-b-2 border-accent" : ""}`}
+        leadingSlot={
+          canReorder ? (
+            <GripVertical
+              size={12}
+              className="hidden group-hover:block absolute left-1 top-1/2 -translate-y-1/2 z-20 text-zinc-500 cursor-grab active:cursor-grabbing"
+            />
+          ) : undefined
+        }
+        statusSlot={statusSlot}
+        trailingActions={
+          mode === "playlist" ? (
+            <button
+              type="button"
+              onClick={() => void removeTrackFromPlaylist(playlist.id, track.id)}
+              title="Remove from playlist"
+              className="p-1.5 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          ) : undefined
+        }
+        onPlay={() => playTrack(track, playlist.tracks)}
+        onToggleLike={() => void toggleLikeTrack(track)}
+        onOpenArtist={openArtist}
+        onContextMenu={(e) =>
+          openTrackContextMenu(e, track, {
+            queue: playlist.tracks,
+            playlistId: mode === "playlist" ? playlist.id : null,
+          })
+        }
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = canReorder ? "copyMove" : "copy";
           setTrackDragData(e, track);
@@ -342,228 +463,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
           setDragIdx(null);
           setDropIdx(null);
         }}
-        onContextMenu={(e) =>
-          openTrackContextMenu(e, track, {
-            queue: playlist.tracks,
-            playlistId: mode === "playlist" ? playlist.id : null,
-          })
-        }
-        className={`relative group grid grid-cols-[36px_minmax(0,1fr)_minmax(0,220px)_auto_48px] items-center gap-4 px-4 py-2 rounded-lg transition-colors ${
-          isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
-        } ${isDragging ? "opacity-40" : ""} ${
-          isDropBefore ? "border-t-2 border-accent" : ""
-        } ${isDropAfter ? "border-b-2 border-accent" : ""}`}
-      >
-        {canReorder && (
-          <GripVertical
-            size={12}
-            className="hidden group-hover:block absolute left-1 top-1/2 -translate-y-1/2 text-zinc-500 cursor-grab active:cursor-grabbing"
-          />
-        )}
-        {/* Index / Equalizer / Play */}
-        <button
-          onClick={() => playTrack(track, playlist.tracks)}
-          className="w-7 h-7 flex items-center justify-center text-xs text-zinc-400 group-hover:text-white cursor-pointer"
-        >
-          {isActivelyPlaying ? (
-            <span className="group-hover:hidden flex items-end gap-[2px] h-3.5">
-              <span className="eq-bar" />
-              <span className="eq-bar" />
-              <span className="eq-bar" />
-            </span>
-          ) : (
-            <span
-              className={`group-hover:hidden tabular-nums ${
-                isCurrent ? "text-accent font-bold" : ""
-              }`}
-            >
-              {idx + 1}
-            </span>
-          )}
-          <Play
-            size={14}
-            className="hidden group-hover:inline-block fill-current"
-          />
-        </button>
-
-        {/* Artwork + Title / Artist */}
-        <button
-          onClick={() => playTrack(track, playlist.tracks)}
-          className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
-        >
-          <CoverImage
-            localPath={track.localCoverPath}
-            remoteUrl={track.coverUrl}
-            alt={track.title}
-            className="w-10 h-10 rounded"
-          />
-          <div className="min-w-0">
-            <div
-              className={`text-sm font-semibold truncate ${
-                isCurrent ? "text-accent" : "text-white"
-              }`}
-            >
-              {track.title}
-            </div>
-            <div className="flex items-center gap-1.5 min-w-0">
-              {track.explicit && <ExplicitBadge />}
-              <ArtistLinks
-                artist={track.artist}
-                artistId={track.artistId}
-                trackId={track.id}
-                enrich
-                onOpenArtist={openArtist}
-                className="block min-w-0 text-xs text-zinc-400"
-              />
-            </div>
-          </div>
-        </button>
-
-        {/* Album */}
-        <div className="hidden lg:block text-xs text-zinc-400 truncate">
-          {track.album}
-        </div>
-
-        {/* Source / Quality / Actions */}
-        <div className="flex items-center justify-end gap-2 shrink-0">
-          {track.localAudioPath ? (
-            <div className="inline-flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-medium">
-                <HardDrive size={11} /> Local
-              </span>
-              {(() => {
-                const q = formatQualityBadge(null, track.localAudioPath, null);
-                return (
-                  <span
-                    title={q.tooltip}
-                    className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-semibold ${q.className}`}
-                  >
-                    {q.label}
-                  </span>
-                );
-              })()}
-              <button
-                onClick={() =>
-                  void clearLocalAudioForTrack(track.id, playlist.id)
-                }
-                title="Unlink local file"
-                className="p-1 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
-              >
-                <Unlink size={13} />
-              </button>
-            </div>
-          ) : (() => {
-            const onVps = Boolean(serverTracks[track.id]);
-            const dl = downloads[track.id];
-            const busy =
-              preparingStreamId === track.id ||
-              (dl &&
-                (dl.status === "searching" ||
-                  dl.status === "downloading" ||
-                  dl.status === "processing"));
-            return (
-              <div className="inline-flex items-center gap-1.5">
-                {onVps && !busy && (() => {
-                  const sTrack = serverTracks[track.id];
-                  const q = formatQualityBadge(
-                    sTrack?.audioQuality,
-                    sTrack?.ext || sTrack?.fileName,
-                    sTrack?.bitrateKbps
-                  );
-                  return (
-                    <>
-                      <span
-                        title="Available on Mazzi Server"
-                        className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
-                      >
-                        <Cloud size={12} />
-                      </span>
-                      <span
-                        title={q.tooltip}
-                        className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-semibold ${q.className}`}
-                      >
-                        {q.label}
-                      </span>
-                    </>
-                  );
-                })()}
-                <button
-                  disabled={Boolean(busy)}
-                  onClick={() => void downloadTrack(track, false)}
-                  title={
-                    dl?.status === "error"
-                      ? dl.message
-                      : onVps
-                      ? "Keep offline copy on PC"
-                      : "Download audio"
-                  }
-                  className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full cursor-pointer transition-all disabled:opacity-80 ${
-                    busy
-                      ? "bg-accent/20 text-accent"
-                      : dl?.status === "error"
-                      ? "bg-red-500/20 text-red-300 hover:bg-red-500/30"
-                      : onVps
-                      ? "bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
-                      : "bg-accent/15 hover:bg-accent text-accent hover:text-black font-semibold opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
-                  }`}
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 size={11} className="animate-spin" />
-                      {dl?.status === "downloading"
-                        ? `${Math.round(dl.percent)}%`
-                        : dl?.status === "processing"
-                        ? "Saving..."
-                        : "Uploading..."}
-                    </>
-                  ) : (
-                    <>
-                      <Download size={11} />
-                      {dl?.status === "error"
-                        ? "Retry"
-                        : "Download"}
-                    </>
-                  )}
-                </button>
-              </div>
-            );
-          })()}
-
-          <AddToPlaylistMenu
-            track={track}
-            iconSize={15}
-            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
-          />
-
-          <button
-            onClick={() => void toggleLikeTrack(track)}
-            aria-label={isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"}
-            title={isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"}
-            className={`p-1.5 transition-opacity cursor-pointer ${
-              isLiked
-                ? "text-accent opacity-100"
-                : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
-            }`}
-          >
-            <LikeHeart liked={isLiked} size={15} />
-          </button>
-
-          {mode === "playlist" && (
-            <button
-              onClick={() => void removeTrackFromPlaylist(playlist.id, track.id)}
-              title="Remove from playlist"
-              className="p-1.5 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-        {/* Duration */}
-        <span className="text-xs text-zinc-400 tabular-nums text-right">
-          {track.durationMs > 0 ? formatDurationMs(track.durationMs) : "—"}
-        </span>
-      </div>
+      />
     );
   };
 

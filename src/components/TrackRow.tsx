@@ -24,10 +24,19 @@ export interface TrackRowProps {
   showAlbum?: boolean;
   statusSlot?: ReactNode;
   extraActions?: ReactNode;
+  trailingActions?: ReactNode;
+  leadingSlot?: ReactNode;
+  gridClassName?: string;
+  className?: string;
   onPlay: () => void;
   onToggleLike: () => void;
   onOpenArtist: (opts: { id?: string | null; name: string }) => void;
   onContextMenu: (e: React.MouseEvent) => void;
+  onDragStart?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragOver?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragLeave?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDrop?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragEnd?: (e: React.DragEvent<HTMLDivElement>) => void;
 }
 
 export function TrackRow({
@@ -39,35 +48,55 @@ export function TrackRow({
   showAlbum = true,
   statusSlot,
   extraActions,
+  trailingActions,
+  leadingSlot,
+  gridClassName,
+  className = "",
   onPlay,
   onToggleLike,
   onOpenArtist,
   onContextMenu,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
 }: TrackRowProps) {
   const dl = useMazziStore((s) => s.downloads[track.id]);
   const isPreparing = useMazziStore((s) => s.preparingStreamId === track.id);
   const prep = getTrackPrepMeta(dl, isPreparing);
 
-  const gridCols = showAlbum
-    ? "grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_88px_48px]"
-    : "grid-cols-[36px_minmax(0,1fr)_88px_48px]";
+  const gridCols =
+    gridClassName ??
+    (showAlbum
+      ? "grid-cols-[32px_minmax(0,1fr)_minmax(0,180px)_auto_48px] gap-3 px-3"
+      : "grid-cols-[36px_minmax(0,1fr)_auto_48px] gap-3 px-3");
 
   return (
     <div
       draggable
       onDragStart={(e) => {
-        e.dataTransfer.effectAllowed = "copy";
-        setTrackDragData(e, track);
+        if (onDragStart) {
+          onDragStart(e);
+        } else {
+          e.dataTransfer.effectAllowed = "copy";
+          setTrackDragData(e, track);
+        }
       }}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
       onContextMenu={onContextMenu}
-      className={`relative overflow-hidden group grid ${gridCols} items-center gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
+      className={`relative overflow-hidden group grid ${gridCols} items-center py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
         prep.active
           ? "bg-white/[0.06]"
           : isCurrent
           ? "bg-white/[0.09]"
           : "hover:bg-white/[0.06]"
-      }`}
+      } ${className}`.trim()}
     >
+      {leadingSlot}
       {/* Subtle full-row background progress wash (smooth fill or soft shimmer) */}
       {prep.active && (
         <div
@@ -191,6 +220,7 @@ export function TrackRow({
         >
           <LikeHeart liked={isLiked} size={14} />
         </button>
+        {trailingActions}
       </div>
 
       <span
