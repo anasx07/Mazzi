@@ -427,7 +427,7 @@ export function ArtistView() {
                       className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                       iconSize={28}
                     />
-                    <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                    <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl shadow-black/40 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 group-active:scale-90 transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0">
                       <Play size={16} className="fill-black ml-0.5" />
                     </span>
                   </div>
