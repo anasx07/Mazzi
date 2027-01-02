@@ -224,8 +224,25 @@ input[type="range"].mazzi-slider:disabled {
   animation: heartPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Subtle view entry transition (150ms fade + 4px rise) */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-enter {
+  animation: viewEnter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-heart-pop {
+  .animate-heart-pop,
+  .animate-view-enter {
     animation: none;
   }
   input[type="range"].mazzi-slider,

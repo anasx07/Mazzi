@@ -540,6 +540,7 @@ export function QueueDrawer() {
                   localPath={currentTrack.localCoverPath}
                   remoteUrl={currentTrack.coverUrl}
                   alt={currentTrack.title}
+                  crossfade
                   className={`w-full aspect-square rounded-xl transition-[transform,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none motion-reduce:scale-100 ${
                     isPlaying
                       ? "scale-100 opacity-100 shadow-2xl shadow-black/60"
