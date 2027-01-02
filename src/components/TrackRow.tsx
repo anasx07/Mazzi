@@ -1,4 +1,4 @@
-import { Heart, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import type { ReactNode } from "react";
 import type { TrackMetadata } from "../types/music";
 import { useMazziStore } from "../store/useMazziStore";
@@ -8,6 +8,7 @@ import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
 import { ExplicitBadge } from "./ExplicitBadge";
+import { LikeHeart } from "./LikeHeart";
 import {
   getTrackPrepMeta,
   TrackProgressBar,
@@ -188,7 +189,7 @@ export function TrackRow({
               : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-zinc-400 hover:text-white"
           }`}
         >
-          <Heart size={14} className={isLiked ? "fill-accent" : ""} />
+          <LikeHeart liked={isLiked} size={14} />
         </button>
       </div>
 

@@ -1,5 +1,4 @@
 import {
-  Heart,
   Loader2,
   Mic2,
   Minimize2,
@@ -20,6 +19,7 @@ import { useDominantColor } from "../utils/dominantColor";
 import { formatDurationSecs, resolveImageSrc } from "../utils/format";
 import { fetchLyrics, type LyricsResult } from "../utils/lyrics";
 import { CoverImage } from "./CoverImage";
+import { LikeHeart } from "./LikeHeart";
 import { MazziLogo } from "./MazziLogo";
 import { useShallow } from "zustand/react/shallow";
 
@@ -256,9 +256,10 @@ export function FullScreenPlayer() {
                 title={isLiked ? "Unlike" : "Like"}
                 className="p-2 text-white/70 hover:text-white cursor-pointer"
               >
-                <Heart
+                <LikeHeart
+                  liked={isLiked}
                   size={22}
-                  className={isLiked ? "fill-accent text-accent" : ""}
+                  className={isLiked ? "text-accent" : ""}
                 />
               </button>
             </div>

@@ -3,7 +3,6 @@ import {
   Cloud,
   Download,
   HardDrive,
-  Heart,
   Infinity as InfinityIcon,
   ListMusic,
   Loader2,
@@ -32,6 +31,7 @@ import {
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import { LikeHeart } from "./LikeHeart";
 import {
   getTrackPrepMeta,
   TrackProgressBar,
@@ -841,9 +841,10 @@ export function PlayerBar() {
                 title={isLiked ? "Remove from Liked Songs" : "Save to Liked Songs"}
                 className="p-1.5 text-zinc-400 hover:text-white cursor-pointer transition-colors"
               >
-                <Heart
+                <LikeHeart
+                  liked={isLiked}
                   size={17}
-                  className={isLiked ? "fill-accent text-accent" : ""}
+                  className={isLiked ? "text-accent" : ""}
                 />
               </button>
             </div>
