@@ -14,12 +14,10 @@ import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { ExplicitBadge } from "../components/ExplicitBadge";
-import { LikeHeart } from "../components/LikeHeart";
 import { SearchViewSkeleton } from "../components/Skeletons";
+import { TrackRow } from "../components/TrackRow";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata } from "../types/music";
-import { formatDurationMs } from "../utils/format";
-import { setTrackDragData } from "../utils/trackDrag";
 import { useShallow } from "zustand/react/shallow";
 
 type SearchFilter = "all" | "songs" | "artists" | "albums" | "playlists";
@@ -64,6 +62,7 @@ export function SearchView() {
     downloadTrack,
     serverTracks,
     currentTrack,
+    isPlaying,
     showToast,
   } = useMazziStore(
     useShallow((s) => ({
@@ -83,6 +82,7 @@ export function SearchView() {
       downloadTrack: s.downloadTrack,
       serverTracks: s.serverTracks,
       currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
       showToast: s.showToast,
     }))
   );
@@ -350,7 +350,7 @@ export function SearchView() {
               {(filter === "songs" || showAllSongs
                 ? searchResults.tracks
                 : searchResults.tracks.slice(0, 5)
-              ).map((track) => {
+              ).map((track, idx) => {
                 const liked = library.savedTracks.some(
                   (t) => t.id === track.id
                 );
@@ -367,120 +367,61 @@ export function SearchView() {
                 );
 
                 return (
-                  <div
+                  <TrackRow
                     key={track.id}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = "copy";
-                      setTrackDragData(e, track);
-                    }}
+                    track={track}
+                    index={idx}
+                    isCurrent={isCurrent}
+                    isPlaying={isPlaying}
+                    isLiked={liked}
+                    showAlbum={false}
+                    statusSlot={
+                      <>
+                        {onVps && !savedTrack?.localAudioPath && (
+                          <span
+                            title="Available on Mazzi Server"
+                            className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
+                          >
+                            <Cloud size={11} />
+                          </span>
+                        )}
+                        {savedTrack?.localAudioPath ? (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-medium">
+                            Local
+                          </span>
+                        ) : !busy ? (
+                          <button
+                            type="button"
+                            onClick={() => void downloadTrack(track, true)}
+                            title="Download & save to Liked Songs"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-[11px] font-medium text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
+                          >
+                            <Download size={12} />
+                          </button>
+                        ) : null}
+                      </>
+                    }
+                    trailingActions={
+                      track.spotifyUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => void openUrl(track.spotifyUrl!)}
+                          title="Open link"
+                          className="p-1.5 text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                        >
+                          <ExternalLink size={14} />
+                        </button>
+                      ) : undefined
+                    }
+                    onPlay={() => playTrack(track, searchResults.tracks)}
+                    onToggleLike={() => void toggleLikeTrack(track)}
+                    onOpenArtist={openArtist}
                     onContextMenu={(e) =>
                       openTrackContextMenu(e, track, {
                         queue: searchResults.tracks,
                       })
                     }
-                    className={`group flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors cursor-grab active:cursor-grabbing ${
-                      isCurrent ? "bg-white/[0.09]" : "hover:bg-white/[0.06]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <button
-                        onClick={() => playTrack(track, searchResults.tracks)}
-                        className="shrink-0 cursor-pointer"
-                      >
-                        <CoverImage
-                          remoteUrl={track.coverUrl}
-                          alt={track.title}
-                          className="w-10 h-10 rounded"
-                        />
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        <button
-                          onClick={() => playTrack(track, searchResults.tracks)}
-                          className={`block max-w-full text-left text-sm font-semibold truncate cursor-pointer ${
-                            isCurrent ? "text-accent" : "text-white"
-                          }`}
-                        >
-                          {track.title}
-                        </button>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {track.explicit && <ExplicitBadge />}
-                          <ArtistLinks
-                            artist={track.artist}
-                            artistId={track.artistId}
-                            trackId={track.id}
-                            enrich
-                            onOpenArtist={openArtist}
-                            className="block min-w-0 max-w-full text-xs text-zinc-400"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {onVps && !savedTrack?.localAudioPath && (
-                        <span
-                          title="Available on Mazzi Server"
-                          className="inline-flex items-center justify-center p-1 rounded-full bg-sky-500/15 text-sky-400"
-                        >
-                          <Cloud size={11} />
-                        </span>
-                      )}
-                      {savedTrack?.localAudioPath ? (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent font-medium">
-                          Local
-                        </span>
-                      ) : (
-                        <button
-                          disabled={Boolean(busy)}
-                          onClick={() => void downloadTrack(track, true)}
-                          title="Download & save to Liked Songs"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.08] hover:bg-accent hover:text-black text-[11px] font-medium text-zinc-300 transition-colors cursor-pointer disabled:opacity-70"
-                        >
-                          {busy ? (
-                            <>
-                              <Loader2 size={11} className="animate-spin" />
-                              {dl.status === "downloading"
-                                ? `${Math.round(dl.percent)}%`
-                                : "..."}
-                            </>
-                          ) : (
-                            <Download size={12} />
-                          )}
-                        </button>
-                      )}
-                      <AddToPlaylistMenu
-                        track={track}
-                        iconSize={15}
-                        className="opacity-0 group-hover:opacity-100"
-                      />
-                      <button
-                        onClick={() => void toggleLikeTrack(track)}
-                        title={liked ? "Unlike" : "Save to Liked Songs"}
-                        className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
-                      >
-                        <LikeHeart
-                          liked={liked}
-                          size={15}
-                          className={liked ? "text-accent" : ""}
-                        />
-                      </button>
-                      {track.spotifyUrl && (
-                        <button
-                          onClick={() => void openUrl(track.spotifyUrl!)}
-                          title="Open link"
-                          className="p-1.5 text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                        >
-                          <ExternalLink size={14} />
-                        </button>
-                      )}
-                      <span className="text-xs text-zinc-400 tabular-nums w-10 text-right">
-                        {track.durationMs > 0
-                          ? formatDurationMs(track.durationMs)
-                          : "—"}
-                      </span>
-                    </div>
-                  </div>
+                  />
                 );
               })}
             </div>
