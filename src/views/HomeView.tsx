@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
+import { LikeHeart } from "../components/LikeHeart";
 import {
   getTrackPrepMeta,
   TrackProgressBar,
@@ -685,7 +686,7 @@ export function HomeView() {
                   : "opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-white"
               }`}
             >
-              <Heart size={14} className={liked ? "fill-accent" : ""} />
+              <LikeHeart liked={liked} size={14} />
             </button>
           </div>
         </div>
@@ -872,9 +873,10 @@ export function HomeView() {
                 title={heroLiked ? "Unlike" : "Save to Liked Songs"}
                 className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Heart
+                <LikeHeart
+                  liked={heroLiked}
                   size={18}
-                  className={heroLiked ? "fill-accent text-accent" : ""}
+                  className={heroLiked ? "text-accent" : ""}
                 />
               </button>
               <AddToPlaylistMenu
@@ -1262,10 +1264,7 @@ export function HomeView() {
                                 : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100"
                             }`}
                           >
-                            <Heart
-                              size={14}
-                              className={liked ? "fill-accent" : ""}
-                            />
+                            <LikeHeart liked={liked} size={14} />
                           </button>
                         </div>
                       </div>

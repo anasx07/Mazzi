@@ -29,6 +29,7 @@ import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { ExplicitBadge } from "../components/ExplicitBadge";
+import { LikeHeart } from "../components/LikeHeart";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata, TrackMetadata } from "../types/music";
@@ -544,7 +545,7 @@ export function PlaylistView({ mode }: PlaylistViewProps) {
                 : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
             }`}
           >
-            <Heart size={15} className={isLiked ? "fill-accent" : ""} />
+            <LikeHeart liked={isLiked} size={15} />
           </button>
 
           {mode === "playlist" && (

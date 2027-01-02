@@ -5,7 +5,6 @@ import {
   Download,
   GripVertical,
   HardDrive,
-  Heart,
   ListMusic,
   Loader2,
   Maximize2,
@@ -27,6 +26,7 @@ import {
 import { AddToPlaylistMenu } from "./AddToPlaylistMenu";
 import { ArtistLinks } from "./ArtistLinks";
 import { CoverImage } from "./CoverImage";
+import { LikeHeart } from "./LikeHeart";
 import { useShallow } from "zustand/react/shallow";
 
 type PanelTab = "now" | "queue" | "lyrics";
@@ -608,9 +608,10 @@ export function QueueDrawer() {
                     title={isLiked ? "Unlike" : "Save to Liked Songs"}
                     className="p-1.5 text-zinc-400 hover:text-white cursor-pointer transition-colors"
                   >
-                    <Heart
+                    <LikeHeart
+                      liked={isLiked}
                       size={18}
-                      className={isLiked ? "fill-accent text-accent" : ""}
+                      className={isLiked ? "text-accent" : ""}
                     />
                   </button>
                 </div>

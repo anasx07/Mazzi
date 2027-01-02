@@ -5,7 +5,6 @@ import {
   BellRing,
   Cloud,
   Download,
-  Heart,
   Loader2,
   Play,
   Shuffle,
@@ -13,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { CoverImage } from "../components/CoverImage";
+import { LikeHeart } from "../components/LikeHeart";
 import { ArtistViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import { useDominantColor } from "../utils/dominantColor";
@@ -392,10 +392,7 @@ export function ArtistView() {
                             : "text-zinc-400 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                         }`}
                       >
-                        <Heart
-                          size={15}
-                          className={liked ? "fill-accent" : ""}
-                        />
+                        <LikeHeart liked={liked} size={15} />
                       </button>
                       {track.durationMs > 0 && (
                         <span className="text-xs text-zinc-400 tabular-nums w-10 text-right">

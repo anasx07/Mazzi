@@ -3,7 +3,6 @@ import {
   Cloud,
   Download,
   ExternalLink,
-  Heart,
   Loader2,
   Play,
   X,
@@ -15,6 +14,7 @@ import { AddToPlaylistMenu } from "../components/AddToPlaylistMenu";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { CoverImage } from "../components/CoverImage";
 import { ExplicitBadge } from "../components/ExplicitBadge";
+import { LikeHeart } from "../components/LikeHeart";
 import { SearchViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
 import type { PlaylistMetadata } from "../types/music";
@@ -459,11 +459,10 @@ export function SearchView() {
                         title={liked ? "Unlike" : "Save to Liked Songs"}
                         className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
                       >
-                        <Heart
+                        <LikeHeart
+                          liked={liked}
                           size={15}
-                          className={
-                            liked ? "fill-accent text-accent" : ""
-                          }
+                          className={liked ? "text-accent" : ""}
                         />
                       </button>
                       {track.spotifyUrl && (

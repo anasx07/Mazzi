@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
   Check,
-  Heart,
   Play,
   Plus,
   Radio,
@@ -16,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { CollabSection } from "../components/CollabSection";
 import { CoverImage } from "../components/CoverImage";
+import { LikeHeart } from "../components/LikeHeart";
 import { SaharaSelect } from "../components/SaharaSelect";
 import { PeopleViewSkeleton } from "../components/Skeletons";
 import { useMazziStore } from "../store/useMazziStore";
@@ -427,9 +427,10 @@ export function CommunityView() {
                 : "bg-white/[0.06] text-zinc-400 hover:text-white hover:bg-white/[0.1]"
             }`}
           >
-            <Heart
+            <LikeHeart
+              liked={Boolean(pl.isLiked)}
               size={12}
-              className={pl.isLiked ? "fill-rose-400 text-rose-400" : ""}
+              fillClassName="fill-rose-400 text-rose-400"
             />
             <span className="tabular-nums">{pl.likesCount ?? 0}</span>
           </button>
