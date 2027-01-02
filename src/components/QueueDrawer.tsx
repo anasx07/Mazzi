@@ -81,6 +81,7 @@ export function QueueDrawer() {
     queueOpen,
     setQueueOpen,
     currentTrack,
+    isPlaying,
     queue,
     playTrack,
     openArtist,
@@ -101,6 +102,7 @@ export function QueueDrawer() {
       queueOpen: s.queueOpen,
       setQueueOpen: s.setQueueOpen,
       currentTrack: s.currentTrack,
+      isPlaying: s.isPlaying,
       queue: s.queue,
       playTrack: s.playTrack,
       openArtist: s.openArtist,
@@ -532,13 +534,17 @@ export function QueueDrawer() {
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5">
           {currentTrack ? (
             <>
-              {/* Large Square Cover Art */}
+              {/* Large Square Cover Art — Apple Music breathe on play/pause */}
               <div className="relative">
                 <CoverImage
                   localPath={currentTrack.localCoverPath}
                   remoteUrl={currentTrack.coverUrl}
                   alt={currentTrack.title}
-                  className="w-full aspect-square rounded-xl shadow-2xl shadow-black/60"
+                  className={`w-full aspect-square rounded-xl transition-[transform,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none motion-reduce:scale-100 ${
+                    isPlaying
+                      ? "scale-100 opacity-100 shadow-2xl shadow-black/60"
+                      : "scale-[0.97] opacity-85 shadow-lg shadow-black/30"
+                  }`}
                   iconSize={48}
                 />
               </div>

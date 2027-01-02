@@ -217,7 +217,11 @@ export function FullScreenPlayer() {
             localPath={currentTrack.localCoverPath}
             remoteUrl={currentTrack.coverUrl}
             alt={currentTrack.title}
-            className="w-64 h-64 sm:w-80 sm:h-80 lg:w-[360px] lg:h-[360px] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/15 object-cover"
+            className={`w-64 h-64 sm:w-80 sm:h-80 lg:w-[360px] lg:h-[360px] rounded-2xl ring-1 ring-white/15 object-cover transition-[transform,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none motion-reduce:scale-100 ${
+              isPlaying
+                ? "scale-100 opacity-100 shadow-[0_32px_80px_rgba(0,0,0,0.65)]"
+                : "scale-[0.96] opacity-85 shadow-[0_16px_40px_rgba(0,0,0,0.4)]"
+            }`}
             iconSize={72}
           />
 

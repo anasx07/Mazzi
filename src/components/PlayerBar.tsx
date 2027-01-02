@@ -862,7 +862,7 @@ export function PlayerBar() {
             title="Shuffle"
             aria-label="Shuffle"
             aria-pressed={shuffle}
-            className={`relative cursor-pointer transition-colors ${
+            className={`relative cursor-pointer transition-[color,transform] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 ${
               shuffle ? "text-accent" : "text-zinc-400 hover:text-white"
             }`}
           >
@@ -884,7 +884,7 @@ export function PlayerBar() {
             }}
             title="Previous"
             aria-label="Previous track"
-            className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
+            className="text-zinc-300 hover:text-white cursor-pointer transition-[color,transform] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <SkipBack size={18} className="fill-current" />
           </button>
@@ -908,7 +908,7 @@ export function PlayerBar() {
                   ? "Pause"
                   : "Play"
               }
-              className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-md"
+              className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-90 transition-transform duration-150 motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer shadow-md"
             >
               {activePrep.active ? (
                 <span className="text-[9px] font-extrabold tabular-nums">
@@ -930,7 +930,7 @@ export function PlayerBar() {
             }}
             title="Next"
             aria-label="Next track"
-            className="text-zinc-300 hover:text-white cursor-pointer transition-colors"
+            className="text-zinc-300 hover:text-white cursor-pointer transition-[color,transform] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <SkipForward size={18} className="fill-current" />
           </button>
@@ -939,7 +939,7 @@ export function PlayerBar() {
             title={`Repeat: ${repeat}`}
             aria-label={`Repeat: ${repeat}`}
             aria-pressed={repeat !== "off"}
-            className={`relative cursor-pointer transition-colors ${
+            className={`relative cursor-pointer transition-[color,transform] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 ${
               repeat !== "off"
                 ? "text-accent"
                 : "text-zinc-400 hover:text-white"
@@ -955,7 +955,7 @@ export function PlayerBar() {
             title={`Radio Autoplay: ${autoplayEnabled ? "ON" : "OFF"}`}
             aria-label="Radio Autoplay"
             aria-pressed={autoplayEnabled}
-            className={`relative cursor-pointer transition-colors ${
+            className={`relative cursor-pointer transition-[color,transform] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 ${
               autoplayEnabled
                 ? "text-accent"
                 : "text-zinc-400 hover:text-white"
