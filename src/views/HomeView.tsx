@@ -1420,6 +1420,14 @@ export function HomeView() {
               "from-sky-500/30 via-card to-panel",
             ];
             const busy = startingRadio === seed.name;
+            const leftArtist =
+              radioSeeds.length >= 3
+                ? radioSeeds[(idx + 1) % radioSeeds.length]
+                : null;
+            const rightArtist =
+              radioSeeds.length >= 3
+                ? radioSeeds[(idx + 2) % radioSeeds.length]
+                : null;
             return (
               <div
                 key={seed.artistId || seed.name}
@@ -1442,20 +1450,38 @@ export function HomeView() {
                     });
                   }
                 }}
-                className={`group w-[182px] shrink-0 text-left p-3.5 rounded-xl bg-gradient-to-br ${
+                className={`group w-[192px] shrink-0 text-left p-3.5 rounded-xl bg-gradient-to-br ${
                   gradients[idx % gradients.length]
                 } ring-1 ring-white/[0.06] hover:ring-accent/40 transition-all flex flex-col gap-3 cursor-pointer`}
               >
-                <div className="relative flex items-center justify-center py-2">
-                  <span className="absolute top-0 left-0 inline-flex items-center gap-1 text-[9px] font-extrabold tracking-widest uppercase text-white/75">
+                <div className="relative h-[116px] flex items-center justify-center pt-3">
+                  <span className="absolute top-0 left-0 inline-flex items-center gap-1 text-[9px] font-extrabold tracking-widest uppercase text-white/75 z-20">
                     <Radio size={10} className="text-accent" /> Radio
                   </span>
+                  {leftArtist && (
+                    <CoverImage
+                      remoteUrl={leftArtist.pictureUrl ?? null}
+                      localPath={null}
+                      alt={leftArtist.name}
+                      className="absolute left-0.5 w-[64px] h-[64px] rounded-full opacity-85 shadow-lg shadow-black/50 ring-1 ring-black/40"
+                      iconSize={20}
+                    />
+                  )}
+                  {rightArtist && (
+                    <CoverImage
+                      remoteUrl={rightArtist.pictureUrl ?? null}
+                      localPath={null}
+                      alt={rightArtist.name}
+                      className="absolute right-0.5 w-[64px] h-[64px] rounded-full opacity-85 shadow-lg shadow-black/50 ring-1 ring-black/40"
+                      iconSize={20}
+                    />
+                  )}
                   <CoverImage
                     remoteUrl={seed.pictureUrl ?? null}
                     localPath={null}
                     alt={seed.name}
-                    className="w-28 h-28 rounded-full shadow-2xl shadow-black/50 ring-2 ring-white/10"
-                    iconSize={32}
+                    className="relative z-10 w-[88px] h-[88px] rounded-full shadow-2xl shadow-black/70 ring-2 ring-black/40"
+                    iconSize={30}
                   />
                   <button
                     type="button"
@@ -1465,7 +1491,7 @@ export function HomeView() {
                       e.stopPropagation();
                       void handleStartRadio(seed);
                     }}
-                    className="absolute bottom-1 right-1 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-100"
+                    className="absolute bottom-0 right-0 z-20 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-100"
                   >
                     {busy ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -1479,7 +1505,9 @@ export function HomeView() {
                     {seed.name}
                   </div>
                   <div className="text-[11px] text-zinc-400 truncate mt-0.5">
-                    Mix · Non-stop radio
+                    {leftArtist && rightArtist
+                      ? `With ${leftArtist.name}, ${rightArtist.name} and more`
+                      : "Mix · Non-stop radio"}
                   </div>
                 </div>
               </div>
