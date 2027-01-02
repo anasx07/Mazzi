@@ -538,11 +538,16 @@ export function HomeView() {
   // 2. Remaining slots filled with your Library playlists -> your Radio Seeds -> Community/Mazzi playlists
   //    (Deezer global charts ONLY if literally nothing else exists)
   const quickPickItems = (() => {
-    const seen = new Set<string>();
+    const seenIds = new Set<string>();
+    const seenTitles = new Set<string>();
     const items: RecentContext[] = [];
     const push = (item: RecentContext) => {
-      if (seen.has(item.id) || items.length >= 6) return;
-      seen.add(item.id);
+      const titleKey = `${item.kind === "radio" ? "radio" : "pl"}::${item.title.trim().toLowerCase()}`;
+      if (seenIds.has(item.id) || seenTitles.has(titleKey) || items.length >= 6) {
+        return;
+      }
+      seenIds.add(item.id);
+      seenTitles.add(titleKey);
       items.push(item);
     };
 
