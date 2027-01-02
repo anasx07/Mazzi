@@ -407,14 +407,17 @@ export function FullScreenPlayer() {
               </span>
             </div>
           ) : lyrics && lyrics.synced.length > 0 ? (
-            <div className="py-16 space-y-5">
+            <div className="py-16 space-y-5 pr-4">
               {lyrics.synced.map((line, i) => {
                 const isActive = i === activeLyricIdx;
                 const isPast = i < activeLyricIdx;
+                const distance = activeLyricIdx >= 0 ? Math.abs(i - activeLyricIdx) : 0;
                 return (
                   <button
                     key={`${line.timeSec}-${i}`}
                     ref={isActive ? activeLineRef : null}
+                    type="button"
+                    aria-current={isActive ? "true" : undefined}
                     onClick={() =>
                       window.dispatchEvent(
                         new CustomEvent("mazzi:seek-to", {
@@ -423,12 +426,16 @@ export function FullScreenPlayer() {
                       )
                     }
                     dir="auto"
-                    className={`block w-full text-left leading-tight outline-none font-extrabold text-2xl sm:text-3xl transform-gpu origin-left transition-[transform,color,opacity,filter] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                    className={`block w-full text-left leading-tight outline-none font-extrabold text-2xl sm:text-3xl transform-gpu origin-left transition-[transform,color,opacity,filter] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:blur-0 cursor-pointer ${
                       isActive
-                        ? "text-white scale-[1.12] opacity-100 drop-shadow-[0_0_24px_rgba(255,255,255,0.32)]"
+                        ? "text-white scale-[1.04] opacity-100 blur-0 drop-shadow-[0_0_24px_rgba(255,255,255,0.32)]"
                         : isPast
-                        ? "text-white scale-[0.88] opacity-25 hover:opacity-70"
-                        : "text-white scale-[0.88] opacity-55 hover:opacity-90"
+                        ? `text-white scale-100 opacity-30 hover:opacity-80 hover:blur-0 ${
+                            distance > 1 ? "blur-[0.8px]" : "blur-0"
+                          }`
+                        : `text-white scale-100 opacity-45 hover:opacity-90 hover:blur-0 ${
+                            distance > 2 ? "blur-[0.8px]" : "blur-0"
+                          }`
                     }`}
                   >
                     {line.text}
