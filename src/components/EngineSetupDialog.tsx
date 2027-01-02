@@ -62,8 +62,13 @@ export function EngineSetupDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl shadow-black/80 overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Audio Engine Setup"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-backdrop-in"
+    >
+      <div className="w-full max-w-md rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl shadow-black/80 overflow-hidden animate-modal-in">
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
