@@ -1004,7 +1004,7 @@ export function PlayerBar() {
       </div>
 
       {/* Right: Extras + Queue + Volume */}
-      <div className="group/slider flex items-center justify-end gap-2.5 w-[30%] min-w-[180px]">
+      <div className="flex items-center justify-end gap-2.5 w-[30%] min-w-[180px]">
         <div ref={extrasRef} className="relative">
           <button
             type="button"
@@ -1143,34 +1143,36 @@ export function PlayerBar() {
             <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-accent" />
           )}
         </button>
-        <button
-          onClick={() => setMuted((m) => !m)}
-          title="Mute / Unmute (M)"
-          aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
-          aria-pressed={muted || volume === 0}
-          className="text-zinc-400 hover:text-white cursor-pointer transition-colors"
-        >
-          {muted || volume === 0 ? (
-            <VolumeX size={18} />
-          ) : (
-            <Volume2 size={18} />
-          )}
-        </button>
-        <input
-          type="range"
-          aria-label="Volume"
-          title="Volume"
-          min={0}
-          max={1}
-          step={0.02}
-          value={muted ? 0 : volume}
-          style={{ "--progress": `${volPercent}%` } as React.CSSProperties}
-          onChange={(e) => {
-            setMuted(false);
-            setVolume(Number(e.target.value));
-          }}
-          className="mazzi-slider w-24"
-        />
+        <div className="group/slider flex items-center gap-2">
+          <button
+            onClick={() => setMuted((m) => !m)}
+            title="Mute / Unmute (M)"
+            aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
+            aria-pressed={muted || volume === 0}
+            className="text-zinc-400 hover:text-white cursor-pointer transition-[color,transform] duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100"
+          >
+            {muted || volume === 0 ? (
+              <VolumeX size={18} />
+            ) : (
+              <Volume2 size={18} />
+            )}
+          </button>
+          <input
+            type="range"
+            aria-label="Volume"
+            title="Volume"
+            min={0}
+            max={1}
+            step={0.02}
+            value={muted ? 0 : volume}
+            style={{ "--progress": `${volPercent}%` } as React.CSSProperties}
+            onChange={(e) => {
+              setMuted(false);
+              setVolume(Number(e.target.value));
+            }}
+            className="mazzi-slider w-24"
+          />
+        </div>
         <button
           onClick={() =>
             window.dispatchEvent(new Event("mazzi:toggle-fullscreen"))
