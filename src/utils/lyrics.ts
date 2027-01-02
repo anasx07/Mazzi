@@ -71,6 +71,33 @@ export function formatLyricsOffset(offsetSec: number): string {
 
 export const LYRICS_OFFSET_CHANGE_EVENT = LYRICS_OFFSET_EVENT;
 
+export type LyricsAlign = "center" | "left";
+
+const LYRICS_ALIGN_KEY = "mazzi:lyrics-align-v1";
+export const LYRICS_ALIGN_CHANGE_EVENT = "mazzi:lyrics-align-changed";
+
+export function getLyricsAlign(): LyricsAlign {
+  try {
+    const raw = localStorage.getItem(LYRICS_ALIGN_KEY);
+    if (raw === "left" || raw === "center") return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return "center";
+}
+
+export function setLyricsAlign(align: LyricsAlign): LyricsAlign {
+  try {
+    localStorage.setItem(LYRICS_ALIGN_KEY, align);
+  } catch {
+    // ignore storage quota errors
+  }
+  window.dispatchEvent(
+    new CustomEvent(LYRICS_ALIGN_CHANGE_EVENT, { detail: align })
+  );
+  return align;
+}
+
 function setLyricsCache(key: string, value: LyricsResult) {
   if (cache.has(key)) cache.delete(key);
   cache.set(key, value);
