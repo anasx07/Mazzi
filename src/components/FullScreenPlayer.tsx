@@ -1,4 +1,6 @@
 import {
+  AlignCenter,
+  AlignLeft,
   Loader2,
   Mic2,
   Minimize2,
@@ -20,9 +22,13 @@ import { formatDurationSecs, resolveImageSrc } from "../utils/format";
 import {
   fetchLyrics,
   formatLyricsOffset,
+  getLyricsAlign,
   getLyricsOffset,
+  LYRICS_ALIGN_CHANGE_EVENT,
   LYRICS_OFFSET_CHANGE_EVENT,
+  setLyricsAlign,
   setLyricsOffset,
+  type LyricsAlign,
   type LyricsResult,
 } from "../utils/lyrics";
 import { CoverImage } from "./CoverImage";
@@ -133,6 +139,21 @@ export function FullScreenPlayer() {
   const [lyricOffset, setLyricOffset] = useState<number>(() =>
     getLyricsOffset(currentTrack?.id)
   );
+  const [lyricAlign, setLyricAlign] = useState<LyricsAlign>(() =>
+    getLyricsAlign()
+  );
+
+  useEffect(() => {
+    const onAlignChanged = (e: Event) => {
+      const next = (e as CustomEvent<LyricsAlign>).detail;
+      if (next === "center" || next === "left") {
+        setLyricAlign(next);
+      }
+    };
+    window.addEventListener(LYRICS_ALIGN_CHANGE_EVENT, onAlignChanged);
+    return () =>
+      window.removeEventListener(LYRICS_ALIGN_CHANGE_EVENT, onAlignChanged);
+  }, []);
 
   useEffect(() => {
     setLyricOffset(getLyricsOffset(currentTrack?.id));
@@ -229,6 +250,29 @@ export function FullScreenPlayer() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {lyrics && (lyrics.synced.length > 0 || Boolean(lyrics.plain)) && (
+            <button
+              type="button"
+              onClick={() =>
+                setLyricAlign(
+                  setLyricsAlign(lyricAlign === "center" ? "left" : "center")
+                )
+              }
+              title={
+                lyricAlign === "center" ? "Align lyrics left" : "Center lyrics"
+              }
+              aria-label={
+                lyricAlign === "center" ? "Align lyrics left" : "Center lyrics"
+              }
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/10 text-white/80 hover:text-white active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer"
+            >
+              {lyricAlign === "center" ? (
+                <AlignCenter size={14} />
+              ) : (
+                <AlignLeft size={14} />
+              )}
+            </button>
+          )}
           {lyrics && lyrics.synced.length > 0 && (
             <div className="inline-flex items-center gap-1 rounded-full bg-white/10 ring-1 ring-white/10 px-1.5 py-1 text-[11px]">
               <button
@@ -484,7 +528,11 @@ export function FullScreenPlayer() {
               </span>
             </div>
           ) : lyrics && lyrics.synced.length > 0 ? (
-            <div className="py-16 space-y-5 pr-4">
+            <div
+              className={`py-16 space-y-5 ${
+                lyricAlign === "center" ? "px-2" : "pr-4"
+              }`}
+            >
               {lyrics.synced.map((line, i) => {
                 const isActive = i === activeLyricIdx;
                 const isPast = i < activeLyricIdx;
@@ -503,7 +551,11 @@ export function FullScreenPlayer() {
                       )
                     }
                     dir="auto"
-                    className={`block w-full text-left leading-tight outline-none font-extrabold text-2xl sm:text-3xl transform-gpu origin-left transition-[transform,color,opacity,filter] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:blur-0 cursor-pointer ${
+                    className={`block w-full leading-tight outline-none font-extrabold text-2xl sm:text-3xl transform-gpu transition-[transform,color,opacity,filter] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:blur-0 cursor-pointer ${
+                      lyricAlign === "center"
+                        ? "text-center origin-center"
+                        : "text-left origin-left"
+                    } ${
                       isActive
                         ? "text-white scale-[1.04] opacity-100 blur-0 drop-shadow-[0_0_24px_rgba(255,255,255,0.32)]"
                         : isPast
@@ -521,7 +573,12 @@ export function FullScreenPlayer() {
               })}
             </div>
           ) : lyrics?.plain ? (
-            <div className="py-6 whitespace-pre-wrap text-xl sm:text-2xl leading-relaxed font-bold text-white/80">
+            <div
+              dir="auto"
+              className={`py-6 whitespace-pre-wrap text-xl sm:text-2xl leading-relaxed font-bold text-white/80 ${
+                lyricAlign === "center" ? "text-center" : "text-left"
+              }`}
+            >
               {lyrics.plain}
             </div>
           ) : (

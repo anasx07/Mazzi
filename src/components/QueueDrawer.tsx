@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
+  AlignCenter,
+  AlignLeft,
   CheckCircle2,
   Cloud,
   Download,
@@ -19,9 +21,13 @@ import { useDominantColor } from "../utils/dominantColor";
 import {
   fetchLyrics,
   formatLyricsOffset,
+  getLyricsAlign,
   getLyricsOffset,
+  LYRICS_ALIGN_CHANGE_EVENT,
   LYRICS_OFFSET_CHANGE_EVENT,
+  setLyricsAlign,
   setLyricsOffset,
+  type LyricsAlign,
   type LyricsResult,
 } from "../utils/lyrics";
 import { setTrackDragData } from "../utils/trackDrag";
@@ -217,6 +223,21 @@ export function QueueDrawer() {
   const [lyricOffset, setLyricOffset] = useState<number>(() =>
     getLyricsOffset(currentTrack?.id)
   );
+  const [lyricAlign, setLyricAlign] = useState<LyricsAlign>(() =>
+    getLyricsAlign()
+  );
+
+  useEffect(() => {
+    const onAlignChanged = (e: Event) => {
+      const next = (e as CustomEvent<LyricsAlign>).detail;
+      if (next === "center" || next === "left") {
+        setLyricAlign(next);
+      }
+    };
+    window.addEventListener(LYRICS_ALIGN_CHANGE_EVENT, onAlignChanged);
+    return () =>
+      window.removeEventListener(LYRICS_ALIGN_CHANGE_EVENT, onAlignChanged);
+  }, []);
 
   useEffect(() => {
     setLyricOffset(getLyricsOffset(currentTrack?.id));
@@ -1002,7 +1023,11 @@ export function QueueDrawer() {
               </span>
             </div>
           ) : lyrics && lyrics.synced.length > 0 ? (
-            <div className="py-6 space-y-3.5 pr-2">
+            <div
+              className={`py-6 space-y-3.5 ${
+                lyricAlign === "center" ? "px-1" : "pr-2"
+              }`}
+            >
               {lyrics.synced.map((line, i) => {
                 const isActive = i === activeLyricIdx;
                 const isPast = i < activeLyricIdx;
@@ -1021,7 +1046,11 @@ export function QueueDrawer() {
                       )
                     }
                     dir="auto"
-                    className={`block w-full text-left leading-snug outline-none font-extrabold text-[16px] transform-gpu origin-left transition-[transform,color,opacity,filter] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:blur-0 cursor-pointer ${
+                    className={`block w-full leading-snug outline-none font-extrabold text-[16px] transform-gpu transition-[transform,color,opacity,filter] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:blur-0 cursor-pointer ${
+                      lyricAlign === "center"
+                        ? "text-center origin-center"
+                        : "text-left origin-left"
+                    } ${
                       isActive
                         ? "text-white scale-[1.03] opacity-100 blur-0 drop-shadow-[0_0_14px_rgba(255,255,255,0.24)]"
                         : isPast
@@ -1039,7 +1068,12 @@ export function QueueDrawer() {
               })}
             </div>
           ) : lyrics?.plain ? (
-            <div className="py-4 whitespace-pre-wrap leading-relaxed font-medium text-white/80 text-[14px]">
+            <div
+              dir="auto"
+              className={`py-4 whitespace-pre-wrap leading-relaxed font-medium text-white/80 text-[14px] ${
+                lyricAlign === "center" ? "text-center" : "text-left"
+              }`}
+            >
               {lyrics.plain}
             </div>
           ) : (
@@ -1051,54 +1085,93 @@ export function QueueDrawer() {
             </div>
           )}
         </div>
-        {currentTrack && lyrics && lyrics.synced.length > 0 && (
-          <div className="shrink-0 px-3 py-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11px] bg-black/20">
-            <span className="text-zinc-400 font-medium">Lyrics Sync</span>
-            <div className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] p-0.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setLyricOffset(
-                    setLyricsOffset(currentTrack.id, lyricOffset - 0.5)
-                  )
-                }
-                title="Delay lyrics by 0.5s (use if video has an intro)"
-                aria-label="Delay lyrics by 0.5 seconds"
-                className="px-2 py-0.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
-              >
-                -0.5s
-              </button>
-              <button
-                type="button"
-                disabled={lyricOffset === 0}
-                onClick={() =>
-                  setLyricOffset(setLyricsOffset(currentTrack.id, 0))
-                }
-                title={lyricOffset !== 0 ? "Reset sync offset to 0.0s" : "In sync"}
-                className={`px-2 py-0.5 rounded-full font-mono text-[10px] tabular-nums transition-colors ${
-                  lyricOffset !== 0
-                    ? "bg-accent/20 text-accent hover:bg-accent/30 cursor-pointer"
-                    : "text-zinc-400 cursor-default"
-                }`}
-              >
-                {formatLyricsOffset(lyricOffset)}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setLyricOffset(
-                    setLyricsOffset(currentTrack.id, lyricOffset + 0.5)
-                  )
-                }
-                title="Advance lyrics by 0.5s"
-                aria-label="Advance lyrics by 0.5 seconds"
-                className="px-2 py-0.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
-              >
-                +0.5s
-              </button>
+        {currentTrack &&
+          lyrics &&
+          (lyrics.synced.length > 0 || Boolean(lyrics.plain)) && (
+            <div className="shrink-0 px-3 py-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11px] bg-black/20">
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLyricAlign(
+                      setLyricsAlign(
+                        lyricAlign === "center" ? "left" : "center"
+                      )
+                    )
+                  }
+                  title={
+                    lyricAlign === "center"
+                      ? "Align lyrics left"
+                      : "Center lyrics"
+                  }
+                  aria-label={
+                    lyricAlign === "center"
+                      ? "Align lyrics left"
+                      : "Center lyrics"
+                  }
+                  className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 hover:text-white active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer"
+                >
+                  {lyricAlign === "center" ? (
+                    <AlignCenter size={13} />
+                  ) : (
+                    <AlignLeft size={13} />
+                  )}
+                </button>
+                {lyrics.synced.length > 0 && (
+                  <span className="text-zinc-400 font-medium">Lyrics Sync</span>
+                )}
+              </div>
+              {lyrics.synced.length > 0 && (
+                <div className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLyricOffset(
+                        setLyricsOffset(currentTrack.id, lyricOffset - 0.5)
+                      )
+                    }
+                    title="Delay lyrics by 0.5s (use if video has an intro)"
+                    aria-label="Delay lyrics by 0.5 seconds"
+                    className="px-2 py-0.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
+                  >
+                    -0.5s
+                  </button>
+                  <button
+                    type="button"
+                    disabled={lyricOffset === 0}
+                    onClick={() =>
+                      setLyricOffset(setLyricsOffset(currentTrack.id, 0))
+                    }
+                    title={
+                      lyricOffset !== 0
+                        ? "Reset sync offset to 0.0s"
+                        : "In sync"
+                    }
+                    className={`px-2 py-0.5 rounded-full font-mono text-[10px] tabular-nums transition-colors ${
+                      lyricOffset !== 0
+                        ? "bg-accent/20 text-accent hover:bg-accent/30 cursor-pointer"
+                        : "text-zinc-400 cursor-default"
+                    }`}
+                  >
+                    {formatLyricsOffset(lyricOffset)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLyricOffset(
+                        setLyricsOffset(currentTrack.id, lyricOffset + 0.5)
+                      )
+                    }
+                    title="Advance lyrics by 0.5s"
+                    aria-label="Advance lyrics by 0.5 seconds"
+                    className="px-2 py-0.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-[color,background-color,transform] duration-150 cursor-pointer tabular-nums"
+                  >
+                    +0.5s
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )}
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-3 space-y-5">
