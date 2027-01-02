@@ -11,7 +11,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import { getDraggedTrack, hasTrackDragData } from "../utils/trackDrag";
 import { CoverImage } from "./CoverImage";
@@ -107,41 +107,83 @@ export function Sidebar() {
     setCreating(false);
   };
 
-  const navItem = (
-    view: "home" | "search" | "import" | "stats" | "people",
-    label: string,
-    Icon: typeof Home
-  ) => {
-    const active = activeView === view;
-    return (
-      <button
-        key={view}
-        onClick={() => setActiveView(view)}
-        className={`relative w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-          active
-            ? "text-white bg-white/[0.08]"
-            : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
-        }`}
-      >
-        {active && (
-          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent" />
-        )}
-        <Icon size={20} className={active ? "text-accent" : ""} />
-        <span>{label}</span>
-      </button>
-    );
-  };
+  const PRIMARY_NAV = [
+    { view: "home", label: "Home", Icon: Home },
+    { view: "search", label: "Search", Icon: Search },
+    { view: "import", label: "Import URL", Icon: Link2 },
+    { view: "stats", label: "My Stats", Icon: BarChart3 },
+    { view: "people", label: "Community", Icon: Users },
+  ] as const;
+
+  const navButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{
+    top: number;
+    height: number;
+    visible: boolean;
+    animate: boolean;
+  }>({ top: 8, height: 24, visible: false, animate: false });
+
+  useLayoutEffect(() => {
+    const el = navButtonRefs.current[activeView];
+    if (el) {
+      const top = el.offsetTop + 8;
+      const height = Math.max(16, el.offsetHeight - 16);
+      setPill((prev) => ({
+        top,
+        height,
+        visible: true,
+        animate: prev.visible || prev.animate,
+      }));
+    } else {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+    }
+  }, [activeView]);
 
   return (
     <aside className="w-[260px] shrink-0 flex flex-col gap-2 h-full">
       {/* Top Bento Card: Primary Nav */}
       <div className="rounded-xl bg-panel ring-1 ring-white/[0.04] p-3 flex flex-col">
-        <nav className="flex flex-col gap-0.5">
-          {navItem("home", "Home", Home)}
-          {navItem("search", "Search", Search)}
-          {navItem("import", "Import URL", Link2)}
-          {navItem("stats", "My Stats", BarChart3)}
-          {navItem("people", "Community", Users)}
+        <nav aria-label="Primary navigation" className="relative flex flex-col gap-0.5">
+          {/* Sliding vertical accent pill */}
+          <span
+            aria-hidden="true"
+            style={{
+              transform: `translateY(${pill.top}px) scaleY(${pill.visible ? 1 : 0.4})`,
+              height: `${pill.height}px`,
+            }}
+            className={`pointer-events-none absolute left-0 top-0 z-10 w-[3px] origin-center rounded-r-full bg-accent shadow-[0_0_8px_rgba(var(--accent-rgb),0.45)] ${
+              pill.animate
+                ? "transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                : ""
+            } ${pill.visible ? "opacity-100" : "opacity-0"}`}
+          />
+          {PRIMARY_NAV.map(({ view, label, Icon }) => {
+            const active = activeView === view;
+            return (
+              <button
+                key={view}
+                ref={(node) => {
+                  navButtonRefs.current[view] = node;
+                }}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => setActiveView(view)}
+                className={`relative w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                  active
+                    ? "text-white bg-white/[0.08]"
+                    : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
+                }`}
+              >
+                <Icon
+                  size={20}
+                  className={`transition-colors duration-150 ${
+                    active ? "text-accent" : ""
+                  }`}
+                />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </nav>
       </div>
 
