@@ -201,7 +201,7 @@ function RadioStationCard({
             e.stopPropagation();
             onPlay();
           }}
-          className="absolute bottom-0 right-0 z-20 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-100"
+          className="absolute bottom-0 right-0 z-20 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-xl shadow-black/40 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 cursor-pointer disabled:opacity-100"
         >
           {busy ? (
             <Loader2 size={16} className="animate-spin" />
@@ -1020,7 +1020,7 @@ export function HomeView() {
                   aria-label={`Play ${item.title}`}
                   title={`Play ${item.title}`}
                   onClick={handlePlay}
-                  className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 cursor-pointer hover:scale-105"
+                  className="w-9 h-9 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-lg shadow-black/40 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 shrink-0 cursor-pointer"
                 >
                   <Play size={15} className="fill-black ml-0.5" />
                 </button>
@@ -1044,7 +1044,7 @@ export function HomeView() {
             <span className="text-sm font-bold text-white truncate flex-1">
               {pl.name}
             </span>
-            <span className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+            <span className="w-9 h-9 rounded-full bg-accent text-black flex items-center justify-center shadow-lg shadow-black/40 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-active:scale-90 transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 shrink-0">
               <Play size={15} className="fill-black ml-0.5" />
             </span>
           </button>
@@ -1350,7 +1350,7 @@ export function HomeView() {
                                   playTrack(pl.tracks[0], pl.tracks);
                                 }
                               }}
-                              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 hover:scale-105 transition-all cursor-pointer"
+                              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-lg shadow-black/40 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 cursor-pointer"
                             >
                               <Play size={13} className="fill-black ml-0.5" />
                             </button>
@@ -1380,7 +1380,7 @@ export function HomeView() {
                               {pl.totalTracks} songs
                             </div>
                           </div>
-                          <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-black flex items-center justify-center shadow-lg shadow-black/40 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-active:scale-90 transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0">
                             <Play size={13} className="fill-black ml-0.5" />
                           </span>
                         </button>
@@ -1445,10 +1445,10 @@ export function HomeView() {
                     onClick={(e) => void handlePlayDeezerAlbum(e, al.id, al.name)}
                     title={`Play ${al.name}`}
                     aria-label={`Play ${al.name}`}
-                    className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                    className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-xl shadow-black/40 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 cursor-pointer ${
                       playingAlbumId === al.id
                         ? "opacity-100 translate-y-0"
-                        : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                        : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0"
                     }`}
                   >
                     {playingAlbumId === al.id ? (
@@ -1586,7 +1586,7 @@ export function HomeView() {
                   >
                     <Plus size={15} />
                   </button>
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl shadow-black/40 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 group-active:scale-90 transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0">
                     <Play size={18} className="fill-black ml-0.5" />
                   </span>
                 </div>
@@ -1714,7 +1714,7 @@ export function HomeView() {
                     className="w-full aspect-square rounded-lg shadow-xl shadow-black/40"
                     iconSize={28}
                   />
-                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                  <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center shadow-xl shadow-black/40 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 group-active:scale-90 transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0">
                     <Play size={18} className="fill-black ml-0.5" />
                   </span>
                 </div>
@@ -1771,10 +1771,10 @@ export function HomeView() {
                   onClick={(e) => void handlePlayDeezerAlbum(e, al.id, al.name)}
                   title={`Play ${al.name}`}
                   aria-label={`Play ${al.name}`}
-                  className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 text-black flex items-center justify-center shadow-xl transition-all duration-200 cursor-pointer ${
+                  className={`absolute bottom-2 right-2 w-10 h-10 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-xl shadow-black/40 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 cursor-pointer ${
                     playingAlbumId === al.id
                       ? "opacity-100 translate-y-0"
-                      : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                      : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0"
                   }`}
                 >
                   {playingAlbumId === al.id ? (
