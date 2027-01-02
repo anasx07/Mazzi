@@ -9,6 +9,7 @@ import { QueueDrawer } from "./components/QueueDrawer";
 import { FixAudioModal } from "./components/FixAudioModal";
 import { ShortcutsModal } from "./components/ShortcutsModal";
 import { Sidebar } from "./components/Sidebar";
+import { ToastBanner } from "./components/ToastBanner";
 import { TopBar } from "./components/TopBar";
 import { TrackContextMenu } from "./components/TrackContextMenu";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -389,17 +390,10 @@ export function App() {
       </div>
       <PlayerBar />
 
-      {toast && (
-        <button
-          type="button"
-          role="status"
-          onClick={() => useMazziStore.setState({ toast: null })}
-          title="Click to dismiss"
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[110] px-4 py-2 rounded-full bg-card-hover hover:bg-[#322C25] text-xs font-medium text-white shadow-2xl ring-1 ring-white/15 cursor-pointer transition-colors"
-        >
-          {toast}
-        </button>
-      )}
+      <ToastBanner
+        message={toast}
+        onDismiss={() => useMazziStore.setState({ toast: null })}
+      />
     </div>
   );
 }
