@@ -24,6 +24,7 @@ import {
 import { useMazziStore } from "../store/useMazziStore";
 import { getRecentContexts, type RecentContext } from "../utils/recentContexts";
 import type {
+  ArtistProfile,
   CommunityFeedResponse,
   CommunityPlaylist,
   CommunityTrack,
@@ -96,6 +97,32 @@ function CarouselSection({
       </div>
     </section>
   );
+}
+
+const ARTIST_AVATAR_CACHE_KEY = "mazzi:artist-avatars-v1";
+const ARTIST_AVATAR_CACHE_MAX = 80;
+
+function readArtistAvatarCache(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(ARTIST_AVATAR_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeArtistAvatarCache(cache: Record<string, string>): void {
+  try {
+    const entries = Object.entries(cache).slice(-ARTIST_AVATAR_CACHE_MAX);
+    localStorage.setItem(
+      ARTIST_AVATAR_CACHE_KEY,
+      JSON.stringify(Object.fromEntries(entries))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function HomeView() {
@@ -178,6 +205,13 @@ export function HomeView() {
         artists?: { artistId: string; name: string; pictureUrl?: string }[];
       }>("server_list_followed_artists").catch(() => null),
     ]);
+    const followedPic = new Map<string, string>();
+    for (const f of followRes?.artists || []) {
+      const k = f.name.trim().toLowerCase();
+      if (k && f.pictureUrl) followedPic.set(k, f.pictureUrl);
+    }
+    const avatarCache = readArtistAvatarCache();
+
     const seen = new Set<string>();
     const merged: { artistId?: string; name: string; pictureUrl?: string }[] =
       [];
@@ -188,7 +222,8 @@ export function HomeView() {
       merged.push({
         artistId: a.artistId,
         name: a.name,
-        pictureUrl: a.coverUrl,
+        // Prefer real artist avatar (followed list or cached Deezer portrait) over track cover
+        pictureUrl: followedPic.get(k) || avatarCache[k] || a.coverUrl,
       });
     }
     for (const f of followRes?.artists || []) {
@@ -198,10 +233,48 @@ export function HomeView() {
       merged.push({
         artistId: f.artistId,
         name: f.name,
-        pictureUrl: f.pictureUrl,
+        pictureUrl: f.pictureUrl || avatarCache[k],
       });
     }
-    setRadioSeeds(merged.slice(0, 8));
+    const topSeeds = merged.slice(0, 8);
+    setRadioSeeds(topSeeds);
+
+    // Enrich any seed missing a real cached/followed artist portrait via Deezer
+    const missing = topSeeds.filter((s) => {
+      const k = s.name.trim().toLowerCase();
+      return !followedPic.get(k) && !avatarCache[k];
+    });
+    if (missing.length === 0) return;
+
+    const results = await Promise.allSettled(
+      missing.map(async (seed) => {
+        const profile = await invoke<ArtistProfile>("fetch_artist_profile", {
+          artistId: seed.artistId || null,
+          artistName: seed.name,
+        });
+        return {
+          key: seed.name.trim().toLowerCase(),
+          pictureUrl: profile.pictureUrl || "",
+        };
+      })
+    );
+    let updated = false;
+    const nextCache = { ...avatarCache };
+    for (const r of results) {
+      if (r.status === "fulfilled" && r.value.pictureUrl) {
+        nextCache[r.value.key] = r.value.pictureUrl;
+        updated = true;
+      }
+    }
+    if (updated) {
+      writeArtistAvatarCache(nextCache);
+      setRadioSeeds((prev) =>
+        prev.map((s) => {
+          const k = s.name.trim().toLowerCase();
+          return nextCache[k] ? { ...s, pictureUrl: nextCache[k] } : s;
+        })
+      );
+    }
   }, [config.serverUrl]);
 
   const handleStartRadio = async (seed: {
@@ -560,6 +633,15 @@ export function HomeView() {
           title: livePl.name,
           coverUrl: livePl.coverUrl ?? livePl.tracks[0]?.coverUrl ?? rc.coverUrl,
           localCoverPath: livePl.localCoverPath ?? rc.localCoverPath,
+        });
+      } else if (rc.kind === "radio" && rc.artistName) {
+        const liveSeed = radioSeeds.find(
+          (s) =>
+            s.name.trim().toLowerCase() === rc.artistName!.trim().toLowerCase()
+        );
+        push({
+          ...rc,
+          coverUrl: liveSeed?.pictureUrl || rc.coverUrl,
         });
       } else {
         push(rc);
