@@ -1025,7 +1025,7 @@ export function PlayerBar() {
           </button>
 
           {extrasOpen && (
-            <div className="absolute bottom-11 right-0 z-50 w-64 rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl p-4 space-y-4">
+            <div className="absolute bottom-11 right-0 z-50 w-64 rounded-2xl bg-card ring-1 ring-white/10 shadow-2xl p-4 space-y-4 origin-bottom-right animate-popover-in">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">

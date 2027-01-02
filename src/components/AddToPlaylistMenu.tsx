@@ -151,8 +151,13 @@ export function AddToPlaylistMenu({
               transform: pos.openUp ? "translateY(-100%)" : undefined,
               width: 240,
             }}
-            className="z-[100] rounded-xl bg-card-hover shadow-2xl shadow-black/70 ring-1 ring-white/10 p-1.5 text-sm text-white"
+            className="z-[100]"
           >
+            <div
+              className={`rounded-xl bg-card-hover shadow-2xl shadow-black/70 ring-1 ring-white/10 p-1.5 text-sm text-white animate-popover-in ${
+                pos.openUp ? "origin-bottom" : "origin-top"
+              }`}
+            >
             <div className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               Add to playlist
             </div>
@@ -224,6 +229,7 @@ export function AddToPlaylistMenu({
                   );
                 })
               )}
+            </div>
             </div>
           </div>,
           document.body

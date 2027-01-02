@@ -12,7 +12,7 @@ import {
   Radio,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMazziStore } from "../store/useMazziStore";
 import type { ArtistProfile, UserProfileSummary } from "../types/music";
 import { useDominantColor } from "../utils/dominantColor";
@@ -122,6 +122,16 @@ export function QueueDrawer() {
   );
 
   const [tab, setTab] = useState<PanelTab>("now");
+  const tabButtonRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({
+    now: null,
+    queue: null,
+    lyrics: null,
+  });
+  const [tabPill, setTabPill] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+  }>({ left: 0, width: 0, ready: false });
   const [panelWidth, setPanelWidth] = useState<number>(readInitialWidth);
   const [isResizing, setIsResizing] = useState(false);
   const [liveFriends, setLiveFriends] = useState<UserProfileSummary[]>([]);
@@ -404,8 +414,6 @@ export function QueueDrawer() {
     };
   }, [isResizing]);
 
-  if (!queueOpen) return null;
-
   const currentIdx = currentTrack
     ? queue.findIndex((t) => t.id === currentTrack.id)
     : -1;
@@ -413,6 +421,19 @@ export function QueueDrawer() {
     currentIdx >= 0
       ? queue.slice(currentIdx + 1)
       : queue.filter((t) => t.id !== currentTrack?.id);
+
+  useLayoutEffect(() => {
+    if (!queueOpen) return;
+    const el = tabButtonRefs.current[tab];
+    if (!el) return;
+    setTabPill((prev) => ({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      ready: prev.width > 0 || prev.ready,
+    }));
+  }, [tab, upNext.length, queueOpen]);
+
+  if (!queueOpen) return null;
 
   const isLiked = currentTrack
     ? library.savedTracks.some((t) => t.id === currentTrack.id)
@@ -469,23 +490,48 @@ export function QueueDrawer() {
       />
       {/* Header with Clean Segmented Tab Switcher */}
       <div className="h-14 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-white/[0.06]">
-        <div className="inline-flex items-center p-0.5 rounded-lg bg-white/[0.06]">
+        <div
+          role="tablist"
+          aria-label="Now Playing panel tabs"
+          className="relative inline-flex items-center p-0.5 rounded-lg bg-white/[0.06]"
+        >
+          {/* Sliding active tab pill */}
+          {tabPill.width > 0 && (
+            <span
+              aria-hidden="true"
+              style={{
+                transform: `translateX(${tabPill.left}px)`,
+                width: `${tabPill.width}px`,
+              }}
+              className={`pointer-events-none absolute left-0 top-0.5 bottom-0.5 rounded-md bg-white/15 shadow-sm ${
+                tabPill.ready
+                  ? "transition-[transform,width] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  : ""
+              }`}
+            />
+          )}
           <button
+            ref={(node) => {
+              tabButtonRefs.current.now = node;
+            }}
+            role="tab"
+            aria-selected={tab === "now"}
             onClick={() => setTab("now")}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors cursor-pointer ${
-              tab === "now"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-zinc-400 hover:text-white"
+            className={`relative z-10 px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors duration-150 cursor-pointer ${
+              tab === "now" ? "text-white" : "text-zinc-400 hover:text-white"
             }`}
           >
             Playing
           </button>
           <button
+            ref={(node) => {
+              tabButtonRefs.current.queue = node;
+            }}
+            role="tab"
+            aria-selected={tab === "queue"}
             onClick={() => setTab("queue")}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors cursor-pointer inline-flex items-center gap-1 ${
-              tab === "queue"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-zinc-400 hover:text-white"
+            className={`relative z-10 px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors duration-150 cursor-pointer inline-flex items-center gap-1 ${
+              tab === "queue" ? "text-white" : "text-zinc-400 hover:text-white"
             }`}
           >
             <span>Queue</span>
@@ -496,11 +542,14 @@ export function QueueDrawer() {
             )}
           </button>
           <button
+            ref={(node) => {
+              tabButtonRefs.current.lyrics = node;
+            }}
+            role="tab"
+            aria-selected={tab === "lyrics"}
             onClick={() => setTab("lyrics")}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors cursor-pointer ${
-              tab === "lyrics"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-zinc-400 hover:text-white"
+            className={`relative z-10 px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors duration-150 cursor-pointer ${
+              tab === "lyrics" ? "text-white" : "text-zinc-400 hover:text-white"
             }`}
           >
             Lyrics
