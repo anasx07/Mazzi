@@ -969,13 +969,15 @@ export function HomeView() {
             } else if (communityPl && communityPl.tracks.length > 0) {
               playTrack(communityPl.tracks[0], communityPl.tracks);
             } else if (isRadio && item.artistName) {
-              void openRadioMix({
-                artistId: item.artistId ?? null,
-                artistName: item.artistName,
-                pictureUrl: item.coverUrl ?? null,
+              void handleStartRadio({
+                artistId: item.artistId ?? undefined,
+                name: item.artistName,
               });
             }
           };
+
+          const isStartingThisRadio =
+            isRadio && Boolean(item.artistName) && startingRadio === item.artistName;
 
           return (
             <div
@@ -1017,12 +1019,21 @@ export function HomeView() {
               {canPlayDirect && (
                 <button
                   type="button"
+                  disabled={isStartingThisRadio}
                   aria-label={`Play ${item.title}`}
                   title={`Play ${item.title}`}
                   onClick={handlePlay}
-                  className="w-9 h-9 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-lg shadow-black/40 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 shrink-0 cursor-pointer"
+                  className={`w-9 h-9 rounded-full bg-accent hover:bg-accent-hover hover:scale-105 active:scale-90 text-black flex items-center justify-center shadow-lg shadow-black/40 transition-[transform,opacity,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 shrink-0 cursor-pointer disabled:opacity-100 ${
+                    isStartingThisRadio
+                      ? "opacity-100 translate-y-0"
+                      : "opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0"
+                  }`}
                 >
-                  <Play size={15} className="fill-black ml-0.5" />
+                  {isStartingThisRadio ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <Play size={15} className="fill-black ml-0.5" />
+                  )}
                 </button>
               )}
             </div>
